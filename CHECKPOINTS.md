@@ -12,3 +12,4 @@ Cada checkpoint corresponde a un commit de Git que se puede restaurar con
 | 2026-11-24T00:52:15Z | asistente: edicion de descripciones de productos y servicios (+4 tests) | `7d731d0` |
 | 2026-11-24T00:53:28Z | alta de tienda con primeros productos (+7 tests) y docs | `28a0e6c` |
 | 2026-11-24T00:53:54Z | verificacion final: 85 tests, build 18 rutas y smoke test | `a07b4e3` |
+| 2026-11-24T02:19:50Z | backend Supabase conmutable, mappers, RPC y tests (109) | `daf9516` |
