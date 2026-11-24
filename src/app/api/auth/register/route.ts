@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
-import { createStore, createUser, findUserByEmail } from "@/lib/data/db";
+import {
+  createProduct,
+  createStore,
+  createUser,
+  findUserByEmail,
+} from "@/lib/data/db";
 import { hashPassword, isReservedSlug } from "@/lib/auth";
 import { setSession } from "@/lib/session";
+import { QUICK_PRODUCTS_LIMIT } from "@/lib/product-input";
 import { slugify } from "@/lib/utils";
 
 export async function POST(request: Request) {
@@ -63,6 +69,42 @@ export async function POST(request: Request) {
       );
     }
 
+    const rawProducts = Array.isArray(body.products) ? body.products : [];
+    if (rawProducts.length > QUICK_PRODUCTS_LIMIT) {
+      return NextResponse.json(
+        { error: `Podés cargar hasta ${QUICK_PRODUCTS_LIMIT} productos iniciales.` },
+        { status: 400 },
+      );
+    }
+
+    const initialProducts: Array<{
+      name: string;
+      priceCents: number;
+      stock: number;
+    }> = [];
+
+    for (const raw of rawProducts) {
+      const item = raw as {
+        name?: unknown;
+        priceCents?: unknown;
+        stock?: unknown;
+      };
+      const name = typeof item.name === "string" ? item.name.trim() : "";
+
+      if (!name) {
+        return NextResponse.json(
+          { error: "Revisá los productos iniciales: todos necesitan un nombre." },
+          { status: 400 },
+        );
+      }
+
+      initialProducts.push({
+        name,
+        priceCents: Math.max(0, Math.round(Number(item.priceCents) || 0)),
+        stock: Math.max(0, Math.floor(Number(item.stock) || 0)),
+      });
+    }
+
     if (await findUserByEmail(email)) {
       return NextResponse.json(
         { error: "Ya existe una cuenta con ese email." },
@@ -94,6 +136,22 @@ export async function POST(request: Request) {
       role: "store",
       storeId: store.id,
     });
+
+    for (const product of initialProducts) {
+      await createProduct({
+        storeId: store.id,
+        name: product.name,
+        description: "",
+        priceCents: product.priceCents,
+        stock: product.stock,
+        imageUrl: null,
+        type: "product",
+        calendarEnabled: false,
+        durationMinutes: 60,
+        capacityPerSlot: 1,
+        status: "active",
+      });
+    }
 
     await setSession({ role: "store", email, storeId: store.id });
 

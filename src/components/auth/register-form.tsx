@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { QUICK_PRODUCTS_HELP, parseQuickProducts } from "@/lib/product-input";
 import { slugify } from "@/lib/utils";
 
 interface FormState {
@@ -17,6 +18,7 @@ interface FormState {
   contactEmail: string;
   photoUrl: string;
   deliveryNotes: string;
+  products: string;
 }
 
 const initialState: FormState = {
@@ -32,6 +34,7 @@ const initialState: FormState = {
   contactEmail: "",
   photoUrl: "",
   deliveryNotes: "",
+  products: "",
 };
 
 export function RegisterForm() {
@@ -53,13 +56,24 @@ export function RegisterForm() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+
+    const parsed = parseQuickProducts(form.products);
+    if (parsed.errors.length > 0) {
+      setError(parsed.errors[0]);
+      return;
+    }
+
     setLoading(true);
 
     try {
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, slug: previewSlug }),
+        body: JSON.stringify({
+          ...form,
+          slug: previewSlug,
+          products: parsed.products,
+        }),
       });
       const data = (await response.json()) as {
         redirect?: string;
@@ -278,6 +292,23 @@ export function RegisterForm() {
             onChange={(event) => update("deliveryNotes", event.target.value)}
             placeholder="Ejemplo: envíos a todo el país o retiro en el local."
           />
+        </div>
+
+        <div>
+          <label htmlFor="products" className="label">
+            Primeros productos (opcional)
+          </label>
+          <textarea
+            id="products"
+            rows={3}
+            className="input font-mono text-xs"
+            value={form.products}
+            onChange={(event) => update("products", event.target.value)}
+            placeholder={"Taza artesanal | 8500 | 12\nCuaderno A5 | 6200 | 30"}
+          />
+          <p className="mt-1 text-xs text-neutral-500">
+            {QUICK_PRODUCTS_HELP}. Después podés sumar más desde el asistente.
+          </p>
         </div>
       </fieldset>
 

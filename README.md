@@ -46,8 +46,10 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 - **Carrito y checkout invitado:** sin crear cuenta.
 - **Resultado del pedido:** `/demo/order/[orderId]`.
 - **Admin de tienda:** `/admin` (productos, tema, configuración, analítica, asistente).
+- **Asistente:** crea productos y servicios y edita precio, stock, descripción y calendario;
+  también aplica temas y reporta visitas y ventas.
 - **Plataforma:** `/platform` (alta de tiendas y aprobación manual).
-- **Registro de tienda:** `/register`.
+- **Registro de tienda:** `/register`, con carga opcional de los primeros productos.
 - **Login:** `/login`.
 
 ## API principal
@@ -81,13 +83,14 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 ## Tests y build
 
 ```bash
-npm test          # 74 tests unitarios (Vitest)
+npm test          # 85 tests unitarios (Vitest)
 npm run build     # build de producción (18 rutas)
 ```
 
 Cobertura actual de la lógica pura: carrito y totales, moneda ARS, fechas y franjas
-GMT-3, disponibilidad de turnos, temas, asistente, sesiones firmadas, passwords,
-slugs reservados y datos semilla.
+GMT-3, disponibilidad de turnos, temas, asistente (incluida edición de
+descripciones), sesiones firmadas, passwords, slugs reservados, datos semilla y
+productos iniciales del alta de tienda.
 
 ## Persistencia y despliegue
 
