@@ -1,0 +1,451 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Archive, Loader2, Pencil, Plus, X } from "lucide-react";
+import { centsToInput, formatARS, parsePriceToCents } from "@/lib/currency";
+import type { Product } from "@/lib/types";
+
+interface FormState {
+  name: string;
+  description: string;
+  price: string;
+  stock: string;
+  type: "product" | "service";
+  status: "draft" | "active" | "archived";
+  imageUrl: string;
+  calendarEnabled: boolean;
+  durationMinutes: string;
+  capacityPerSlot: string;
+}
+
+function toForm(product: Product | null): FormState {
+  return {
+    name: product?.name ?? "",
+    description: product?.description ?? "",
+    price: product ? centsToInput(product.priceCents) : "",
+    stock: product ? String(product.stock) : "0",
+    type: product?.type ?? "product",
+    status: product?.status ?? "active",
+    imageUrl: product?.imageUrl ?? "",
+    calendarEnabled: product?.calendarEnabled ?? false,
+    durationMinutes: String(product?.durationMinutes ?? 60),
+    capacityPerSlot: String(product?.capacityPerSlot ?? 1),
+  };
+}
+
+export function ProductManager({ products }: { products: Product[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [form, setForm] = useState<FormState>(toForm(null));
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [archiving, setArchiving] = useState<string | null>(null);
+
+  function startCreate() {
+    setEditing(null);
+    setForm(toForm(null));
+    setError(null);
+    setOpen(true);
+  }
+
+  function startEdit(product: Product) {
+    setEditing(product);
+    setForm(toForm(product));
+    setError(null);
+    setOpen(true);
+  }
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSaving(true);
+
+    const payload = {
+      name: form.name,
+      description: form.description,
+      priceCents: parsePriceToCents(form.price),
+      stock: Number(form.stock) || 0,
+      type: form.type,
+      status: form.status,
+      imageUrl: form.imageUrl,
+      calendarEnabled: form.type === "service" && form.calendarEnabled,
+      durationMinutes: Number(form.durationMinutes) || 60,
+      capacityPerSlot: Number(form.capacityPerSlot) || 1,
+    };
+
+    try {
+      const response = await fetch(
+        editing ? `/api/products/${editing.id}` : "/api/products",
+        {
+          method: editing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+      const data = (await response.json()) as { error?: string };
+
+      if (!response.ok) {
+        setError(data.error ?? "No pudimos guardar el producto.");
+        return;
+      }
+
+      setOpen(false);
+      router.refresh();
+    } catch {
+      setError("Error de red. Intentá de nuevo.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function archive(product: Product) {
+    if (!window.confirm(`¿Archivar “${product.name}”? Dejará de verse en la tienda.`)) {
+      return;
+    }
+
+    setArchiving(product.id);
+    try {
+      const response = await fetch(`/api/products/${product.id}`, {
+        method: "DELETE",
+      });
+      if (response.ok) router.refresh();
+    } finally {
+      setArchiving(null);
+    }
+  }
+
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Catálogo</h1>
+          <p className="mt-1 text-sm text-neutral-600">
+            {products.length} ítems. Los servicios con calendario piden turno
+            antes de la compra.
+          </p>
+        </div>
+        <button type="button" onClick={startCreate} className="btn-primary">
+          <Plus className="h-4 w-4" />
+          Nuevo producto o servicio
+        </button>
+      </div>
+
+      {products.length === 0 ? (
+        <div className="card p-8 text-center">
+          <p className="font-medium">Todavía no cargaste productos</p>
+          <p className="mt-1 text-sm text-neutral-600">
+            Creá el primero o pedíselo al asistente.
+          </p>
+          <button type="button" onClick={startCreate} className="btn-primary mt-4">
+            <Plus className="h-4 w-4" />
+            Crear producto
+          </button>
+        </div>
+      ) : (
+        <div className="card overflow-hidden">
+          <div className="divide-y divide-neutral-200">
+            {products.map((product) => (
+              <div
+                key={product.id}
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center"
+              >
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+                  {product.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : null}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">{product.name}</p>
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600">
+                      {product.type === "service" ? "Servicio" : "Producto"}
+                    </span>
+                    {product.calendarEnabled ? (
+                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] text-sky-700">
+                        Calendario
+                      </span>
+                    ) : null}
+                    {product.status !== "active" ? (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700">
+                        {product.status === "draft" ? "Borrador" : "Archivado"}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-0.5 line-clamp-1 text-sm text-neutral-500">
+                    {product.description || "Sin descripción"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 sm:gap-6">
+                  <div className="text-right">
+                    <p className="text-sm font-semibold">
+                      {formatARS(product.priceCents)}
+                    </p>
+                    <p className="text-xs text-neutral-500">
+                      Stock {product.stock}
+                    </p>
+                  </div>
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(product)}
+                      className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100"
+                      aria-label={`Editar ${product.name}`}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => archive(product)}
+                      disabled={archiving === product.id}
+                      className="rounded-lg p-2 text-neutral-500 hover:bg-red-50 hover:text-red-600"
+                      aria-label={`Archivar ${product.name}`}
+                    >
+                      {archiving === product.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Archive className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {open ? (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-neutral-900/40 p-4 backdrop-blur-sm sm:items-center">
+          <div className="my-6 w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">
+                {editing ? "Editar ítem" : "Nuevo producto o servicio"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100"
+                aria-label="Cerrar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={save} className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="p-name" className="label">
+                  Nombre
+                </label>
+                <input
+                  id="p-name"
+                  required
+                  className="input"
+                  value={form.name}
+                  onChange={(event) =>
+                    setForm({ ...form, name: event.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <label htmlFor="p-desc" className="label">
+                  Descripción
+                </label>
+                <textarea
+                  id="p-desc"
+                  rows={3}
+                  className="input"
+                  value={form.description}
+                  onChange={(event) =>
+                    setForm({ ...form, description: event.target.value })
+                  }
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="p-price" className="label">
+                    Precio (ARS)
+                  </label>
+                  <input
+                    id="p-price"
+                    required
+                    inputMode="decimal"
+                    className="input"
+                    value={form.price}
+                    onChange={(event) =>
+                      setForm({ ...form, price: event.target.value })
+                    }
+                    placeholder="8500"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="p-stock" className="label">
+                    Stock
+                  </label>
+                  <input
+                    id="p-stock"
+                    type="number"
+                    min={0}
+                    className="input"
+                    value={form.stock}
+                    onChange={(event) =>
+                      setForm({ ...form, stock: event.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="p-type" className="label">
+                    Tipo
+                  </label>
+                  <select
+                    id="p-type"
+                    className="input"
+                    value={form.type}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        type: event.target.value as "product" | "service",
+                      })
+                    }
+                  >
+                    <option value="product">Producto</option>
+                    <option value="service">Servicio</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="p-status" className="label">
+                    Estado
+                  </label>
+                  <select
+                    id="p-status"
+                    className="input"
+                    value={form.status}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        status: event.target.value as FormState["status"],
+                      })
+                    }
+                  >
+                    <option value="active">Publicado</option>
+                    <option value="draft">Borrador</option>
+                    <option value="archived">Archivado</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="p-image" className="label">
+                  Imagen (URL, opcional)
+                </label>
+                <input
+                  id="p-image"
+                  type="url"
+                  className="input"
+                  value={form.imageUrl}
+                  onChange={(event) =>
+                    setForm({ ...form, imageUrl: event.target.value })
+                  }
+                  placeholder="https://…"
+                />
+              </div>
+
+              {form.type === "service" ? (
+                <div className="rounded-xl border border-neutral-200 p-4">
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input
+                      type="checkbox"
+                      checked={form.calendarEnabled}
+                      onChange={(event) =>
+                        setForm({
+                          ...form,
+                          calendarEnabled: event.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 rounded border-neutral-300"
+                    />
+                    Requiere turno (calendario)
+                  </label>
+                  {form.calendarEnabled ? (
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="p-duration" className="label">
+                          Duración (minutos)
+                        </label>
+                        <input
+                          id="p-duration"
+                          type="number"
+                          min={15}
+                          step={15}
+                          className="input"
+                          value={form.durationMinutes}
+                          onChange={(event) =>
+                            setForm({
+                              ...form,
+                              durationMinutes: event.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="p-capacity" className="label">
+                          Capacidad por franja
+                        </label>
+                        <input
+                          id="p-capacity"
+                          type="number"
+                          min={1}
+                          className="input"
+                          value={form.capacityPerSlot}
+                          onChange={(event) =>
+                            setForm({
+                              ...form,
+                              capacityPerSlot: event.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {error ? (
+                <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="btn-ghost"
+                >
+                  Cancelar
+                </button>
+                <button type="submit" className="btn-primary" disabled={saving}>
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : null}
+                  {editing ? "Guardar cambios" : "Crear"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,47 @@
+-- Ditta — Seed de demostración para Supabase
+-- Ejecutar después de schema.sql.
+-- Las contraseñas corresponden a la demo: ditta-admin / ditta-store.
+
+insert into public.stores
+  (id, slug, name, profile, address, contact, whatsapp, email, theme_id, status, owner_email, delivery_notes)
+values
+  (
+    '11111111-1111-4111-8111-111111111111',
+    'demo',
+    'Ditta Demo',
+    'Tienda de demostración con productos y servicios para probar el flujo completo de Ditta.',
+    'Av. Corrientes 1234, CABA',
+    '+54 9 11 2345-6789',
+    '5491123456789',
+    'demo@ditta.app',
+    'original',
+    'active',
+    'demo@ditta.app',
+    'Retiro por el local o envío a coordinar por WhatsApp.'
+  ),
+  (
+    '22222222-2222-4222-8222-222222222222',
+    'estudio-luna',
+    'Estudio Luna',
+    'Objetos de cerámica y asesorías de marca para proyectos pequeños.',
+    'Pasaje del Sol 88, Rosario',
+    '+54 9 341 555-0199',
+    '5493415550199',
+    'hola@estudioluna.ar',
+    'wine',
+    'active',
+    'hola@estudioluna.ar',
+    'Envíos a todo el país por correo. Retiro sin cargo en el taller.'
+  )
+on conflict (slug) do nothing;
+
+insert into public.products
+  (id, store_id, name, description, price_cents, stock, type, calendar_enabled, duration_minutes, capacity_per_slot, status)
+values
+  ('33333333-3333-4333-8333-333333333331', '11111111-1111-4111-8111-111111111111', 'Taza artesanal', 'Taza de cerámica esmaltada, hecha a mano. Capacidad 350 ml.', 850000, 12, 'product', false, 60, 1, 'active'),
+  ('33333333-3333-4333-8333-333333333332', '11111111-1111-4111-8111-111111111111', 'Cuaderno A5', 'Cuaderno cosido, 120 hojas, tapa dura y papel de 90 g.', 620000, 30, 'product', false, 60, 1, 'active'),
+  ('33333333-3333-4333-8333-333333333333', '11111111-1111-4111-8111-111111111111', 'Consultoría 1:1', 'Sesión de 60 minutos para revisar tu proyecto y definir próximos pasos.', 1500000, 20, 'service', true, 60, 1, 'active'),
+  ('33333333-3333-4333-8333-333333333334', '11111111-1111-4111-8111-111111111111', 'Clase de cerámica', 'Clase grupal de 90 minutos. Incluye materiales y horneado.', 1200000, 12, 'service', true, 90, 4, 'active'),
+  ('33333333-3333-4333-8333-333333333335', '22222222-2222-4222-8222-222222222222', 'Vela de soja', 'Vela de soja con aroma a higo y cedro. 180 g.', 450000, 18, 'product', false, 60, 1, 'active'),
+  ('33333333-3333-4333-8333-333333333336', '22222222-2222-4222-8222-222222222222', 'Asesoría de marca', 'Encuentro de 60 minutos para ordenar identidad, tono y estética.', 1800000, 10, 'service', true, 60, 1, 'active')
+on conflict (id) do nothing;

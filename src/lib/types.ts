@@ -1,0 +1,130 @@
+export type StoreStatus = "pending" | "active" | "suspended";
+export type ProductType = "product" | "service";
+export type ProductStatus = "draft" | "active" | "archived";
+export type OrderStatus = "pending_payment" | "paid" | "failed" | "cancelled";
+export type ReservationStatus = "selected" | "confirmed" | "cancelled" | "expired";
+
+export interface Store {
+  id: string;
+  slug: string;
+  name: string;
+  profile: string;
+  photoUrl: string | null;
+  address: string;
+  contact: string;
+  whatsapp: string;
+  email: string | null;
+  themeId: string;
+  instagramToken: string | null;
+  mpAccessToken: string | null;
+  status: StoreStatus;
+  ownerEmail: string | null;
+  deliveryNotes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Product {
+  id: string;
+  storeId: string;
+  name: string;
+  description: string;
+  priceCents: number;
+  stock: number;
+  imageUrl: string | null;
+  type: ProductType;
+  calendarEnabled: boolean;
+  durationMinutes: number;
+  capacityPerSlot: number;
+  status: ProductStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Reservation {
+  id: string;
+  storeId: string;
+  productId: string;
+  slotStart: string;
+  slotEnd: string;
+  capacity: number;
+  status: ReservationStatus;
+  orderId: string | null;
+  createdAt: string;
+}
+
+export interface OrderItem {
+  id: string;
+  orderId: string;
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPriceCents: number;
+  reservationId: string | null;
+  slotLabel: string | null;
+}
+
+export interface Order {
+  id: string;
+  storeId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  totalCents: number;
+  status: OrderStatus;
+  mpPreferenceId: string | null;
+  mpPaymentId: string | null;
+  deliveryNotes: string | null;
+  createdAt: string;
+  paidAt: string | null;
+  items: OrderItem[];
+}
+
+export interface Visit {
+  id: string;
+  storeId: string;
+  sessionId: string;
+  path: string;
+  createdAt: string;
+}
+
+export type UserRole = "platform" | "store";
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  passwordHash: string;
+  role: UserRole;
+  storeId: string | null;
+  createdAt: string;
+}
+
+export interface CartItem {
+  productId: string;
+  name: string;
+  priceCents: number;
+  quantity: number;
+  type: ProductType;
+  calendarEnabled: boolean;
+  reservationId: string | null;
+  slotLabel: string | null;
+  slotStart?: string | null;
+  slotEnd?: string | null;
+}
+
+export interface Analytics {
+  visits: number;
+  orders: number;
+  revenueCents: number;
+  recentOrders: Order[];
+}
+
+export interface Database {
+  stores: Store[];
+  products: Product[];
+  orders: Order[];
+  reservations: Reservation[];
+  visits: Visit[];
+  users: User[];
+}

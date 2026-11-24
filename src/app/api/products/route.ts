@@ -1,0 +1,62 @@
+import { NextResponse } from "next/server";
+import { createProduct } from "@/lib/data/db";
+import { getSession } from "@/lib/session";
+
+export async function POST(request: Request) {
+  const session = await getSession();
+  if (!session || session.role !== "store") {
+    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  }
+
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    const name = String(body.name ?? "").trim();
+
+    if (!name) {
+      return NextResponse.json(
+        { error: "El nombre es obligatorio." },
+        { status: 400 },
+      );
+    }
+
+    const type = body.type === "service" ? "service" : "product";
+    const priceCents = Math.max(
+      0,
+      Math.round(Number(body.priceCents ?? 0) || 0),
+    );
+    const stock = Math.max(0, Math.floor(Number(body.stock ?? 0) || 0));
+    const status = ["draft", "active", "archived"].includes(
+      String(body.status),
+    )
+      ? (body.status as "draft" | "active" | "archived")
+      : "active";
+
+    const product = await createProduct({
+      storeId: session.storeId,
+      name,
+      description: String(body.description ?? "").trim(),
+      priceCents,
+      stock,
+      imageUrl: String(body.imageUrl ?? "").trim() || null,
+      type,
+      calendarEnabled: type === "service" && Boolean(body.calendarEnabled),
+      durationMinutes: Math.max(
+        15,
+        Math.floor(Number(body.durationMinutes ?? 60) || 60),
+      ),
+      capacityPerSlot: Math.max(
+        1,
+        Math.floor(Number(body.capacityPerSlot ?? 1) || 1),
+      ),
+      status,
+    });
+
+    return NextResponse.json({ product });
+  } catch (error) {
+    console.error("create product error", error);
+    return NextResponse.json(
+      { error: "No pudimos crear el producto." },
+      { status: 500 },
+    );
+  }
+}

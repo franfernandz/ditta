@@ -1,0 +1,145 @@
+import { NextResponse } from "next/server";
+import {
+  createOrder,
+  getStoreBySlug,
+  markOrderFailed,
+  setOrderPreference,
+} from "@/lib/data/db";
+import { isDemoMode } from "@/lib/demo";
+import { createMercadoPagoPreference } from "@/lib/mercadopago";
+import { absoluteUrl } from "@/lib/utils";
+
+interface Body {
+  storeSlug?: string;
+  customer?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    deliveryNotes?: string;
+  };
+  items?: Array<{
+    productId?: string;
+    quantity?: number;
+    slotStart?: string;
+    slotEnd?: string;
+    slotLabel?: string;
+  }>;
+}
+
+export async function POST(request: Request) {
+  let orderId: string | null = null;
+
+  try {
+    const body = (await request.json()) as Body;
+    const slug = body.storeSlug?.trim() ?? "";
+    const customer = body.customer ?? {};
+    const items = body.items ?? [];
+
+    const name = customer.name?.trim() ?? "";
+    const email = customer.email?.trim() ?? "";
+    const phone = customer.phone?.trim() ?? "";
+
+    if (!slug) {
+      return NextResponse.json({ error: "Tienda inválida." }, { status: 400 });
+    }
+
+    if (!name || !email || !phone) {
+      return NextResponse.json(
+        { error: "Completá nombre, email y teléfono." },
+        { status: 400 },
+      );
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { error: "Ingresá un email válido." },
+        { status: 400 },
+      );
+    }
+
+    if (items.length === 0) {
+      return NextResponse.json(
+        { error: "El carrito está vacío." },
+        { status: 400 },
+      );
+    }
+
+    const store = await getStoreBySlug(slug);
+    if (!store || store.status !== "active") {
+      return NextResponse.json(
+        { error: "La tienda no está disponible." },
+        { status: 404 },
+      );
+    }
+
+    const order = await createOrder(
+      store.id,
+      {
+        name,
+        email,
+        phone,
+        deliveryNotes: customer.deliveryNotes?.trim() || undefined,
+      },
+      items.map((item) => ({
+        productId: item.productId ?? "",
+        quantity: Number(item.quantity ?? 1),
+        slotStart: item.slotStart,
+        slotEnd: item.slotEnd,
+        slotLabel: item.slotLabel,
+      })),
+    );
+    orderId = order.id;
+
+    if (store.mpAccessToken) {
+      const preference = await createMercadoPagoPreference(
+        store,
+        order,
+        absoluteUrl("/"),
+      );
+
+      if (!preference) {
+        await markOrderFailed(order.id);
+        return NextResponse.json(
+          {
+            error:
+              "No pudimos conectar con Mercado Pago. Intentá de nuevo en unos minutos.",
+          },
+          { status: 502 },
+        );
+      }
+
+      await setOrderPreference(order.id, preference.preferenceId);
+      return NextResponse.json({
+        orderId: order.id,
+        initPoint: preference.initPoint,
+      });
+    }
+
+    if (isDemoMode()) {
+      return NextResponse.json({ orderId: order.id, demo: true });
+    }
+
+    await markOrderFailed(order.id);
+    return NextResponse.json(
+      {
+        error:
+          "La tienda todavía no conectó su cuenta de Mercado Pago. Escribile para coordinar la compra.",
+      },
+      { status: 400 },
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "No pudimos crear el pedido.";
+    console.error("checkout error", error);
+
+    if (orderId) {
+      try {
+        await markOrderFailed(orderId);
+      } catch {
+        // best effort
+      }
+    }
+
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
