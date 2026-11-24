@@ -6,6 +6,7 @@ export type AssistantActionType =
   | "create_product"
   | "update_price"
   | "update_stock"
+  | "update_description"
   | "set_theme"
   | "toggle_calendar"
   | "analytics"
@@ -24,6 +25,7 @@ export const assistantExamples = [
   "Crear servicio Consultoría precio 15000 stock 10",
   "Cambiar precio de Taza azul a 9200",
   "Cambiar stock de Cuaderno a 40",
+  "Cambiar descripción de Taza azul a Taza de cerámica esmaltada",
   "Activar calendario de Consultoría",
   "Aplicar tema wine",
   "Ver visitas y ventas",
@@ -99,9 +101,13 @@ export function parseAssistantCommand(
 
     const priceMatch = rest.match(/precio\s+\$?\s*([\d.,]+)/i);
     const stockMatch = rest.match(/stock\s+(\d+)/i);
+    const descriptionMatch = rest.match(
+      /descripci[oó]n\s+(.+?)(?=\s+(?:precio|stock)\b|$)/i,
+    );
     const name = rest
       .replace(/precio\s+\$?\s*[\d.,]+/i, "")
       .replace(/stock\s+\d+/i, "")
+      .replace(/descripci[oó]n\s+(.+?)(?=\s+(?:precio|stock)\b|$)/i, "")
       .replace(/\s+/g, " ")
       .trim();
 
@@ -116,6 +122,7 @@ export function parseAssistantCommand(
 
     const priceCents = priceMatch ? parsePriceToCents(priceMatch[1]) : 0;
     const stock = stockMatch ? Number.parseInt(stockMatch[1], 10) : 0;
+    const description = descriptionMatch?.[1]?.trim() ?? "";
 
     return {
       type: "create_product",
@@ -126,6 +133,7 @@ export function parseAssistantCommand(
         type,
         priceCents,
         stock,
+        description,
         calendarEnabled: type === "service",
       },
     };
@@ -172,6 +180,28 @@ export function parseAssistantCommand(
       message: `Voy a cambiar el stock de "${product.name}" a ${stock}. ¿Confirmás?`,
       requiresConfirmation: true,
       payload: { productId: product.id, stock },
+    };
+  }
+
+  const descriptionMatch = input.match(
+    /^(?:cambiar|editar|actualizar|modificar)\s+(?:la\s+)?descripci[oó]n\s+(?:de\s+)?(.+?)\s+(?:a|por)\s+(.+)$/i,
+  );
+  if (descriptionMatch) {
+    const product = findProduct(products, descriptionMatch[1]);
+    if (!product) {
+      return {
+        type: "unknown",
+        message: `No encontré un producto llamado "${descriptionMatch[1].trim()}".`,
+        requiresConfirmation: false,
+      };
+    }
+
+    const description = descriptionMatch[2].trim();
+    return {
+      type: "update_description",
+      message: `Voy a cambiar la descripción de "${product.name}" a "${description}". ¿Confirmás?`,
+      requiresConfirmation: true,
+      payload: { productId: product.id, description },
     };
   }
 

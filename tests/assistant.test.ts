@@ -58,6 +58,33 @@ describe("parseAssistantCommand", () => {
     expect(result.payload).toMatchObject({ name: "Lámpara", priceCents: 0, stock: 0 });
   });
 
+  it("crea un producto con descripción", () => {
+    const result = parseAssistantCommand(
+      "Crear producto Bowl descripción Bowl de cerámica precio 9000 stock 4",
+      products,
+    );
+
+    expect(result.type).toBe("create_product");
+    expect(result.payload).toMatchObject({
+      name: "Bowl",
+      description: "Bowl de cerámica",
+      priceCents: 900000,
+      stock: 4,
+    });
+  });
+
+  it("acepta la descripción después del precio y el stock", () => {
+    const result = parseAssistantCommand(
+      "Crear producto Bowl precio 9000 stock 4 descripción Bowl de cerámica",
+      products,
+    );
+
+    expect(result.payload).toMatchObject({
+      name: "Bowl",
+      description: "Bowl de cerámica",
+    });
+  });
+
   it("actualiza el precio de un producto existente", () => {
     const result = parseAssistantCommand(
       "Cambiar precio de Taza artesanal a 9200",
@@ -76,6 +103,33 @@ describe("parseAssistantCommand", () => {
 
     expect(result.type).toBe("update_stock");
     expect(result.payload).toEqual({ productId: "prod-3", stock: 40 });
+  });
+
+  it("actualiza la descripción de un producto existente", () => {
+    const result = parseAssistantCommand(
+      "Cambiar descripción de Taza artesanal a Taza de cerámica esmaltada",
+      products,
+    );
+
+    expect(result.type).toBe("update_description");
+    expect(result.requiresConfirmation).toBe(true);
+    expect(result.payload).toEqual({
+      productId: "prod-1",
+      description: "Taza de cerámica esmaltada",
+    });
+  });
+
+  it("actualiza descripciones ignorando acentos y mayúsculas", () => {
+    const result = parseAssistantCommand(
+      "Editar la descripción de consultoria a Sesión de 60 minutos",
+      products,
+    );
+
+    expect(result.type).toBe("update_description");
+    expect(result.payload).toEqual({
+      productId: "prod-3",
+      description: "Sesión de 60 minutos",
+    });
   });
 
   it("avisa cuando el producto no existe", () => {

@@ -15,6 +15,7 @@ interface Payload {
   type?: "product" | "service";
   priceCents?: number;
   stock?: number;
+  description?: string;
   calendarEnabled?: boolean;
   productId?: string;
   themeId?: string;
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
         const product = await createProduct({
           storeId: session.storeId,
           name,
-          description: "",
+          description: payload.description?.trim() ?? "",
           priceCents,
           stock,
           imageUrl: null,
@@ -96,6 +97,29 @@ export async function POST(request: Request) {
         await updateProduct(product.id, { stock });
         return NextResponse.json({
           message: `Listo. “${product.name}” ahora tiene stock ${stock}.`,
+        });
+      }
+
+      case "update_description": {
+        const product = await ownedProduct(session.storeId, payload.productId);
+        if (!product) {
+          return NextResponse.json(
+            { error: "Producto no encontrado." },
+            { status: 404 },
+          );
+        }
+
+        if (typeof payload.description !== "string") {
+          return NextResponse.json(
+            { error: "Escribí la nueva descripción." },
+            { status: 400 },
+          );
+        }
+
+        const description = payload.description.trim();
+        await updateProduct(product.id, { description });
+        return NextResponse.json({
+          message: `Listo. Actualicé la descripción de “${product.name}”.`,
         });
       }
 
