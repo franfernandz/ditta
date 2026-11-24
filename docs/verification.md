@@ -38,6 +38,8 @@ Entorno: macOS, Node v22.18.0, npm 10.9.3
 | `86775c3` | Documentación, `.env.example` y smoke test |
 | `7d731d0` | Asistente: edición de descripciones (+4 tests) |
 | `28a0e6c` | Alta de tienda con primeros productos (+7 tests) |
+| `a07b4e3` | Verificación final de TASK-DEV-001 (85 tests) |
+| `daf9516` | Backend Supabase conmutable, mappers, RPC y tests (109) |
 
 ## Etapa 2 — Backend Supabase conmutable
 
