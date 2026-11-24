@@ -10,3 +10,4 @@ Cada checkpoint corresponde a un commit de Git que se puede restaurar con
 | 2026-11-24T00:49:22Z | suite de tests unitarios (74) y configuracion Vitest | `f8350a8` |
 | 2026-11-24T00:50:44Z | documentacion, env de demo y smoke test de runtime | `86775c3` |
 | 2026-11-24T00:52:15Z | asistente: edicion de descripciones de productos y servicios (+4 tests) | `7d731d0` |
+| 2026-11-24T00:53:28Z | alta de tienda con primeros productos (+7 tests) y docs | `28a0e6c` |
