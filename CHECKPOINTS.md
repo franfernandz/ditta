@@ -9,3 +9,4 @@ Cada checkpoint corresponde a un commit de Git que se puede restaurar con
 | 2026-11-24T00:47:41Z | linea base recuperada tras el corte (TASK-DEV-001) | `a66c853` |
 | 2026-11-24T00:49:22Z | suite de tests unitarios (74) y configuracion Vitest | `f8350a8` |
 | 2026-11-24T00:50:44Z | documentacion, env de demo y smoke test de runtime | `86775c3` |
+| 2026-11-24T00:52:15Z | asistente: edicion de descripciones de productos y servicios (+4 tests) | `7d731d0` |
