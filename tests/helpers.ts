@@ -1,0 +1,52 @@
+import type { CartItem, Product, Reservation } from "@/lib/types";
+
+export function makeProduct(overrides: Partial<Product> = {}): Product {
+  return {
+    id: "prod-1",
+    storeId: "store-1",
+    name: "Producto de prueba",
+    description: "Descripción",
+    priceCents: 10000,
+    stock: 10,
+    imageUrl: null,
+    type: "product",
+    calendarEnabled: false,
+    durationMinutes: 60,
+    capacityPerSlot: 1,
+    status: "active",
+    createdAt: "2026-11-01T12:00:00.000Z",
+    updatedAt: "2026-11-01T12:00:00.000Z",
+    ...overrides,
+  };
+}
+
+export function makeReservation(
+  overrides: Partial<Reservation> = {},
+): Reservation {
+  return {
+    id: "res-1",
+    storeId: "store-1",
+    productId: "prod-1",
+    slotStart: "2030-01-02T12:00:00.000Z",
+    slotEnd: "2030-01-02T13:00:00.000Z",
+    capacity: 1,
+    status: "confirmed",
+    orderId: "order-1",
+    createdAt: "2026-11-01T12:00:00.000Z",
+    ...overrides,
+  };
+}
+
+export function makeCartItem(overrides: Partial<CartItem> = {}): CartItem {
+  return {
+    productId: "prod-1",
+    name: "Producto de prueba",
+    priceCents: 10000,
+    quantity: 1,
+    type: "product",
+    calendarEnabled: false,
+    reservationId: null,
+    slotLabel: null,
+    ...overrides,
+  };
+}
