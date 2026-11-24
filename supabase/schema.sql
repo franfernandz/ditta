@@ -1,7 +1,7 @@
-# Ditta — Supabase schema (MVP)
-
-# Ejecutar en el SQL Editor de Supabase.
-# La demo local usa `.data/db.json`; este esquema es la base para producción.
+-- Ditta — Supabase schema (MVP)
+--
+-- Ejecutar en el SQL Editor de Supabase.
+-- La demo local usa `.data/db.json`; este esquema es la base para producción.
 
 create extension if not exists "pgcrypto";
 
@@ -34,6 +34,9 @@ create table if not exists public.stores (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.users
+  drop constraint if exists users_store_id_fkey;
 
 alter table public.users
   add constraint users_store_id_fkey
@@ -125,12 +128,93 @@ alter table public.reservations enable row level security;
 alter table public.visits enable row level security;
 
 -- Lectura pública del catálogo de tiendas activas.
+drop policy if exists "public read active stores" on public.stores;
 create policy "public read active stores"
   on public.stores for select
   using (status = 'active');
 
+drop policy if exists "public read active products" on public.products;
 create policy "public read active products"
   on public.products for select
   using (status = 'active');
 
 -- El servidor usa la service role key, que omite RLS.
+
+-- Confirmación atómica de pago: marca el pedido, descuenta stock y confirma turnos.
+create or replace function public.ditta_mark_order_paid(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+begin
+  select status into v_status
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if v_status is null then
+    raise exception 'Pedido no encontrado';
+  end if;
+
+  if v_status = 'paid' then
+    return;
+  end if;
+
+  update public.orders
+  set status = 'paid', paid_at = now()
+  where id = p_order_id;
+
+  update public.products p
+  set stock = greatest(0, p.stock - oi.quantity),
+      updated_at = now()
+  from public.order_items oi
+  where oi.order_id = p_order_id
+    and p.id = oi.product_id;
+
+  update public.reservations
+  set status = 'confirmed'
+  where order_id = p_order_id;
+end;
+$$;
+
+-- Cancelación atómica: marca el pedido como fallido y libera los turnos.
+create or replace function public.ditta_mark_order_failed(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+begin
+  select status into v_status
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if v_status is null then
+    raise exception 'Pedido no encontrado';
+  end if;
+
+  if v_status = 'paid' then
+    return;
+  end if;
+
+  update public.orders
+  set status = 'failed'
+  where id = p_order_id;
+
+  update public.reservations
+  set status = 'cancelled'
+  where order_id = p_order_id;
+end;
+$$;
+
+-- Solo el backend (service role) puede ejecutar estas funciones.
+revoke all on function public.ditta_mark_order_paid(uuid) from public;
+revoke all on function public.ditta_mark_order_failed(uuid) from public;
+grant execute on function public.ditta_mark_order_paid(uuid) to service_role;
+grant execute on function public.ditta_mark_order_failed(uuid) to service_role;

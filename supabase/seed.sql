@@ -45,3 +45,33 @@ values
   ('33333333-3333-4333-8333-333333333335', '22222222-2222-4222-8222-222222222222', 'Vela de soja', 'Vela de soja con aroma a higo y cedro. 180 g.', 450000, 18, 'product', false, 60, 1, 'active'),
   ('33333333-3333-4333-8333-333333333336', '22222222-2222-4222-8222-222222222222', 'Asesoría de marca', 'Encuentro de 60 minutos para ordenar identidad, tono y estética.', 1800000, 10, 'service', true, 60, 1, 'active')
 on conflict (id) do nothing;
+
+-- Usuarios demo. Contraseñas: ditta-admin (plataforma) y ditta-store (tiendas).
+-- El hash coincide con src/lib/auth.ts: sha256("ditta::v1::" + password).
+insert into public.users (id, email, name, password_hash, role, store_id)
+values
+  (
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'admin@ditta.app',
+    'Equipo Ditta',
+    encode(digest('ditta::v1::ditta-admin', 'sha256'), 'hex'),
+    'platform',
+    null
+  ),
+  (
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    'demo@ditta.app',
+    'Equipo Demo',
+    encode(digest('ditta::v1::ditta-store', 'sha256'), 'hex'),
+    'store',
+    '11111111-1111-4111-8111-111111111111'
+  ),
+  (
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    'hola@estudioluna.ar',
+    'Luna',
+    encode(digest('ditta::v1::ditta-store', 'sha256'), 'hex'),
+    'store',
+    '22222222-2222-4222-8222-222222222222'
+  )
+on conflict (email) do nothing;

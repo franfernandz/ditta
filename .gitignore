@@ -5,6 +5,7 @@ out
 .env.local
 .env.*.local
 .data
+.smoke-*
 coverage
 *.tsbuildinfo
 .DS_Store

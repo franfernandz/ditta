@@ -39,12 +39,51 @@ Entorno: macOS, Node v22.18.0, npm 10.9.3
 | `7d731d0` | Asistente: edición de descripciones (+4 tests) |
 | `28a0e6c` | Alta de tienda con primeros productos (+7 tests) |
 
+## Etapa 2 — Backend Supabase conmutable
+
+Fecha: 2026-11-24 (UTC)
+
+### Cambios
+
+- `src/lib/data/db.ts` selecciona backend una sola vez: Supabase si existen
+  `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, JSON en caso contrario.
+- `DITTA_DATA_BACKEND=json|supabase` permite forzar el backend.
+- `json-db.ts` conserva la persistencia local; `supabase-db.ts` implementa la misma
+  interfaz sobre `@supabase/supabase-js`.
+- `supabase-mappers.ts` convierte entre `snake_case` y las entidades del dominio.
+- `supabase/schema.sql` define tablas, RLS y las funciones atómicas
+  `ditta_mark_order_paid` y `ditta_mark_order_failed`.
+- `supabase/seed.sql` incluye usuarios demo con hashes compatibles con `src/lib/auth.ts`.
+- `.smoke-*` quedó ignorado por Git.
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 13 archivos, 109 tests, 0 fallos |
+| `npm run build` | Compilado, 18 rutas, sin errores |
+
+### Pruebas específicas
+
+| Verificación | Resultado |
+|---|---|
+| Modo JSON: `/demo`, login de tienda y `/admin` | 200 |
+| Modo JSON: checkout demo | Devuelve `orderId` y `demo:true` |
+| `DITTA_DATA_BACKEND=supabase` sin credenciales | 500 con mensaje explícito de configuración |
+| Tests de mappers | 12 casos |
+| Tests de selección de backend | 6 casos |
+| Tests estáticos del esquema y seed | 6 casos |
+
 ## Limitaciones conocidas
 
-- La persistencia local usa `.data/db.json`; el esquema y el seed de Supabase están
-  incluidos, pero la conexión al cliente de Supabase queda como paso previo al
-  despliegue en producción.
+- **Supabase no se probó en vivo**: el entorno local no tiene credenciales ni Docker
+  para levantar una instancia. La cobertura es de mappers, selección de backend y
+  validación estática del SQL; el adaptador debe probarse contra un proyecto real
+  antes del despliegue.
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);
   el flujo se verificó en modo demo.
 - No se incluyen tests E2E de navegador; la cobertura es unitaria sobre la lógica de
-  dominio y una prueba de humo sobre el servidor real.
+  dominio y pruebas de humo sobre el servidor real.
+- La build se genera con el backend JSON; con Supabase conviene verificar el
+  despliegue en Vercel con las variables configuradas.
