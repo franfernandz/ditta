@@ -13,6 +13,8 @@ import type {
   Visit,
 } from "@/lib/types";
 import { seedDatabase } from "./seed";
+import { normalizeAvailability } from "@/lib/availability";
+import { isValidReservationSlot } from "@/lib/slots";
 import type {
   CheckoutItemInput,
   CustomerInput,
@@ -32,8 +34,14 @@ async function load(): Promise<Database> {
     const raw = await fs.readFile(DB_PATH, "utf8");
     const parsed = JSON.parse(raw) as Partial<Database>;
     cache = {
-      stores: parsed.stores ?? [],
-      products: parsed.products ?? [],
+      stores: (parsed.stores ?? []).map((store) => ({
+        ...store,
+        reserveOnHolidays: store.reserveOnHolidays ?? true,
+      })),
+      products: (parsed.products ?? []).map((product) => ({
+        ...product,
+        availability: normalizeAvailability(product.availability),
+      })),
       orders: parsed.orders ?? [],
       reservations: parsed.reservations ?? [],
       visits: parsed.visits ?? [],
@@ -83,7 +91,8 @@ export async function createStore(input: StoreInput): Promise<Store> {
   const store: Store = {
     ...input,
     id: randomUUID(),
-    status: input.status ?? "pending",
+    status: input.status ?? "active",
+    reserveOnHolidays: input.reserveOnHolidays ?? true,
     themeId: input.themeId ?? "original",
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -138,6 +147,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
   const timestamp = now();
   const product: Product = {
     ...input,
+    availability: normalizeAvailability(input.availability),
     id: randomUUID(),
     createdAt: timestamp,
     updatedAt: timestamp,
@@ -215,6 +225,17 @@ export async function createOrder(
     if (product.type === "service" && product.calendarEnabled) {
       if (!item.slotStart || !item.slotEnd) {
         throw new Error(`Elegí fecha y hora para ${product.name}`);
+      }
+
+      const store = db.stores.find((entry) => entry.id === storeId);
+      if (
+        !isValidReservationSlot(product, item.slotStart, {
+          reserveOnHolidays: store?.reserveOnHolidays ?? true,
+        })
+      ) {
+        throw new Error(
+          `La franja elegida para ${product.name} no está disponible.`,
+        );
       }
 
       const taken = db.reservations.filter(

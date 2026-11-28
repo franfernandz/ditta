@@ -10,13 +10,13 @@ export default async function PlatformLayout({
   children: React.ReactNode;
 }) {
   const session = await getSession();
-  if (!session || session.role !== "platform") redirect("/login?next=/platform");
+  if (!session || session.role !== "platform") redirect("/login?next=/tienda-admin");
 
   return (
     <div className="min-h-screen bg-neutral-100">
       <header className="border-b border-neutral-200 bg-white">
         <div className="container-page flex h-16 items-center justify-between">
-          <Link href="/platform" className="flex items-center gap-2">
+          <Link href="/tienda-admin" className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-900 text-sm font-bold text-white">
               D
             </span>
@@ -27,14 +27,14 @@ export default async function PlatformLayout({
           </Link>
           <nav className="flex items-center gap-1 text-sm">
             <Link
-              href="/platform"
+              href="/tienda-admin"
               className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-neutral-600 hover:bg-neutral-100"
             >
               <LayoutDashboard className="h-4 w-4" />
               <span className="hidden sm:inline">Tiendas</span>
             </Link>
             <Link
-              href="/platform/new"
+              href="/tienda-admin/new"
               className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-neutral-600 hover:bg-neutral-100"
             >
               <Plus className="h-4 w-4" />

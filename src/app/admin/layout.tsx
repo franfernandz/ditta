@@ -122,8 +122,8 @@ export default async function AdminLayout({
 
           {store.status !== "active" ? (
             <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 lg:px-8">
-              Tu tienda está pendiente de aprobación. Podés configurarla y
-              cargar productos; se publicará cuando el equipo de Ditta la apruebe.
+              Tu tienda está suspendida. Podés revisar el contenido, pero no es
+              visible para tus clientes. Escribinos si necesitás reactivarla.
             </div>
           ) : null}
 

@@ -34,7 +34,7 @@ export function PlatformNewStoreForm() {
     setError(null);
 
     try {
-      const response = await fetch("/api/platform/stores", {
+      const response = await fetch("/api/tienda-admin/stores", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...form, slug }),
@@ -46,7 +46,7 @@ export function PlatformNewStoreForm() {
         return;
       }
 
-      router.push("/platform");
+      router.push("/tienda-admin");
       router.refresh();
     } catch {
       setError("Error de red. Intentá de nuevo.");
@@ -281,7 +281,7 @@ export function PlatformNewStoreForm() {
       <div className="flex justify-end gap-2">
         <button
           type="button"
-          onClick={() => router.push("/platform")}
+          onClick={() => router.push("/tienda-admin")}
           className="btn-ghost"
         >
           Cancelar

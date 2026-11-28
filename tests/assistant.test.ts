@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseAssistantCommand } from "@/lib/assistant";
+import { availabilityFrom } from "@/lib/availability";
 import { makeProduct } from "./helpers";
 
 const products = [
@@ -19,6 +20,7 @@ describe("parseAssistantCommand", () => {
     const result = parseAssistantCommand("   ", products);
     expect(result.type).toBe("help");
     expect(result.requiresConfirmation).toBe(false);
+    expect(result.suggestions?.length).toBeGreaterThan(0);
   });
 
   it("crea un producto con precio y stock", () => {
@@ -52,10 +54,22 @@ describe("parseAssistantCommand", () => {
     });
   });
 
-  it("crea un producto sin precio usando cero por defecto", () => {
+  it("pide los datos faltantes en lugar de inventar precio o stock", () => {
     const result = parseAssistantCommand("Agregar producto Lámpara", products);
-    expect(result.type).toBe("create_product");
-    expect(result.payload).toMatchObject({ name: "Lámpara", priceCents: 0, stock: 0 });
+    expect(result.type).toBe("help");
+    expect(result.requiresConfirmation).toBe(false);
+    expect(result.message).toContain("precio y stock");
+    expect(result.suggestions?.length).toBeGreaterThan(0);
+  });
+
+  it("pide el stock si solo se indicó el precio", () => {
+    const result = parseAssistantCommand(
+      "Crear producto Lámpara precio 5000",
+      products,
+    );
+    expect(result.type).toBe("help");
+    expect(result.message).toContain("stock");
+    expect(result.suggestions?.[0]).toContain("stock");
   });
 
   it("crea un producto con descripción", () => {
@@ -140,6 +154,89 @@ describe("parseAssistantCommand", () => {
 
     expect(result.type).toBe("unknown");
     expect(result.message).toContain("Inexistente");
+  });
+
+  it("archiva un producto y permite deshacerlo desde el apply", () => {
+    const result = parseAssistantCommand("Dar de baja Cuaderno A5", products);
+
+    expect(result.type).toBe("delete_product");
+    expect(result.requiresConfirmation).toBe(true);
+    expect(result.payload).toEqual({ productId: "prod-2" });
+    expect(result.message).toContain("conserva");
+  });
+
+  it("avisa cuando el producto ya está archivado", () => {
+    const archived = [
+      ...products,
+      makeProduct({ id: "prod-4", name: "Viejo", status: "archived" }),
+    ];
+    const result = parseAssistantCommand("Archivar Viejo", archived);
+
+    expect(result.type).toBe("help");
+    expect(result.message).toContain("ya está archivado");
+  });
+
+  it("interpreta la disponibilidad semanal de un servicio", () => {
+    const result = parseAssistantCommand(
+      "Lunes a viernes mañana y tarde para Consultoría",
+      products,
+    );
+
+    expect(result.type).toBe("set_availability");
+    expect(result.requiresConfirmation).toBe(true);
+    expect(result.payload).toEqual({
+      productId: "prod-3",
+      availability: availabilityFrom(
+        ["monday", "tuesday", "wednesday", "thursday", "friday"],
+        ["morning", "afternoon"],
+      ),
+    });
+  });
+
+  it("interpreta fin de semana y todo el día", () => {
+    const result = parseAssistantCommand(
+      "Sábados y domingos todo el día para Consultoría",
+      products,
+    );
+
+    expect(result.type).toBe("set_availability");
+    expect(result.payload).toMatchObject({
+      productId: "prod-3",
+      availability: availabilityFrom(
+        ["saturday", "sunday"],
+        ["morning", "afternoon", "evening"],
+      ),
+    });
+  });
+
+  it("pide franjas cuando solo se indican días", () => {
+    const result = parseAssistantCommand(
+      "Lunes y martes para Consultoría",
+      products,
+    );
+
+    expect(result.type).toBe("help");
+    expect(result.message).toContain("franjas");
+  });
+
+  it("no aplica disponibilidad semanal a productos sin calendario", () => {
+    const result = parseAssistantCommand(
+      "Lunes a viernes mañana para Taza artesanal",
+      products,
+    );
+
+    expect(result.type).toBe("help");
+    expect(result.message).toContain("es un producto");
+  });
+
+  it("habilita y deshabilita reservas en feriados", () => {
+    const disable = parseAssistantCommand("No reservar en feriados", products);
+    expect(disable.type).toBe("set_holidays");
+    expect(disable.payload).toEqual({ reserveOnHolidays: false });
+
+    const enable = parseAssistantCommand("Reservar en feriados", products);
+    expect(enable.type).toBe("set_holidays");
+    expect(enable.payload).toEqual({ reserveOnHolidays: true });
   });
 
   it("aplica un tema válido", () => {

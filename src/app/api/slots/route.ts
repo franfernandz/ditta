@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { getProduct, listReservations } from "@/lib/data/db";
-import { availableSlots } from "@/lib/slots";
+import { getProduct, getStoreById, listReservations } from "@/lib/data/db";
+import { blocksForDate } from "@/lib/availability";
+import { isArgentineHoliday } from "@/lib/holidays";
+import { availableSlots, isReservationDayBlocked } from "@/lib/slots";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +26,29 @@ export async function GET(request: Request) {
     );
   }
 
-  const reservations = await listReservations(product.storeId, product.id);
+  const store = await getStoreById(product.storeId);
+  const reserveOnHolidays = store?.reserveOnHolidays ?? true;
+  const holiday = isArgentineHoliday(date);
+  const holidayBlocked = isReservationDayBlocked(date, { reserveOnHolidays });
+
+  const reservations = holidayBlocked
+    ? []
+    : await listReservations(product.storeId, product.id);
+
+  const slots = availableSlots(product, date, reservations, {
+    reserveOnHolidays,
+  });
 
   return NextResponse.json({
-    slots: availableSlots(product, date, reservations),
+    slots,
+    holiday,
+    dayEnabled: blocksForDate(product.availability, date).length > 0,
+    reason: holidayBlocked
+      ? "holiday"
+      : blocksForDate(product.availability, date).length === 0
+        ? "day_disabled"
+        : slots.length === 0
+          ? "no_slots"
+          : null,
   });
 }

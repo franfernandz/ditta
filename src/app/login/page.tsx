@@ -7,7 +7,7 @@ export const metadata = { title: "Ingresar" };
 
 export default async function LoginPage() {
   const session = await getSession();
-  if (session?.role === "platform") redirect("/platform");
+  if (session?.role === "platform") redirect("/tienda-admin");
   if (session?.role === "store") redirect("/admin");
 
   return (

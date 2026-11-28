@@ -40,6 +40,20 @@ describe("supabase/schema.sql", () => {
       "grant execute on function public.ditta_mark_order_paid(uuid) to service_role",
     );
   });
+
+  it("incluye disponibilidad semanal y feriados con migraciones", () => {
+    expect(schema).toContain("reserve_on_holidays boolean not null default true");
+    expect(schema).toContain("availability jsonb not null default");
+    expect(schema).toContain(
+      "add column if not exists reserve_on_holidays boolean not null default true",
+    );
+    expect(schema).toContain("add column if not exists availability jsonb not null default");
+  });
+
+  it("configura el bucket público de imágenes", () => {
+    expect(schema).toContain("insert into storage.buckets (id, name, public)");
+    expect(schema).toContain("values ('ditta-images', 'ditta-images', true)");
+  });
 });
 
 describe("supabase/seed.sql", () => {

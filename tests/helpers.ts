@@ -1,4 +1,5 @@
 import type { CartItem, Product, Reservation } from "@/lib/types";
+import { defaultAvailability } from "@/lib/availability";
 
 export function makeProduct(overrides: Partial<Product> = {}): Product {
   return {
@@ -13,6 +14,7 @@ export function makeProduct(overrides: Partial<Product> = {}): Product {
     calendarEnabled: false,
     durationMinutes: 60,
     capacityPerSlot: 1,
+    availability: defaultAvailability(),
     status: "active",
     createdAt: "2026-11-01T12:00:00.000Z",
     updatedAt: "2026-11-01T12:00:00.000Z",

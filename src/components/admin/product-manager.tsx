@@ -4,7 +4,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Archive, Loader2, Pencil, Plus, X } from "lucide-react";
 import { centsToInput, formatARS, parsePriceToCents } from "@/lib/currency";
-import type { Product } from "@/lib/types";
+import {
+  TIME_BLOCK_SHORT_LABELS,
+  WEEKDAY_LABELS,
+  defaultAvailability,
+  normalizeAvailability,
+} from "@/lib/availability";
+import {
+  TIME_BLOCKS,
+  WEEKDAYS,
+  type Product,
+  type WeeklyAvailability,
+} from "@/lib/types";
+import { ImageUploader } from "@/components/admin/image-uploader";
 
 interface FormState {
   name: string;
@@ -17,6 +29,7 @@ interface FormState {
   calendarEnabled: boolean;
   durationMinutes: string;
   capacityPerSlot: string;
+  availability: WeeklyAvailability;
 }
 
 function toForm(product: Product | null): FormState {
@@ -31,7 +44,29 @@ function toForm(product: Product | null): FormState {
     calendarEnabled: product?.calendarEnabled ?? false,
     durationMinutes: String(product?.durationMinutes ?? 60),
     capacityPerSlot: String(product?.capacityPerSlot ?? 1),
+    availability: product
+      ? normalizeAvailability(product.availability)
+      : defaultAvailability(),
   };
+}
+
+function toggleBlock(
+  availability: WeeklyAvailability,
+  day: (typeof WEEKDAYS)[number],
+  block: (typeof TIME_BLOCKS)[number],
+): WeeklyAvailability {
+  const current = availability[day] ?? [];
+  const next = current.includes(block)
+    ? current.filter((item) => item !== block)
+    : [...current, block];
+
+  const updated = { ...availability };
+  if (next.length === 0) {
+    delete updated[day];
+  } else {
+    updated[day] = TIME_BLOCKS.filter((item) => next.includes(item));
+  }
+  return updated;
 }
 
 export function ProductManager({ products }: { products: Product[] }) {
@@ -73,6 +108,7 @@ export function ProductManager({ products }: { products: Product[] }) {
       calendarEnabled: form.type === "service" && form.calendarEnabled,
       durationMinutes: Number(form.durationMinutes) || 60,
       capacityPerSlot: Number(form.capacityPerSlot) || 1,
+      availability: form.availability,
     };
 
     try {
@@ -345,21 +381,11 @@ export function ProductManager({ products }: { products: Product[] }) {
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="p-image" className="label">
-                  Imagen (URL, opcional)
-                </label>
-                <input
-                  id="p-image"
-                  type="url"
-                  className="input"
-                  value={form.imageUrl}
-                  onChange={(event) =>
-                    setForm({ ...form, imageUrl: event.target.value })
-                  }
-                  placeholder="https://…"
-                />
-              </div>
+              <ImageUploader
+                label="Imagen del ítem (opcional)"
+                value={form.imageUrl}
+                onChange={(value) => setForm({ ...form, imageUrl: value })}
+              />
 
               {form.type === "service" ? (
                 <div className="rounded-xl border border-neutral-200 p-4">
@@ -415,6 +441,54 @@ export function ProductManager({ products }: { products: Product[] }) {
                             })
                           }
                         />
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {form.calendarEnabled ? (
+                    <div className="mt-4 border-t border-neutral-200 pt-4">
+                      <p className="text-sm font-medium">
+                        Días y franjas disponibles
+                      </p>
+                      <p className="mt-0.5 text-xs text-neutral-500">
+                        En GMT-3. Solo se ofrecen los turnos configurados.
+                      </p>
+                      <div className="mt-3 space-y-2">
+                        {WEEKDAYS.map((day) => (
+                          <div
+                            key={day}
+                            className="flex flex-wrap items-center gap-2"
+                          >
+                            <span className="w-24 text-sm capitalize text-neutral-700">
+                              {WEEKDAY_LABELS[day]}
+                            </span>
+                            {TIME_BLOCKS.map((block) => (
+                              <label
+                                key={block}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-2 py-1 text-xs text-neutral-700"
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="h-3.5 w-3.5 rounded border-neutral-300"
+                                  checked={(
+                                    form.availability[day] ?? []
+                                  ).includes(block)}
+                                  onChange={(event) =>
+                                    setForm({
+                                      ...form,
+                                      availability: toggleBlock(
+                                        form.availability,
+                                        day,
+                                        block,
+                                      ),
+                                    })
+                                  }
+                                />
+                                {TIME_BLOCK_SHORT_LABELS[block]}
+                              </label>
+                            ))}
+                          </div>
+                        ))}
                       </div>
                     </div>
                   ) : null}

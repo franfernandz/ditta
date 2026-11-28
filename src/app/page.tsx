@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   CalendarClock,
-  Instagram,
   MessageCircle,
   Palette,
   ShieldCheck,
@@ -161,9 +160,9 @@ export default function HomePage() {
               text: "Colores y tipografías curadas, aplicadas por tokens y siempre responsive.",
             },
             {
-              icon: Instagram,
-              title: "Instagram y WhatsApp",
-              text: "Mostrá tus últimas 9 publicaciones y un botón de WhatsApp en toda la tienda.",
+              icon: MessageCircle,
+              title: "Contacto directo por WhatsApp",
+              text: "Un botón de WhatsApp en toda la tienda y la opción de mostrar tu email.",
             },
           ].map(({ icon: Icon, title, text }) => (
             <div key={title}>

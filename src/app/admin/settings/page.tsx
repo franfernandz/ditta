@@ -25,8 +25,8 @@ export default async function AdminSettingsPage() {
           whatsapp: store.whatsapp,
           email: store.email ?? "",
           deliveryNotes: store.deliveryNotes ?? "",
+          reserveOnHolidays: store.reserveOnHolidays,
           mpConnected: Boolean(store.mpAccessToken),
-          instagramConnected: Boolean(store.instagramToken),
         }}
       />
     </div>

@@ -24,6 +24,7 @@ export const RESERVED_SLUGS = new Set([
   "order",
   "p",
   "platform",
+  "tienda-admin",
   "register",
   "registro",
   "favicon",

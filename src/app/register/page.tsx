@@ -8,7 +8,7 @@ export const metadata = { title: "Crear mi tienda" };
 export default async function RegisterPage() {
   const session = await getSession();
   if (session?.role === "store") redirect("/admin");
-  if (session?.role === "platform") redirect("/platform");
+  if (session?.role === "platform") redirect("/tienda-admin");
 
   return (
     <main className="min-h-screen bg-neutral-100 px-4 py-10">
@@ -25,8 +25,8 @@ export default async function RegisterPage() {
             Creá tu tienda
           </h1>
           <p className="mt-1 text-sm text-neutral-600">
-            Completá la configuración inicial. La tienda queda pendiente de
-            aprobación manual antes de publicarse.
+            Completá la configuración inicial. La tienda queda publicada y
+            visible en su URL apenas termines el alta.
           </p>
           <RegisterForm />
         </div>

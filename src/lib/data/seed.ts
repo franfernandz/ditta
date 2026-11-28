@@ -1,5 +1,6 @@
 import { hashPassword } from "@/lib/auth";
 import type { Database, Order, Product, Store, User, Visit } from "@/lib/types";
+import { defaultAvailability } from "@/lib/availability";
 
 const created = "2026-11-01T12:00:00.000Z";
 
@@ -51,6 +52,7 @@ const stores: Store[] = [
     instagramToken: null,
     mpAccessToken: null,
     status: "active",
+    reserveOnHolidays: true,
     ownerEmail: "demo@ditta.app",
     deliveryNotes: "Retiro por el local o envío a coordinar por WhatsApp.",
     createdAt: created,
@@ -70,6 +72,7 @@ const stores: Store[] = [
     instagramToken: null,
     mpAccessToken: null,
     status: "active",
+    reserveOnHolidays: true,
     ownerEmail: "hola@estudioluna.ar",
     deliveryNotes: "Envíos a todo el país por correo. Retiro sin cargo en el taller.",
     createdAt: created,
@@ -90,6 +93,7 @@ const products: Product[] = [
     calendarEnabled: false,
     durationMinutes: 60,
     capacityPerSlot: 1,
+    availability: defaultAvailability(),
     status: "active",
     createdAt: created,
     updatedAt: created,
@@ -106,6 +110,7 @@ const products: Product[] = [
     calendarEnabled: false,
     durationMinutes: 60,
     capacityPerSlot: 1,
+    availability: defaultAvailability(),
     status: "active",
     createdAt: created,
     updatedAt: created,
@@ -122,6 +127,7 @@ const products: Product[] = [
     calendarEnabled: true,
     durationMinutes: 60,
     capacityPerSlot: 1,
+    availability: defaultAvailability(),
     status: "active",
     createdAt: created,
     updatedAt: created,
@@ -138,6 +144,7 @@ const products: Product[] = [
     calendarEnabled: true,
     durationMinutes: 90,
     capacityPerSlot: 4,
+    availability: defaultAvailability(),
     status: "active",
     createdAt: created,
     updatedAt: created,
@@ -154,6 +161,7 @@ const products: Product[] = [
     calendarEnabled: false,
     durationMinutes: 60,
     capacityPerSlot: 1,
+    availability: defaultAvailability(),
     status: "active",
     createdAt: created,
     updatedAt: created,
@@ -170,6 +178,7 @@ const products: Product[] = [
     calendarEnabled: true,
     durationMinutes: 60,
     capacityPerSlot: 1,
+    availability: defaultAvailability(),
     status: "active",
     createdAt: created,
     updatedAt: created,

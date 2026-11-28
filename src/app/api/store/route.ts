@@ -55,6 +55,9 @@ export async function PATCH(request: Request) {
     if (typeof body.deliveryNotes === "string") {
       patch.deliveryNotes = body.deliveryNotes.trim() || null;
     }
+    if (typeof body.reserveOnHolidays === "boolean") {
+      patch.reserveOnHolidays = body.reserveOnHolidays;
+    }
     if (typeof body.instagramToken === "string") {
       patch.instagramToken = body.instagramToken.trim() || null;
     }

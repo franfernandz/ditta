@@ -5,7 +5,8 @@
 :root {
   --color-primary: #f887de;
   --color-secondary: #ddfff7;
-  --color-on-primary: #111111;
+  --color-on-primary: #000000;
+  --color-on-secondary: #000000;
   --font-heading: Georgia, serif;
   --font-body: system-ui, sans-serif;
 }
@@ -79,6 +80,11 @@
 
   .theme-secondary {
     background-color: var(--color-secondary);
+    color: var(--color-on-secondary);
+  }
+
+  .theme-on-secondary {
+    color: var(--color-on-secondary);
   }
 
   .theme-text {

@@ -18,6 +18,7 @@ import {
   type UserRow,
   type VisitRow,
 } from "@/lib/data/supabase-mappers";
+import { defaultAvailability } from "@/lib/availability";
 import { makeProduct } from "./helpers";
 
 const storeRow: StoreRow = {
@@ -34,6 +35,7 @@ const storeRow: StoreRow = {
   instagram_token: null,
   mp_access_token: null,
   status: "active",
+  reserve_on_holidays: false,
   owner_email: "demo@ditta.app",
   delivery_notes: "Retiro",
   created_at: "2026-11-01T12:00:00.000Z",
@@ -52,6 +54,7 @@ const productRow: ProductRow = {
   calendar_enabled: true,
   duration_minutes: 90,
   capacity_per_slot: 4,
+  availability: { monday: ["morning"] },
   status: "active",
   created_at: "2026-11-01T12:00:00.000Z",
   updated_at: "2026-11-02T12:00:00.000Z",
@@ -130,6 +133,7 @@ describe("mapStore", () => {
       instagramToken: null,
       mpAccessToken: null,
       status: "active",
+      reserveOnHolidays: false,
       ownerEmail: "demo@ditta.app",
       deliveryNotes: "Retiro",
       createdAt: "2026-11-01T12:00:00.000Z",
@@ -152,6 +156,7 @@ describe("mapProduct", () => {
       calendarEnabled: true,
       durationMinutes: 90,
       capacityPerSlot: 4,
+      availability: { monday: ["morning"] },
       status: "active",
       createdAt: "2026-11-01T12:00:00.000Z",
       updatedAt: "2026-11-02T12:00:00.000Z",
@@ -206,7 +211,7 @@ describe("otras entidades", () => {
 });
 
 describe("toStoreInsert", () => {
-  it("aplica status y tema por defecto", () => {
+  it("aplica status activo, tema y feriados por defecto", () => {
     const row = toStoreInsert({
       slug: "nueva",
       name: "Nueva",
@@ -222,8 +227,9 @@ describe("toStoreInsert", () => {
       deliveryNotes: null,
     });
 
-    expect(row.status).toBe("pending");
+    expect(row.status).toBe("active");
     expect(row.theme_id).toBe("original");
+    expect(row.reserve_on_holidays).toBe(true);
     expect(row.slug).toBe("nueva");
   });
 
@@ -248,6 +254,26 @@ describe("toStoreInsert", () => {
     expect(row.status).toBe("active");
     expect(row.theme_id).toBe("wine");
   });
+
+  it("respeta la configuración de feriados", () => {
+    const row = toStoreInsert({
+      slug: "demo",
+      name: "Demo",
+      profile: "Perfil",
+      photoUrl: null,
+      address: "Calle 1",
+      contact: "1155550000",
+      whatsapp: "5491155550000",
+      email: null,
+      instagramToken: null,
+      mpAccessToken: null,
+      ownerEmail: null,
+      deliveryNotes: null,
+      reserveOnHolidays: false,
+    });
+
+    expect(row.reserve_on_holidays).toBe(false);
+  });
 });
 
 describe("toStorePatch", () => {
@@ -265,6 +291,12 @@ describe("toStorePatch", () => {
     expect(row.mp_access_token).toBeNull();
     expect(row.theme_id).toBe("play");
   });
+
+  it("incluye la configuración de feriados", () => {
+    expect(toStorePatch({ reserveOnHolidays: false }).reserve_on_holidays).toBe(
+      false,
+    );
+  });
 });
 
 describe("toProductInsert y toProductPatch", () => {
@@ -279,9 +311,19 @@ describe("toProductInsert y toProductPatch", () => {
       calendar_enabled: false,
       duration_minutes: 60,
       capacity_per_slot: 1,
+      availability: defaultAvailability(),
       status: "active",
     });
     expect("id" in row).toBe(false);
+  });
+
+  it("normaliza la disponibilidad al insertar", () => {
+    const row = toProductInsert(
+      makeProduct({
+        availability: { monday: ["morning", "inventada"] } as never,
+      }),
+    );
+    expect(row.availability).toEqual({ monday: ["morning"] });
   });
 
   it("solo incluye campos presentes en el patch", () => {
@@ -290,6 +332,13 @@ describe("toProductInsert y toProductPatch", () => {
     expect(row.image_url).toBeNull();
     expect("stock" in row).toBe(false);
     expect(row.updated_at).toBeTruthy();
+  });
+
+  it("normaliza la disponibilidad en el patch", () => {
+    const row = toProductPatch({
+      availability: { tuesday: ["afternoon", "noche"] } as never,
+    });
+    expect(row.availability).toEqual({ tuesday: ["afternoon"] });
   });
 });
 

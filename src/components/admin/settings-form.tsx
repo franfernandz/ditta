@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CheckCircle2, Loader2, Unplug } from "lucide-react";
+import { ImageUploader } from "@/components/admin/image-uploader";
 
 interface Props {
   initial: {
@@ -15,8 +16,8 @@ interface Props {
     whatsapp: string;
     email: string;
     deliveryNotes: string;
+    reserveOnHolidays: boolean;
     mpConnected: boolean;
-    instagramConnected: boolean;
   };
 }
 
@@ -24,7 +25,6 @@ export function SettingsForm({ initial }: Props) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
   const [mpToken, setMpToken] = useState("");
-  const [igToken, setIgToken] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,20 +73,17 @@ export function SettingsForm({ initial }: Props) {
       whatsapp: form.whatsapp,
       email: form.email,
       deliveryNotes: form.deliveryNotes,
+      reserveOnHolidays: form.reserveOnHolidays,
     };
 
     if (mpToken.trim()) body.mpAccessToken = mpToken.trim();
-    if (igToken.trim()) body.instagramToken = igToken.trim();
 
     const ok = await patch(body, "Cambios guardados.");
     if (ok) {
       setMpToken("");
-      setIgToken("");
       setForm((current) => ({
         ...current,
         mpConnected: current.mpConnected || Boolean(mpToken.trim()),
-        instagramConnected:
-          current.instagramConnected || Boolean(igToken.trim()),
       }));
     }
   }
@@ -149,35 +146,27 @@ export function SettingsForm({ initial }: Props) {
           />
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="s-photo" className="label">
-              Foto de perfil (URL)
-            </label>
-            <input
-              id="s-photo"
-              type="url"
-              className="input"
-              value={form.photoUrl}
-              onChange={(event) =>
-                setForm({ ...form, photoUrl: event.target.value })
-              }
-            />
-          </div>
-          <div>
-            <label htmlFor="s-address" className="label">
-              Domicilio
-            </label>
-            <input
-              id="s-address"
-              required
-              className="input"
-              value={form.address}
-              onChange={(event) =>
-                setForm({ ...form, address: event.target.value })
-              }
-            />
-          </div>
+        <div className="mt-4">
+          <ImageUploader
+            label="Foto de perfil"
+            value={form.photoUrl}
+            onChange={(value) => setForm({ ...form, photoUrl: value })}
+          />
+        </div>
+
+        <div className="mt-4">
+          <label htmlFor="s-address" className="label">
+            Domicilio
+          </label>
+          <input
+            id="s-address"
+            required
+            className="input"
+            value={form.address}
+            onChange={(event) =>
+              setForm({ ...form, address: event.target.value })
+            }
+          />
         </div>
       </section>
 
@@ -246,6 +235,29 @@ export function SettingsForm({ initial }: Props) {
       </section>
 
       <section className="card p-5">
+        <h2 className="text-base font-semibold">Reservas</h2>
+        <p className="mt-1 text-sm text-neutral-600">
+          Aplica a todos los servicios con calendario de la tienda.
+        </p>
+        <label className="mt-4 flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={form.reserveOnHolidays}
+            onChange={(event) =>
+              setForm({ ...form, reserveOnHolidays: event.target.checked })
+            }
+            className="mt-0.5 h-4 w-4 rounded border-neutral-300"
+          />
+          <span>
+            <span className="font-medium">Reservar en feriados</span>
+            <span className="mt-0.5 block text-neutral-600">
+              Si lo desactivás, los feriados nacionales no muestran turnos.
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <section className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Mercado Pago</h2>
           {form.mpConnected ? (
@@ -294,63 +306,6 @@ export function SettingsForm({ initial }: Props) {
           >
             <Unplug className="h-4 w-4" />
             Desconectar Mercado Pago
-          </button>
-        ) : null}
-      </section>
-
-      <section className="card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Instagram</h2>
-          {form.instagramConnected ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Conectado
-            </span>
-          ) : (
-            <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600">
-              No configurado
-            </span>
-          )}
-        </div>
-        <p className="mt-2 text-sm text-neutral-600">
-          Con un token de Instagram Basic Display se muestran las últimas 9
-          publicaciones. Si falla la conexión, la tienda sigue funcionando.
-        </p>
-        <div className="mt-4">
-          <label htmlFor="s-ig" className="label">
-            Token de Instagram
-          </label>
-          <input
-            id="s-ig"
-            type="password"
-            className="input"
-            value={igToken}
-            onChange={(event) => setIgToken(event.target.value)}
-            placeholder={
-              form.instagramConnected
-                ? "Ya conectado. Ingresá uno nuevo para reemplazarlo."
-                : "IGQVJ…"
-            }
-            autoComplete="off"
-          />
-        </div>
-        {form.instagramConnected ? (
-          <button
-            type="button"
-            onClick={() =>
-              patch({ instagramToken: null }, "Instagram desconectado.").then(
-                (ok) => {
-                  if (ok)
-                    setForm((current) => ({
-                      ...current,
-                      instagramConnected: false,
-                    }));
-                },
-              )
-            }
-            className="mt-3 inline-flex items-center gap-1.5 text-sm text-red-600 underline"
-          >
-            <Unplug className="h-4 w-4" />
-            Desconectar Instagram
           </button>
         ) : null}
       </section>

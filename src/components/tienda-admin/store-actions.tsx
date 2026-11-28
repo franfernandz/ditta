@@ -15,12 +15,12 @@ export function StoreActions({
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function update(next: "active" | "suspended" | "pending") {
+  async function update(next: "active" | "suspended") {
     setLoading(next);
     setError(null);
 
     try {
-      const response = await fetch(`/api/platform/stores/${storeId}`, {
+      const response = await fetch(`/api/tienda-admin/stores/${storeId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: next }),
@@ -54,7 +54,7 @@ export function StoreActions({
           ) : (
             <Check className="h-3.5 w-3.5" />
           )}
-          Aprobar
+          Activar
         </button>
       ) : null}
       {status !== "suspended" ? (

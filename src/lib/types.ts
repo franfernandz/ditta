@@ -4,6 +4,21 @@ export type ProductStatus = "draft" | "active" | "archived";
 export type OrderStatus = "pending_payment" | "paid" | "failed" | "cancelled";
 export type ReservationStatus = "selected" | "confirmed" | "cancelled" | "expired";
 
+export const WEEKDAYS = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+export const TIME_BLOCKS = ["morning", "afternoon", "evening"] as const;
+export type TimeBlock = (typeof TIME_BLOCKS)[number];
+export type WeeklyAvailability = Partial<Record<Weekday, TimeBlock[]>>;
+
 export interface Store {
   id: string;
   slug: string;
@@ -18,6 +33,7 @@ export interface Store {
   instagramToken: string | null;
   mpAccessToken: string | null;
   status: StoreStatus;
+  reserveOnHolidays: boolean;
   ownerEmail: string | null;
   deliveryNotes: string | null;
   createdAt: string;
@@ -36,6 +52,7 @@ export interface Product {
   calendarEnabled: boolean;
   durationMinutes: number;
   capacityPerSlot: number;
+  availability: WeeklyAvailability;
   status: ProductStatus;
   createdAt: string;
   updatedAt: string;

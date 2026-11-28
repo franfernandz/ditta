@@ -125,7 +125,8 @@ export async function POST(request: Request) {
       mpAccessToken: null,
       ownerEmail: email,
       deliveryNotes,
-      status: "pending",
+      status: "active",
+      reserveOnHolidays: true,
       themeId: "original",
     });
 

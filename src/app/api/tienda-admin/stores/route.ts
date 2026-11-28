@@ -85,6 +85,7 @@ export async function POST(request: Request) {
       ownerEmail: ownerEmail || null,
       deliveryNotes: null,
       status: "active",
+      reserveOnHolidays: true,
       themeId,
     });
 

@@ -17,6 +17,7 @@ export function DateTimePicker({ productId, durationMinutes, onSelect }: Props) 
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,6 +33,7 @@ export function DateTimePicker({ productId, durationMinutes, onSelect }: Props) 
     async function load() {
       setLoading(true);
       setError(null);
+      setReason(null);
       setSelectedStart(null);
       onSelect(null);
 
@@ -42,6 +44,7 @@ export function DateTimePicker({ productId, durationMinutes, onSelect }: Props) 
         );
         const data = (await response.json()) as {
           slots?: AvailableSlot[];
+          reason?: string | null;
           error?: string;
         };
         if (!active) return;
@@ -50,6 +53,7 @@ export function DateTimePicker({ productId, durationMinutes, onSelect }: Props) 
           setSlots([]);
           return;
         }
+        setReason(data.reason ?? null);
         setSlots(data.slots ?? []);
       } catch {
         if (active) setError("Error de red al cargar los horarios.");
@@ -108,7 +112,11 @@ export function DateTimePicker({ productId, durationMinutes, onSelect }: Props) 
           </p>
         ) : !hasAvailability ? (
           <p className="rounded-xl bg-neutral-50 px-3 py-3 text-sm text-neutral-600">
-            No hay horarios disponibles para este día. Probá con otra fecha.
+            {reason === "holiday"
+              ? "La tienda no toma reservas en feriados. Probá con otra fecha."
+              : reason === "day_disabled"
+                ? "La tienda no atiende este día. Probá con otra fecha."
+                : "No hay horarios disponibles para este día. Probá con otra fecha."}
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">

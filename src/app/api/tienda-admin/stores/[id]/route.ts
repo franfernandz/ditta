@@ -25,9 +25,9 @@ export async function PATCH(
     const body = (await request.json()) as { status?: string };
     const status = body.status;
 
-    if (status !== "active" && status !== "pending" && status !== "suspended") {
+    if (status !== "active" && status !== "suspended") {
       return NextResponse.json(
-        { error: "Estado inválido." },
+        { error: "Estado inválido. Solo se permite activar o suspender." },
         { status: 400 },
       );
     }

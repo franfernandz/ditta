@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { QUICK_PRODUCTS_HELP, parseQuickProducts } from "@/lib/product-input";
 import { slugify } from "@/lib/utils";
+import { ImageUploader } from "@/components/admin/image-uploader";
 
 interface FormState {
   ownerName: string;
@@ -41,6 +42,7 @@ export function RegisterForm() {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(initialState);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -83,6 +85,32 @@ export function RegisterForm() {
       if (!response.ok || !data.redirect) {
         setError(data.error ?? "No pudimos crear la tienda.");
         return;
+      }
+
+      if (photoFile) {
+        // La sesión ya quedó creada: subimos la foto y la asociamos a la tienda.
+        // Si falla, la tienda se crea igual y la foto puede cargarse en Ajustes.
+        try {
+          const uploadBody = new FormData();
+          uploadBody.append("file", photoFile);
+          const uploadResponse = await fetch("/api/uploads", {
+            method: "POST",
+            body: uploadBody,
+          });
+          const uploadData = (await uploadResponse.json()) as {
+            url?: string;
+          };
+
+          if (uploadResponse.ok && uploadData.url) {
+            await fetch("/api/store", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ photoUrl: uploadData.url }),
+            });
+          }
+        } catch {
+          // La tienda ya está creada; la foto se puede reintentar desde Ajustes.
+        }
       }
 
       router.push(data.redirect);
@@ -266,19 +294,13 @@ export function RegisterForm() {
           </div>
         </div>
 
-        <div>
-          <label htmlFor="photoUrl" className="label">
-            Foto de perfil (URL, opcional)
-          </label>
-          <input
-            id="photoUrl"
-            type="url"
-            className="input"
-            value={form.photoUrl}
-            onChange={(event) => update("photoUrl", event.target.value)}
-            placeholder="https://…"
-          />
-        </div>
+        <ImageUploader
+          label="Foto de perfil (opcional)"
+          value={form.photoUrl}
+          onChange={(value) => update("photoUrl", value)}
+          mode="deferred"
+          onDeferredFile={setPhotoFile}
+        />
 
         <div>
           <label htmlFor="deliveryNotes" className="label">

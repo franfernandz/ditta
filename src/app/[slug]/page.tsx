@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation";
 import { MapPin, MessageCircle, Phone, Store as StoreIcon } from "lucide-react";
 import { getStoreBySlug, listProducts } from "@/lib/data/db";
-import { fetchInstagramFeed } from "@/lib/instagram";
 import { initials } from "@/lib/utils";
 import { ProductCard } from "@/components/store/product-card";
-import { InstagramFeed } from "@/components/store/instagram-feed";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +16,7 @@ export default async function StorefrontPage({
 
   if (!store) notFound();
 
-  const [products, instagramPosts] = await Promise.all([
-    listProducts(store.id),
-    fetchInstagramFeed(store.instagramToken),
-  ]);
+  const products = await listProducts(store.id);
 
   const whatsappHref = store.whatsapp
     ? `https://wa.me/${store.whatsapp.replace(/[^\d]/g, "")}`
@@ -47,8 +42,8 @@ export default async function StorefrontPage({
             <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
               {store.name}
             </h1>
-            <p className="mt-2 max-w-2xl text-neutral-700">{store.profile}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-700">
+            <p className="mt-2 max-w-2xl opacity-80">{store.profile}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm opacity-90">
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="h-4 w-4" />
                 {store.address}
@@ -117,11 +112,6 @@ export default async function StorefrontPage({
           </div>
         )}
       </section>
-
-      <InstagramFeed
-        posts={instagramPosts}
-        configured={Boolean(store.instagramToken)}
-      />
     </main>
   );
 }

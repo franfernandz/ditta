@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     );
 
     return NextResponse.json({
-      redirect: user.role === "platform" ? "/platform" : "/admin",
+      redirect: user.role === "platform" ? "/tienda-admin" : "/admin",
     });
   } catch (error) {
     console.error("login error", error);

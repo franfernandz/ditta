@@ -2,14 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Check, Loader2, Send, Sparkles, X } from "lucide-react";
+import {
+  Check,
+  Loader2,
+  Send,
+  Sparkles,
+  Undo2,
+  X,
+} from "lucide-react";
 import { formatARS } from "@/lib/currency";
 import type { Analytics } from "@/lib/types";
+
+interface UndoAction {
+  type: string;
+  payload: Record<string, unknown>;
+}
 
 interface Proposal {
   type: string;
   message: string;
   requiresConfirmation: boolean;
+  suggestions?: string[];
   payload?: Record<string, unknown>;
 }
 
@@ -20,12 +33,16 @@ interface Message {
   proposal?: Proposal;
   resolved?: boolean;
   analytics?: Analytics;
+  suggestions?: string[];
+  undo?: UndoAction;
+  undoUsed?: boolean;
 }
 
 const SUGGESTIONS = [
   "Ver visitas y ventas",
   "Crear producto Taza azul precio 8500 stock 12",
-  "Crear servicio Consultoría precio 15000 stock 10",
+  "Lunes a viernes mañana y tarde para Consultoría",
+  "Dar de baja Cuaderno A5",
   "Aplicar tema wine",
 ];
 
@@ -51,6 +68,8 @@ export function AssistantChat({
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+
+  void initialAnalytics;
 
   function scrollToEnd() {
     requestAnimationFrame(() => {
@@ -104,6 +123,7 @@ export function AssistantChat({
           role: "assistant",
           text: data.proposal?.message ?? "",
           proposal: data.proposal,
+          suggestions: data.proposal?.suggestions,
           analytics:
             data.proposal?.type === "analytics" ? data.analytics : undefined,
         },
@@ -121,6 +141,12 @@ export function AssistantChat({
       setBusy(false);
       scrollToEnd();
     }
+  }
+
+  function clearPreviousUndo(current: Message[]): Message[] {
+    return current.map((message) =>
+      message.undo ? { ...message, undo: undefined } : message,
+    );
   }
 
   async function resolve(messageId: string, proposal: Proposal, accept: boolean) {
@@ -157,16 +183,18 @@ export function AssistantChat({
       const data = (await response.json()) as {
         message?: string;
         analytics?: Analytics;
+        undo?: UndoAction;
         error?: string;
       };
 
       setMessages((current) => [
-        ...current,
+        ...clearPreviousUndo(current),
         {
           id: uid(),
           role: "assistant",
           text: data.message ?? data.error ?? "Listo.",
           analytics: data.analytics,
+          undo: data.undo,
         },
       ]);
       router.refresh();
@@ -177,6 +205,54 @@ export function AssistantChat({
           id: uid(),
           role: "assistant",
           text: "No pude aplicar el cambio. Intentá de nuevo.",
+        },
+      ]);
+    } finally {
+      setBusy(false);
+      scrollToEnd();
+    }
+  }
+
+  async function undo(messageId: string, action: UndoAction) {
+    if (busy) return;
+
+    setMessages((current) =>
+      current.map((message) =>
+        message.id === messageId
+          ? { ...message, undo: undefined, undoUsed: true }
+          : message,
+      ),
+    );
+    setBusy(true);
+
+    try {
+      const response = await fetch("/api/assistant/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: action.type, payload: action.payload }),
+      });
+      const data = (await response.json()) as {
+        message?: string;
+        undo?: UndoAction;
+        error?: string;
+      };
+
+      setMessages((current) => [
+        ...clearPreviousUndo(current),
+        {
+          id: uid(),
+          role: "assistant",
+          text: data.message ?? data.error ?? "Listo.",
+        },
+      ]);
+      router.refresh();
+    } catch {
+      setMessages((current) => [
+        ...current,
+        {
+          id: uid(),
+          role: "assistant",
+          text: "No pude deshacer el cambio. Intentá de nuevo.",
         },
       ]);
     } finally {
@@ -267,6 +343,34 @@ export function AssistantChat({
                   </button>
                 </div>
               ) : null}
+
+              {message.suggestions && message.suggestions.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {message.suggestions.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => send(suggestion)}
+                      disabled={busy}
+                      className="rounded-full border border-neutral-200 bg-white px-3 py-1 text-[11px] text-neutral-600 hover:bg-neutral-50 disabled:opacity-50"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {message.undo && !message.undoUsed ? (
+                <button
+                  type="button"
+                  onClick={() => undo(message.id, message.undo as UndoAction)}
+                  disabled={busy}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 disabled:opacity-50"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                  Deshacer
+                </button>
+              ) : null}
             </div>
           </div>
         ))}
@@ -318,8 +422,8 @@ export function AssistantChat({
           </button>
         </form>
         <p className="mt-2 text-[11px] text-neutral-400">
-          Ejemplo: “Cambiar precio de Taza azul a 9200”. Los cambios siempre
-          piden confirmación.
+          Ejemplo: “Lunes a viernes mañana y tarde para Consultoría”. Los
+          cambios piden confirmación y podés deshacer el último.
         </p>
       </div>
     </div>

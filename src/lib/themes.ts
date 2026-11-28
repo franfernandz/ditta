@@ -124,6 +124,7 @@ export function themeStyle(theme: Theme): CSSProperties {
     "--color-primary": theme.colors[0],
     "--color-secondary": theme.colors[1],
     "--color-on-primary": readableText(theme.colors[0]),
+    "--color-on-secondary": readableText(theme.colors[1]),
     "--font-heading": fontStack(theme.fonts[0]),
     "--font-body": fontStack(theme.fonts[1] ?? theme.fonts[0]),
   };
@@ -142,20 +143,54 @@ export function googleFontsHref(theme: Theme): string | null {
   return `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
 }
 
-export function readableText(hex: string): string {
+function normalizeHex(hex: string): string {
   const clean = hex.replace("#", "");
-  const value =
-    clean.length === 3
-      ? clean
-          .split("")
-          .map((char) => char + char)
-          .join("")
-      : clean;
+  return clean.length === 3
+    ? clean
+        .split("")
+        .map((char) => char + char)
+        .join("")
+    : clean;
+}
 
+function channelLuminance(channel: number): number {
+  const value = channel / 255;
+  return value <= 0.03928
+    ? value / 12.92
+    : Math.pow((value + 0.055) / 1.055, 2.4);
+}
+
+export function relativeLuminance(hex: string): number {
+  const value = normalizeHex(hex);
   const r = Number.parseInt(value.slice(0, 2), 16);
   const g = Number.parseInt(value.slice(2, 4), 16);
   const b = Number.parseInt(value.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return (
+    0.2126 * channelLuminance(r) +
+    0.7152 * channelLuminance(g) +
+    0.0722 * channelLuminance(b)
+  );
+}
 
-  return luminance > 0.62 ? "#111111" : "#ffffff";
+/** Relación de contraste WCAG 2.1 entre dos colores. */
+export function contrastRatio(background: string, foreground: string): number {
+  const lighter = Math.max(
+    relativeLuminance(background),
+    relativeLuminance(foreground),
+  );
+  const darker = Math.min(
+    relativeLuminance(background),
+    relativeLuminance(foreground),
+  );
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Elige negro o blanco para el máximo contraste. Garantiza >= 4.5:1 en
+ * cualquier fondo, que es el mínimo WCAG AA para texto normal.
+ */
+export function readableText(hex: string): string {
+  return contrastRatio(hex, "#000000") >= contrastRatio(hex, "#ffffff")
+    ? "#000000"
+    : "#ffffff";
 }

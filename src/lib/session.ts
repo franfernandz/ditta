@@ -71,7 +71,7 @@ export async function requirePlatform(): Promise<{
 }> {
   const session = await getSession();
   if (!session || session.role !== "platform") {
-    redirect("/login?next=/platform");
+    redirect("/login?next=/tienda-admin");
   }
   return session;
 }

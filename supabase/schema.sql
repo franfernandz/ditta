@@ -28,12 +28,19 @@ create table if not exists public.stores (
   theme_id text not null default 'original',
   instagram_token text,
   mp_access_token text,
-  status text not null default 'pending' check (status in ('pending', 'active', 'suspended')),
+  status text not null default 'active' check (status in ('pending', 'active', 'suspended')),
+  reserve_on_holidays boolean not null default true,
   owner_email text,
   delivery_notes text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Migraciones incrementales para bases creadas con versiones anteriores.
+alter table public.stores
+  add column if not exists reserve_on_holidays boolean not null default true;
+
+alter table public.stores alter column status set default 'active';
 
 alter table public.users
   drop constraint if exists users_store_id_fkey;
@@ -54,10 +61,30 @@ create table if not exists public.products (
   calendar_enabled boolean not null default false,
   duration_minutes integer not null default 60 check (duration_minutes >= 15),
   capacity_per_slot integer not null default 1 check (capacity_per_slot >= 1),
+  availability jsonb not null default '{
+    "monday": ["morning", "afternoon"],
+    "tuesday": ["morning", "afternoon"],
+    "wednesday": ["morning", "afternoon"],
+    "thursday": ["morning", "afternoon"],
+    "friday": ["morning", "afternoon"],
+    "saturday": ["morning", "afternoon"],
+    "sunday": ["morning", "afternoon"]
+  }'::jsonb,
   status text not null default 'active' check (status in ('draft', 'active', 'archived')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.products
+  add column if not exists availability jsonb not null default '{
+    "monday": ["morning", "afternoon"],
+    "tuesday": ["morning", "afternoon"],
+    "wednesday": ["morning", "afternoon"],
+    "thursday": ["morning", "afternoon"],
+    "friday": ["morning", "afternoon"],
+    "saturday": ["morning", "afternoon"],
+    "sunday": ["morning", "afternoon"]
+  }'::jsonb;
 
 create index if not exists products_store_idx on public.products (store_id);
 
@@ -117,6 +144,12 @@ create table if not exists public.visits (
 );
 
 create index if not exists visits_store_idx on public.visits (store_id);
+
+-- Supabase Storage: bucket público para fotos de perfil e imágenes de ítems.
+-- La carga la hace el servidor con la service role key; la lectura es pública.
+insert into storage.buckets (id, name, public)
+values ('ditta-images', 'ditta-images', true)
+on conflict (id) do update set public = true;
 
 -- Row Level Security: el MVP accede con la service role key desde el servidor.
 alter table public.users enable row level security;

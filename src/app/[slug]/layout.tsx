@@ -48,9 +48,9 @@ export default async function StoreLayout({
             Esta tienda no está disponible
           </h1>
           <p className="mt-2 text-sm text-neutral-600">
-            {store.status === "pending"
-              ? "La tienda está pendiente de aprobación por el equipo de Ditta."
-              : "La tienda se encuentra suspendida temporalmente."}
+            {store.status === "suspended"
+              ? "La tienda se encuentra suspendida temporalmente."
+              : "La tienda no está disponible en este momento."}
           </p>
           <Link href="/" className="btn-ghost mt-5">
             Volver a Ditta
@@ -78,7 +78,7 @@ export default async function StoreLayout({
       ) : null}
 
       <CartProvider storeId={store.id}>
-        <StoreHeader store={store} hasInstagram={Boolean(store.instagramToken)} />
+        <StoreHeader store={store} />
         {children}
         <StoreFooter store={store} />
         <CartDrawer storeSlug={store.slug} />

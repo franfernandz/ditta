@@ -4,13 +4,7 @@ import type { Store } from "@/lib/types";
 import { initials } from "@/lib/utils";
 import { CartButton } from "@/components/store/cart-button";
 
-export function StoreHeader({
-  store,
-  hasInstagram,
-}: {
-  store: Store;
-  hasInstagram: boolean;
-}) {
+export function StoreHeader({ store }: { store: Store }) {
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/90 backdrop-blur">
       <div className="container-page flex h-16 items-center justify-between gap-4">
@@ -39,11 +33,6 @@ export function StoreHeader({
           <a href="#catalogo" className="hover:text-neutral-900">
             Catálogo
           </a>
-          {hasInstagram ? (
-            <a href="#instagram" className="hover:text-neutral-900">
-              Instagram
-            </a>
-          ) : null}
           <a href="#contacto" className="hover:text-neutral-900">
             Contacto
           </a>

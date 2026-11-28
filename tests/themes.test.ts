@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   THEMES,
   THEME_IDS,
+  contrastRatio,
   getTheme,
   googleFontsHref,
   isThemeId,
   readableText,
+  relativeLuminance,
   themeStyle,
 } from "@/lib/themes";
 
@@ -32,6 +34,8 @@ describe("themeStyle", () => {
     const style = themeStyle(getTheme("wine")) as Record<string, string>;
     expect(style["--color-primary"]).toBe("#3B0D11");
     expect(style["--color-secondary"]).toBe("#F3E5E1");
+    expect(style["--color-on-primary"]).toBe("#ffffff");
+    expect(style["--color-on-secondary"]).toBe("#000000");
     expect(style["--font-heading"]).toContain("DM Serif Display");
     expect(style["--font-body"]).toContain("DM Sans");
   });
@@ -52,10 +56,20 @@ describe("googleFontsHref", () => {
   });
 });
 
-describe("readableText", () => {
+describe("contraste", () => {
+  it("calcula la luminancia relativa", () => {
+    expect(relativeLuminance("#000000")).toBe(0);
+    expect(relativeLuminance("#FFFFFF")).toBeCloseTo(1, 5);
+  });
+
+  it("calcula la relación de contraste WCAG", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(contrastRatio("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
+  });
+
   it("elige texto oscuro sobre fondos claros", () => {
-    expect(readableText("#FFFFFF")).toBe("#111111");
-    expect(readableText("#fef08a")).toBe("#111111");
+    expect(readableText("#FFFFFF")).toBe("#000000");
+    expect(readableText("#fef08a")).toBe("#000000");
   });
 
   it("elige texto claro sobre fondos oscuros", () => {
@@ -64,7 +78,17 @@ describe("readableText", () => {
   });
 
   it("acepta notación hex corta", () => {
-    expect(readableText("#fff")).toBe("#111111");
+    expect(readableText("#fff")).toBe("#000000");
     expect(readableText("#000")).toBe("#ffffff");
+  });
+
+  it("garantiza al menos 4.5:1 en todos los temas", () => {
+    for (const theme of Object.values(THEMES)) {
+      for (const background of theme.colors) {
+        expect(
+          contrastRatio(background, readableText(background)),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

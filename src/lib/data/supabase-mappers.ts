@@ -8,6 +8,7 @@ import type {
   Visit,
 } from "@/lib/types";
 import type { ProductInput, StoreInput } from "./inputs";
+import { normalizeAvailability } from "@/lib/availability";
 
 export interface StoreRow {
   id: string;
@@ -23,6 +24,7 @@ export interface StoreRow {
   instagram_token: string | null;
   mp_access_token: string | null;
   status: string;
+  reserve_on_holidays: boolean | null;
   owner_email: string | null;
   delivery_notes: string | null;
   created_at: string;
@@ -41,6 +43,7 @@ export interface ProductRow {
   calendar_enabled: boolean;
   duration_minutes: number;
   capacity_per_slot: number;
+  availability: unknown;
   status: string;
   created_at: string;
   updated_at: string;
@@ -118,6 +121,7 @@ export function mapStore(row: StoreRow): Store {
     instagramToken: row.instagram_token,
     mpAccessToken: row.mp_access_token,
     status: row.status as Store["status"],
+    reserveOnHolidays: row.reserve_on_holidays ?? true,
     ownerEmail: row.owner_email,
     deliveryNotes: row.delivery_notes,
     createdAt: row.created_at,
@@ -138,6 +142,7 @@ export function mapProduct(row: ProductRow): Product {
     calendarEnabled: row.calendar_enabled,
     durationMinutes: row.duration_minutes,
     capacityPerSlot: row.capacity_per_slot,
+    availability: normalizeAvailability(row.availability),
     status: row.status as Product["status"],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -224,7 +229,8 @@ export function toStoreInsert(input: StoreInput) {
     theme_id: input.themeId ?? "original",
     instagram_token: input.instagramToken,
     mp_access_token: input.mpAccessToken,
-    status: input.status ?? "pending",
+    status: input.status ?? "active",
+    reserve_on_holidays: input.reserveOnHolidays ?? true,
     owner_email: input.ownerEmail,
     delivery_notes: input.deliveryNotes,
   };
@@ -247,6 +253,7 @@ export function toStorePatch(
   if ("instagramToken" in patch) row.instagram_token = patch.instagramToken ?? null;
   if ("mpAccessToken" in patch) row.mp_access_token = patch.mpAccessToken ?? null;
   if ("status" in patch) row.status = patch.status;
+  if ("reserveOnHolidays" in patch) row.reserve_on_holidays = patch.reserveOnHolidays;
   if ("ownerEmail" in patch) row.owner_email = patch.ownerEmail ?? null;
   if ("deliveryNotes" in patch) row.delivery_notes = patch.deliveryNotes ?? null;
 
@@ -265,6 +272,7 @@ export function toProductInsert(input: ProductInput) {
     calendar_enabled: input.calendarEnabled,
     duration_minutes: input.durationMinutes,
     capacity_per_slot: input.capacityPerSlot,
+    availability: normalizeAvailability(input.availability),
     status: input.status,
   };
 }
@@ -284,6 +292,7 @@ export function toProductPatch(
   if ("calendarEnabled" in patch) row.calendar_enabled = patch.calendarEnabled;
   if ("durationMinutes" in patch) row.duration_minutes = patch.durationMinutes;
   if ("capacityPerSlot" in patch) row.capacity_per_slot = patch.capacityPerSlot;
+  if ("availability" in patch) row.availability = normalizeAvailability(patch.availability);
   if ("status" in patch) row.status = patch.status;
 
   return row;

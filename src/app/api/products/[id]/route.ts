@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { archiveProduct, getProduct, updateProduct } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
+import { normalizeAvailability } from "@/lib/availability";
 import type { Product } from "@/lib/types";
 
 export async function PATCH(
@@ -62,6 +63,9 @@ export async function PATCH(
         1,
         Math.floor(Number(body.capacityPerSlot) || 1),
       );
+    }
+    if ("availability" in body) {
+      patch.availability = normalizeAvailability(body.availability);
     }
     if (
       body.status === "draft" ||

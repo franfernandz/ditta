@@ -19,6 +19,15 @@ describe("seedDatabase", () => {
     ).toBe(true);
   });
 
+  it("aplica la disponibilidad y la configuración de feriados por defecto", () => {
+    const db = seedDatabase();
+    expect(db.stores.every((store) => store.reserveOnHolidays)).toBe(true);
+    for (const product of db.products) {
+      expect(Object.keys(product.availability)).toHaveLength(7);
+      expect(product.availability.monday).toEqual(["morning", "afternoon"]);
+    }
+  });
+
   it("incluye usuarios de plataforma y de tienda", () => {
     const db = seedDatabase();
     expect(db.users.some((user) => user.role === "platform")).toBe(true);

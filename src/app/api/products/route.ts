@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createProduct } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
+import { normalizeAvailability } from "@/lib/availability";
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
         1,
         Math.floor(Number(body.capacityPerSlot ?? 1) || 1),
       ),
+      availability: normalizeAvailability(body.availability),
       status,
     });
 

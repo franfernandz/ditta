@@ -15,6 +15,7 @@ import type {
   ProductInput,
   StoreInput,
 } from "./inputs";
+import { isValidReservationSlot } from "@/lib/slots";
 import {
   mapOrder,
   mapProduct,
@@ -268,6 +269,17 @@ export async function createOrder(
     }),
   );
 
+  const { data: storeRow, error: storeError } = await db
+    .from("stores")
+    .select("reserve_on_holidays")
+    .eq("id", storeId)
+    .maybeSingle();
+
+  ensure(storeError, "No pudimos leer la tienda.");
+  const reserveOnHolidays =
+    (storeRow as { reserve_on_holidays: boolean | null } | null)
+      ?.reserve_on_holidays ?? true;
+
   const orderItems: OrderItemRow[] = [];
   const reservations: ReservationRow[] = [];
 
@@ -290,6 +302,16 @@ export async function createOrder(
     if (product.type === "service" && product.calendarEnabled) {
       if (!item.slotStart || !item.slotEnd) {
         throw new Error(`Elegí fecha y hora para ${product.name}`);
+      }
+
+      if (
+        !isValidReservationSlot(product, item.slotStart, {
+          reserveOnHolidays,
+        })
+      ) {
+        throw new Error(
+          `La franja elegida para ${product.name} no está disponible.`,
+        );
       }
 
       const { count, error: countError } = await db

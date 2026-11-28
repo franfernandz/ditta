@@ -1,4 +1,4 @@
-import { PlatformNewStoreForm } from "@/components/platform/new-store-form";
+import { PlatformNewStoreForm } from "@/components/tienda-admin/new-store-form";
 
 export const metadata = { title: "Nueva tienda · Plataforma" };
 

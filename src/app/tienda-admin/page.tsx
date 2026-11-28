@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Plus } from "lucide-react";
 import { listProducts, listStores } from "@/lib/data/db";
-import { StoreActions } from "@/components/platform/store-actions";
+import { StoreActions } from "@/components/tienda-admin/store-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tiendas · Plataforma" };
@@ -17,7 +17,9 @@ export default async function PlatformPage() {
   const productCount = new Map(counts.map((entry) => [entry.storeId, entry.products]));
 
   const active = stores.filter((store) => store.status === "active").length;
-  const pending = stores.filter((store) => store.status === "pending").length;
+  const suspended = stores.filter(
+    (store) => store.status === "suspended",
+  ).length;
 
   return (
     <div>
@@ -25,10 +27,10 @@ export default async function PlatformPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Tiendas</h1>
           <p className="mt-1 text-sm text-neutral-600">
-            Aprovisioná tiendas registradas y controlá su estado.
+            Supervisá las tiendas registradas y suspendé las que lo necesiten.
           </p>
         </div>
-        <Link href="/platform/new" className="btn-primary">
+        <Link href="/tienda-admin/new" className="btn-primary">
           <Plus className="h-4 w-4" />
           Crear tienda manualmente
         </Link>
@@ -38,7 +40,7 @@ export default async function PlatformPage() {
         {[
           { label: "Total", value: stores.length },
           { label: "Activas", value: active },
-          { label: "Pendientes", value: pending },
+          { label: "Suspendidas", value: suspended },
         ].map((item) => (
           <div key={item.label} className="card p-5">
             <p className="text-sm text-neutral-500">{item.label}</p>
@@ -46,13 +48,6 @@ export default async function PlatformPage() {
           </div>
         ))}
       </div>
-
-      {pending > 0 ? (
-        <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Hay {pending} {pending === 1 ? "tienda pendiente" : "tiendas pendientes"} de
-          aprobación.
-        </div>
-      ) : null}
 
       <div className="card mt-5 overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
