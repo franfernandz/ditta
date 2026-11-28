@@ -43,6 +43,7 @@ Entorno: macOS, Node v22.18.0, npm 10.9.3
 | `28a0e6c` | Alta de tienda con primeros productos (+7 tests) |
 | `a07b4e3` | Verificación final de TASK-DEV-001 (85 tests) |
 | `daf9516` | Backend Supabase conmutable, mappers, RPC y tests (109) |
+| `da81632` | CR-002: activación automática, tienda-admin, temas, calendario, asistente e imágenes (152 tests) |
 
 ## Etapa 2 — Backend Supabase conmutable
 
@@ -149,7 +150,9 @@ Alcance: ítems CR-002.1 a CR-002.6 sobre PC-002 v3 y DC-001 v2.
 
 ### Checkpoint
 
-El cierre de la etapa se registra en `CHECKPOINTS.md`.
+`da81632` — CR-002: activación automática, tienda-admin, temas, calendario,
+asistente e imágenes (2026-11-28T01:53:56Z). Registrado también en
+`CHECKPOINTS.md`.
 
 ## Limitaciones conocidas
 
