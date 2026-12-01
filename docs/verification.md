@@ -267,6 +267,11 @@ La base creada desde el SQL Editor/Management API no tenía `GRANT` de tablas pa
 Se agregaron los privilegios explícitos a `supabase/schema.sql`, junto con
 `alter default privileges`, y un test nuevo. La suite pasó de 179 a 180 tests.
 
+### Checkpoint
+
+`eb234b7` — Supabase real: esquema, grants, Storage y RPC validados
+(2026-12-01T01:25:51Z). Registrado también en `CHECKPOINTS.md`.
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);
