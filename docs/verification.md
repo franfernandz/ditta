@@ -223,7 +223,8 @@ Alcance: ítems CR-003.1 a CR-003.4 sobre PC-002 v4 y DC-001 v3.
 
 ### Checkpoint
 
-Pendiente de registrar al cierre de la etapa.
+`8b856e0` — CR-003: cupones, imágenes solo dispositivo, foto asistida y pedidos $0
+(2026-12-01T01:03:59Z). Registrado también en `CHECKPOINTS.md`.
 
 ## Limitaciones conocidas
 
