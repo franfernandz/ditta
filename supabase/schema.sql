@@ -88,6 +88,27 @@ alter table public.products
 
 create index if not exists products_store_idx on public.products (store_id);
 
+create table if not exists public.coupons (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references public.stores (id) on delete cascade,
+  code text not null,
+  discount_type text not null check (discount_type in ('percent', 'fixed')),
+  discount_value integer not null check (discount_value > 0),
+  scope text not null default 'store' check (scope in ('store', 'items')),
+  product_ids uuid[] not null default '{}',
+  expires_at timestamptz,
+  max_uses integer check (max_uses is null or max_uses >= 1),
+  used_count integer not null default 0 check (used_count >= 0),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists coupons_store_code_idx
+  on public.coupons (store_id, upper(code));
+
+create index if not exists coupons_store_idx on public.coupons (store_id);
+
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   store_id uuid not null references public.stores (id) on delete cascade,
@@ -105,6 +126,16 @@ create table if not exists public.orders (
 );
 
 create index if not exists orders_store_idx on public.orders (store_id);
+
+alter table public.orders
+  add column if not exists subtotal_cents integer not null default 0 check (subtotal_cents >= 0),
+  add column if not exists discount_cents integer not null default 0 check (discount_cents >= 0),
+  add column if not exists coupon_id uuid references public.coupons (id) on delete set null,
+  add column if not exists coupon_code text;
+
+update public.orders
+  set subtotal_cents = total_cents
+  where subtotal_cents = 0 and total_cents > 0;
 
 create table if not exists public.order_items (
   id uuid primary key default gen_random_uuid(),
@@ -155,6 +186,7 @@ on conflict (id) do update set public = true;
 alter table public.users enable row level security;
 alter table public.stores enable row level security;
 alter table public.products enable row level security;
+alter table public.coupons enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.reservations enable row level security;
@@ -210,6 +242,13 @@ begin
   update public.reservations
   set status = 'confirmed'
   where order_id = p_order_id;
+
+  update public.coupons c
+  set used_count = c.used_count + 1,
+      updated_at = now()
+  from public.orders o
+  where o.id = p_order_id
+    and c.id = o.coupon_id;
 end;
 $$;
 

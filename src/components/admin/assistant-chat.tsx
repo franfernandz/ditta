@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
+  Camera,
   Check,
+  ImagePlus,
   Loader2,
   Send,
   Sparkles,
@@ -11,7 +13,9 @@ import {
   X,
 } from "lucide-react";
 import { formatARS } from "@/lib/currency";
-import type { Analytics } from "@/lib/types";
+import { couponStatus, describeCouponDiscount } from "@/lib/coupons";
+import { IMAGE_ACCEPT, validateImageFile } from "@/lib/images";
+import type { Analytics, Coupon } from "@/lib/types";
 
 interface UndoAction {
   type: string;
@@ -33,14 +37,18 @@ interface Message {
   proposal?: Proposal;
   resolved?: boolean;
   analytics?: Analytics;
+  coupons?: Coupon[];
   suggestions?: string[];
   undo?: UndoAction;
   undoUsed?: boolean;
+  photoProductId?: string;
+  photoResolved?: boolean;
 }
 
 const SUGGESTIONS = [
   "Ver visitas y ventas",
   "Crear producto Taza azul precio 8500 stock 12",
+  "Crear cupón BIENVENIDA 15% toda la tienda",
   "Lunes a viernes mañana y tarde para Consultoría",
   "Dar de baja Cuaderno A5",
   "Aplicar tema wine",
@@ -48,6 +56,134 @@ const SUGGESTIONS = [
 
 function uid(): string {
   return Math.random().toString(36).slice(2);
+}
+
+function PhotoPrompt({
+  productId,
+  onResolved,
+}: {
+  productId: string;
+  onResolved: (text: string) => void;
+}) {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(file: File | null) {
+    setError(null);
+    if (!file) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setUploading(true);
+
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const uploadResponse = await fetch("/api/uploads", {
+        method: "POST",
+        body,
+      });
+      const uploadData = (await uploadResponse.json()) as {
+        url?: string;
+        error?: string;
+      };
+
+      if (!uploadResponse.ok || !uploadData.url) {
+        setError(uploadData.error ?? "No pudimos subir la foto.");
+        return;
+      }
+
+      const patchResponse = await fetch(`/api/products/${productId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl: uploadData.url }),
+      });
+
+      if (!patchResponse.ok) {
+        const patchData = (await patchResponse.json()) as { error?: string };
+        setError(patchData.error ?? "No pudimos guardar la foto en el ítem.");
+        return;
+      }
+
+      router.refresh();
+      onResolved("Listo. Agregué la foto al ítem.");
+    } catch {
+      setError("Error de red al subir la foto. Intentá de nuevo.");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+      if (cameraRef.current) cameraRef.current.value = "";
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl bg-white p-3">
+      <p className="text-xs font-medium text-neutral-700">
+        ¿Querés agregarle una foto?
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => cameraRef.current?.click()}
+          disabled={uploading}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 disabled:opacity-50"
+        >
+          <Camera className="h-3.5 w-3.5" />
+          Tomar foto
+        </button>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 disabled:opacity-50"
+        >
+          <ImagePlus className="h-3.5 w-3.5" />
+          Elegir archivo
+        </button>
+        <button
+          type="button"
+          onClick={() => onResolved("Listo, el ítem queda sin foto.")}
+          disabled={uploading}
+          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-neutral-500 disabled:opacity-50"
+        >
+          Omitir
+        </button>
+      </div>
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        onChange={(event) => upload(event.target.files?.[0] ?? null)}
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        className="sr-only"
+        onChange={(event) => upload(event.target.files?.[0] ?? null)}
+      />
+      {uploading ? (
+        <p className="flex items-center gap-1.5 text-xs text-neutral-500">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Subiendo foto…
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-xs text-red-600">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function AssistantChat({
@@ -101,6 +237,7 @@ export function AssistantChat({
       const data = (await response.json()) as {
         proposal?: Proposal;
         analytics?: Analytics;
+        coupons?: Coupon[];
         error?: string;
       };
 
@@ -126,6 +263,8 @@ export function AssistantChat({
           suggestions: data.proposal?.suggestions,
           analytics:
             data.proposal?.type === "analytics" ? data.analytics : undefined,
+          coupons:
+            data.proposal?.type === "list_coupons" ? data.coupons : undefined,
         },
       ]);
     } catch {
@@ -184,6 +323,10 @@ export function AssistantChat({
         message?: string;
         analytics?: Analytics;
         undo?: UndoAction;
+        productId?: string;
+        askForImage?: boolean;
+        coupons?: Coupon[];
+        couponSummary?: string[];
         error?: string;
       };
 
@@ -195,6 +338,9 @@ export function AssistantChat({
           text: data.message ?? data.error ?? "Listo.",
           analytics: data.analytics,
           undo: data.undo,
+          coupons: data.coupons,
+          photoProductId:
+            data.askForImage && data.productId ? data.productId : undefined,
         },
       ]);
       router.refresh();
@@ -211,6 +357,18 @@ export function AssistantChat({
       setBusy(false);
       scrollToEnd();
     }
+  }
+
+  function resolvePhoto(messageId: string, text: string) {
+    setMessages((current) => [
+      ...current.map((message) =>
+        message.id === messageId
+          ? { ...message, photoResolved: true }
+          : message,
+      ),
+      { id: uid(), role: "assistant", text },
+    ]);
+    scrollToEnd();
   }
 
   async function undo(messageId: string, action: UndoAction) {
@@ -315,6 +473,40 @@ export function AssistantChat({
                     <p className="text-[11px] text-neutral-500">Facturado</p>
                   </div>
                 </div>
+              ) : null}
+
+              {message.coupons && message.coupons.length > 0 ? (
+                <ul className="space-y-1.5 rounded-xl bg-white p-3 text-xs">
+                  {message.coupons.map((coupon) => {
+                    const status = couponStatus(coupon);
+                    return (
+                      <li key={coupon.id} className="flex items-center justify-between gap-2">
+                        <span className="font-semibold">{coupon.code}</span>
+                        <span className="text-neutral-600">
+                          {describeCouponDiscount(coupon)} ·{" "}
+                          {coupon.scope === "store"
+                            ? "toda la tienda"
+                            : `${coupon.productIds.length} ítem(s)`}{" "}
+                          ·{" "}
+                          {status === "active"
+                            ? `${coupon.usedCount}${coupon.maxUses !== null ? `/${coupon.maxUses}` : ""} usos`
+                            : status === "inactive"
+                              ? "inactivo"
+                              : status === "expired"
+                                ? "vencido"
+                                : "agotado"}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+
+              {message.photoProductId && !message.photoResolved ? (
+                <PhotoPrompt
+                  productId={message.photoProductId}
+                  onResolved={(text) => resolvePhoto(message.id, text)}
+                />
               ) : null}
 
               {message.proposal?.requiresConfirmation && !message.resolved ? (

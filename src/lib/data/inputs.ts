@@ -1,4 +1,11 @@
-import type { Product, Store, WeeklyAvailability } from "@/lib/types";
+import type {
+  Coupon,
+  CouponDiscountType,
+  CouponScope,
+  Product,
+  Store,
+  WeeklyAvailability,
+} from "@/lib/types";
 
 export type StoreInput = Omit<
   Store,
@@ -30,3 +37,19 @@ export interface CheckoutItemInput {
   slotEnd?: string;
   slotLabel?: string;
 }
+
+export interface CouponInput {
+  storeId: string;
+  code: string;
+  discountType: CouponDiscountType;
+  discountValue: number;
+  scope: CouponScope;
+  productIds?: string[];
+  expiresAt?: string | null;
+  maxUses?: number | null;
+  active?: boolean;
+}
+
+export type CouponPatch = Partial<
+  Pick<Coupon, "active" | "code" | "expiresAt" | "maxUses">
+>;

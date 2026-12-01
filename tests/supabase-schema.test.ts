@@ -15,6 +15,7 @@ describe("supabase/schema.sql", () => {
       "users",
       "stores",
       "products",
+      "coupons",
       "orders",
       "order_items",
       "reservations",
@@ -22,6 +23,16 @@ describe("supabase/schema.sql", () => {
     ]) {
       expect(schema).toContain(`create table if not exists public.${table}`);
     }
+  });
+
+  it("define cupones y descuentos de pedido", () => {
+    expect(schema).toContain("discount_type text not null check (discount_type in ('percent', 'fixed'))");
+    expect(schema).toContain("scope text not null default 'store' check (scope in ('store', 'items'))");
+    expect(schema).toContain("coupons_store_code_idx");
+    expect(schema).toContain("add column if not exists subtotal_cents");
+    expect(schema).toContain("add column if not exists discount_cents");
+    expect(schema).toContain("add column if not exists coupon_id uuid references public.coupons");
+    expect(schema).toContain("set used_count = c.used_count + 1");
   });
 
   it("incluye funciones atómicas para confirmar y fallar pagos", () => {

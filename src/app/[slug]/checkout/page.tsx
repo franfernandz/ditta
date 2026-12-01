@@ -21,8 +21,7 @@ export default async function CheckoutPage({
         Checkout
       </h1>
       <p className="mt-1 text-sm text-neutral-600">
-        Completá tus datos para pagar en la cuenta de Mercado Pago de{" "}
-        {store.name}.
+        Completá tus datos para confirmar tu compra en {store.name}.
       </p>
       <div className="mt-6">
         <CheckoutForm

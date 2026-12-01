@@ -3,6 +3,9 @@ export type ProductType = "product" | "service";
 export type ProductStatus = "draft" | "active" | "archived";
 export type OrderStatus = "pending_payment" | "paid" | "failed" | "cancelled";
 export type ReservationStatus = "selected" | "confirmed" | "cancelled" | "expired";
+export type CouponDiscountType = "percent" | "fixed";
+export type CouponScope = "store" | "items";
+export type CouponStatus = "active" | "inactive" | "expired" | "exhausted";
 
 export const WEEKDAYS = [
   "monday",
@@ -87,7 +90,11 @@ export interface Order {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  subtotalCents: number;
+  discountCents: number;
   totalCents: number;
+  couponId: string | null;
+  couponCode: string | null;
   status: OrderStatus;
   mpPreferenceId: string | null;
   mpPaymentId: string | null;
@@ -95,6 +102,23 @@ export interface Order {
   createdAt: string;
   paidAt: string | null;
   items: OrderItem[];
+}
+
+export interface Coupon {
+  id: string;
+  storeId: string;
+  code: string;
+  discountType: CouponDiscountType;
+  /** Porcentaje (1-100) o monto fijo en centavos, según discountType. */
+  discountValue: number;
+  scope: CouponScope;
+  productIds: string[];
+  expiresAt: string | null;
+  maxUses: number | null;
+  usedCount: number;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Visit {
@@ -141,6 +165,7 @@ export interface Database {
   stores: Store[];
   products: Product[];
   orders: Order[];
+  coupons: Coupon[];
   reservations: Reservation[];
   visits: Visit[];
   users: User[];

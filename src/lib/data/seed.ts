@@ -1,5 +1,13 @@
 import { hashPassword } from "@/lib/auth";
-import type { Database, Order, Product, Store, User, Visit } from "@/lib/types";
+import type {
+  Coupon,
+  Database,
+  Order,
+  Product,
+  Store,
+  User,
+  Visit,
+} from "@/lib/types";
 import { defaultAvailability } from "@/lib/availability";
 
 const created = "2026-11-01T12:00:00.000Z";
@@ -192,7 +200,11 @@ const orders: Order[] = [
     customerName: "Ana Pérez",
     customerEmail: "ana@example.com",
     customerPhone: "+54 9 11 5555-1234",
+    subtotalCents: 1470000,
+    discountCents: 0,
     totalCents: 1470000,
+    couponId: null,
+    couponCode: null,
     status: "paid",
     mpPreferenceId: null,
     mpPaymentId: "demo-payment-1",
@@ -228,7 +240,11 @@ const orders: Order[] = [
     customerName: "Bruno Díaz",
     customerEmail: "bruno@example.com",
     customerPhone: "+54 9 11 4444-9876",
+    subtotalCents: 1500000,
+    discountCents: 0,
     totalCents: 1500000,
+    couponId: null,
+    couponCode: null,
     status: "pending_payment",
     mpPreferenceId: null,
     mpPaymentId: null,
@@ -250,8 +266,25 @@ const orders: Order[] = [
   },
 ];
 
-const visits: Visit[] = [
+const coupons: Coupon[] = [
   {
+    id: "coupon-demo-10",
+    storeId: "store-demo",
+    code: "BIENVENIDA10",
+    discountType: "percent",
+    discountValue: 10,
+    scope: "store",
+    productIds: [],
+    expiresAt: null,
+    maxUses: 100,
+    usedCount: 0,
+    active: true,
+    createdAt: created,
+    updatedAt: created,
+  },
+];
+
+const visits: Visit[] = [  {
     id: "visit-1",
     storeId: "store-demo",
     sessionId: "session-ana",
@@ -286,6 +319,7 @@ export function seedDatabase(): Database {
     stores: structuredClone(stores),
     products: structuredClone(products),
     orders: structuredClone(orders),
+    coupons: structuredClone(coupons),
     reservations: [],
     visits: structuredClone(visits),
     users: structuredClone(users),

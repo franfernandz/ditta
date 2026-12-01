@@ -2,12 +2,12 @@
 
 Tiendas online para emprendedores y pequeños comercios. Cada tienda se configura
 por completo (catálogo, servicios con turnos, disponibilidad semanal, feriados,
-tema, WhatsApp, imágenes y su propia cuenta de Mercado Pago) y se administra
-mediante un asistente, sin panel clásico.
+cupones, tema, WhatsApp, imágenes y su propia cuenta de Mercado Pago) y se
+administra mediante un asistente, sin panel clásico.
 
 Implementado según `PC-002` (Product Contract) y `DC-001` (Design Contract) del
-proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002` y `TASK-DEV-003`
-(CR-002).
+proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002`, `TASK-DEV-003`
+(CR-002) y `TASK-DEV-004` (CR-003).
 
 ## Stack
 
@@ -50,12 +50,19 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 - **Producto:** `/demo/p/prod-taza`.
 - **Servicio con turnos:** `/demo/p/prod-consultoria` (fecha y hora en GMT-3, con
   disponibilidad por día y franja).
-- **Carrito y checkout invitado:** sin crear cuenta.
-- **Resultado del pedido:** `/demo/order/[orderId]`.
-- **Admin de tienda:** `/admin` (productos, tema, configuración, analítica, asistente).
-- **Asistente:** crea productos y servicios, edita precio, stock, descripción,
-  disponibilidad y calendario, archiva ítems con deshacer, habilita o deshabilita
-  reservas en feriados, aplica temas y reporta visitas y ventas.
+- **Carrito y checkout invitado:** sin crear cuenta, con cupón de descuento y
+  confirmación directa si el total queda en $0.
+- **Resultado del pedido:** `/demo/order/[orderId]` con subtotal, descuento y total.
+- **Admin de tienda:** `/admin` (productos, cupones, tema, configuración, analítica,
+  asistente).
+- **Asistente:** crea productos y servicios (incluso a $0), edita precio, stock,
+  descripción, disponibilidad y calendario, archiva ítems con deshacer, crea y
+  desactiva cupones, habilita o deshabilita reservas en feriados, aplica temas y
+  reporta visitas y ventas. Al crear un ítem pregunta si se quiere cargar una foto
+  y ofrece tomarla con la cámara o elegirla del dispositivo.
+- **Cupones:** `/admin/coupons` lista código, descuento, alcance, vencimiento, usos
+  y estado; permite desactivarlos o reactivarlos. La creación se hace desde el
+  asistente.
 - **Plataforma:** `/tienda-admin` (supervisión y suspensión de tiendas). La ruta
   anterior `/platform` redirige a `/tienda-admin`.
 - **Registro de tienda:** `/register`, con foto de perfil opcional y carga de los
@@ -74,14 +81,29 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 
 ## Imágenes
 
-- Se pueden subir imágenes JPG, JPEG, PNG o AVIF de hasta 50 MB desde el
-  dispositivo, o seguir usando una URL.
+- Las imágenes nuevas se cargan solo desde el dispositivo: archivo o cámara. No se
+  ofrece un campo de URL; las URLs ya guardadas se siguen mostrando.
+- Formatos permitidos: JPG, JPEG, PNG o AVIF de hasta 50 MB, con vista previa,
+  reemplazo y opción de quitar.
 - En producción se guardan en el bucket público `ditta-images` de Supabase
   Storage; el servidor sube con la service role key.
 - En la demo local se guardan en `.data/uploads` y se sirven desde
   `/api/uploads/[name]`.
-- La foto de perfil también puede cargarse al registrarse. Si la subida falla, la
-  tienda se crea igual y la foto se puede reintentar desde Ajustes.
+- La foto de perfil también puede cargarse al registrarse o desde el alta de
+  plataforma. Si la subida falla, la tienda se crea igual y la foto se puede
+  reintentar desde Ajustes.
+
+## Cupones y pedidos gratuitos
+
+- Cada tienda define cupones con código único, descuento porcentual o monto fijo en
+  ARS, alcance a toda la tienda o a ítems específicos, vencimiento y límite de usos.
+- Se crean desde el asistente; se listan y desactivan en `/admin/coupons`.
+- El checkout valida el cupón en el servidor, muestra subtotal, descuento y total, y
+  rechaza cupones inexistentes, inactivos, vencidos, agotados o fuera de alcance.
+- Un pedido admite un solo cupón. El uso se incrementa solo cuando el pedido queda
+  pagado.
+- Los productos y servicios pueden costar $0. Si el total es $0, el pedido se
+  confirma sin Mercado Pago, descuenta stock, confirma turnos y queda pagado.
 
 ## API principal
 
@@ -89,12 +111,14 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 |---|---|---|
 | `GET` | `/api/slots?productId=&date=` | Franjas disponibles en GMT-3, feriados y días deshabilitados |
 | `POST` | `/api/visits` | Registro de visita por tienda |
-| `POST` | `/api/checkout` | Crea el pedido y la preferencia de pago |
-| `POST` | `/api/assistant` | Interpreta el pedido al asistente |
+| `POST` | `/api/checkout` | Crea el pedido, valida el cupón y, si el total es $0, lo confirma sin Mercado Pago |
+| `POST` | `/api/coupons/validate` | Previsualiza el descuento de un cupón sobre el carrito |
+| `PATCH` | `/api/coupons/[id]` | Activa o desactiva un cupón de la tienda |
+| `POST` | `/api/assistant` | Interpreta el pedido al asistente (productos, cupones, métricas) |
 | `POST` | `/api/assistant/apply` | Aplica la acción confirmada y devuelve el undo |
 | `PATCH` | `/api/store` | Configuración de la tienda y feriados |
-| `POST/PATCH` | `/api/products`, `/api/products/[id]` | Catálogo y disponibilidad |
-| `POST` | `/api/uploads` | Subida de imágenes (solo tienda autenticada) |
+| `POST/PATCH` | `/api/products`, `/api/products/[id]` | Catálogo, disponibilidad e imagen del ítem |
+| `POST` | `/api/uploads` | Subida de imágenes (tienda o plataforma autenticada) |
 | `GET` | `/api/uploads/[name]` | Sirve imágenes del modo demo local |
 | `POST` | `/api/auth/login`, `/api/auth/register`, `/api/auth/logout` | Sesiones |
 | `GET/POST/PATCH` | `/api/tienda-admin/stores` | Supervisión de tiendas |
@@ -120,14 +144,15 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 152 tests unitarios (Vitest)
-npm run build     # build de producción (34 rutas)
+npm test          # 179 tests unitarios (Vitest)
+npm run build     # build de producción (37 rutas)
 ```
 
 Cobertura actual de la lógica pura: carrito y totales, moneda ARS, fechas y franjas
-GMT-3, disponibilidad semanal, feriados, temas y contraste WCAG, asistente
-(incluida baja lógica, disponibilidad y feriados), sesiones firmadas, passwords,
-slugs reservados, datos semilla, productos iniciales del alta de tienda, mapeo de
+GMT-3, disponibilidad semanal, feriados, cupones (vigencia, alcance, descuento y
+estados), temas y contraste WCAG, asistente (incluida baja lógica, disponibilidad,
+feriados, cupones y productos gratis), sesiones firmadas, passwords, slugs
+reservados, datos semilla, productos iniciales del alta de tienda, mapeo de
 entidades Supabase, selección de backend y validación estática del esquema SQL.
 
 ## Persistencia y despliegue
@@ -166,11 +191,12 @@ Notas de implementación:
 
 - La confirmación y el fallo de pagos usan las funciones RPC
   `ditta_mark_order_paid` y `ditta_mark_order_failed`, que actualizan pedido,
-  stock y turnos en una sola transacción.
+  stock, turnos y uso del cupón en una sola transacción.
 - Solo `service_role` puede ejecutar esas funciones; las políticas RLS permiten
   lectura pública únicamente de tiendas y productos activos.
 - El esquema incluye `add column if not exists` para actualizar instalaciones
-  previas con `availability` y `reserve_on_holidays`.
+  previas con `availability`, `reserve_on_holidays`, `subtotal_cents`,
+  `discount_cents`, `coupon_id` y `coupon_code`.
 - Forzar `DITTA_DATA_BACKEND=supabase` sin credenciales falla rápido con un mensaje
   claro en lugar de caer al JSON local.
 - `resetDemoData()` solo existe en el backend JSON; en Supabase lanza un error
@@ -182,6 +208,8 @@ Otras decisiones de producto:
 - El alta de tiendas queda activa automáticamente; la plataforma puede suspenderlas.
 - Instagram quedó oculto en todo el sistema. El dato histórico se conserva en la
   base, pero no se muestra ni se configura desde la interfaz.
+- Los cupones son por tienda, con un solo cupón por pedido y sin acumulación.
+- Los pedidos con total $0 se confirman sin Mercado Pago y quedan pagados.
 - `DITTA_DEMO_MODE=true` simula el pago para probar el MVP sin Mercado Pago.
 
 ## Checkpoints de seguridad

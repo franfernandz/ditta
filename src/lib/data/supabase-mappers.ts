@@ -1,4 +1,5 @@
 import type {
+  Coupon,
   Order,
   OrderItem,
   Product,
@@ -7,7 +8,7 @@ import type {
   User,
   Visit,
 } from "@/lib/types";
-import type { ProductInput, StoreInput } from "./inputs";
+import type { CouponInput, CouponPatch, ProductInput, StoreInput } from "./inputs";
 import { normalizeAvailability } from "@/lib/availability";
 
 export interface StoreRow {
@@ -66,7 +67,11 @@ export interface OrderRow {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
+  subtotal_cents: number | null;
+  discount_cents: number | null;
   total_cents: number;
+  coupon_id: string | null;
+  coupon_code: string | null;
   status: string;
   mp_preference_id: string | null;
   mp_payment_id: string | null;
@@ -74,6 +79,22 @@ export interface OrderRow {
   created_at: string;
   paid_at: string | null;
   order_items?: OrderItemRow[] | null;
+}
+
+export interface CouponRow {
+  id: string;
+  store_id: string;
+  code: string;
+  discount_type: string;
+  discount_value: number;
+  scope: string;
+  product_ids: string[] | null;
+  expires_at: string | null;
+  max_uses: number | null;
+  used_count: number;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ReservationRow {
@@ -169,7 +190,11 @@ export function mapOrder(row: OrderRow): Order {
     customerName: row.customer_name,
     customerEmail: row.customer_email,
     customerPhone: row.customer_phone,
+    subtotalCents: row.subtotal_cents ?? row.total_cents,
+    discountCents: row.discount_cents ?? 0,
     totalCents: row.total_cents,
+    couponId: row.coupon_id ?? null,
+    couponCode: row.coupon_code ?? null,
     status: row.status as Order["status"],
     mpPreferenceId: row.mp_preference_id,
     mpPaymentId: row.mp_payment_id,
@@ -177,6 +202,24 @@ export function mapOrder(row: OrderRow): Order {
     createdAt: row.created_at,
     paidAt: row.paid_at,
     items: (row.order_items ?? []).map(mapOrderItem),
+  };
+}
+
+export function mapCoupon(row: CouponRow): Coupon {
+  return {
+    id: row.id,
+    storeId: row.store_id,
+    code: row.code,
+    discountType: row.discount_type as Coupon["discountType"],
+    discountValue: row.discount_value,
+    scope: row.scope as Coupon["scope"],
+    productIds: row.product_ids ?? [],
+    expiresAt: row.expires_at,
+    maxUses: row.max_uses,
+    usedCount: row.used_count,
+    active: row.active,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -306,4 +349,32 @@ export function toUserInsert(input: Omit<User, "id" | "createdAt">) {
     role: input.role,
     store_id: input.storeId,
   };
+}
+
+export function toCouponInsert(input: CouponInput) {
+  return {
+    store_id: input.storeId,
+    code: input.code.trim().toUpperCase(),
+    discount_type: input.discountType,
+    discount_value: input.discountValue,
+    scope: input.scope,
+    product_ids: input.scope === "store" ? [] : [...new Set(input.productIds ?? [])],
+    expires_at: input.expiresAt ?? null,
+    max_uses: input.maxUses ?? null,
+    used_count: 0,
+    active: input.active ?? true,
+  };
+}
+
+export function toCouponPatch(patch: CouponPatch): Partial<CouponRow> {
+  const row: Partial<CouponRow> = { updated_at: new Date().toISOString() };
+
+  if ("code" in patch && patch.code) row.code = patch.code.trim().toUpperCase();
+  if ("active" in patch && typeof patch.active === "boolean") {
+    row.active = patch.active;
+  }
+  if ("expiresAt" in patch) row.expires_at = patch.expiresAt ?? null;
+  if ("maxUses" in patch) row.max_uses = patch.maxUses ?? null;
+
+  return row;
 }

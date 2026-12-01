@@ -321,6 +321,9 @@ export function ProductManager({ products }: { products: Product[] }) {
                     }
                     placeholder="8500"
                   />
+                  <p className="mt-1 text-xs text-neutral-500">
+                    Usá 0 para un producto o servicio gratuito.
+                  </p>
                 </div>
                 <div>
                   <label htmlFor="p-stock" className="label">

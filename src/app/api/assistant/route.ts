@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAnalytics, listProducts } from "@/lib/data/db";
+import { getAnalytics, listCoupons, listProducts } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
 import { parseAssistantCommand } from "@/lib/assistant";
 
@@ -20,14 +20,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const products = await listProducts(session.storeId, true);
-    const proposal = parseAssistantCommand(message, products);
+    const [products, coupons] = await Promise.all([
+      listProducts(session.storeId, true),
+      listCoupons(session.storeId),
+    ]);
+    const proposal = parseAssistantCommand(message, products, coupons);
     const analytics =
       proposal.type === "analytics"
         ? await getAnalytics(session.storeId)
         : undefined;
 
-    return NextResponse.json({ proposal, analytics });
+    return NextResponse.json({
+      proposal,
+      analytics,
+      coupons: proposal.type === "list_coupons" ? coupons : undefined,
+    });
   } catch (error) {
     console.error("assistant error", error);
     return NextResponse.json(

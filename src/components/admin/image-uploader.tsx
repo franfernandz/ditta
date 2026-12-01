@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import { Camera, ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import {
   IMAGE_ACCEPT,
   IMAGE_HELP,
@@ -27,6 +27,7 @@ export function ImageUploader({
   onDeferredFile,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +36,7 @@ export function ImageUploader({
 
   function resetInput() {
     if (inputRef.current) inputRef.current.value = "";
+    if (cameraRef.current) cameraRef.current.value = "";
   }
 
   async function onFile(file: File | null) {
@@ -107,7 +109,7 @@ export function ImageUploader({
             ) : (
               <Upload className="h-4 w-4" />
             )}
-            {shown ? "Reemplazar" : "Subir desde el dispositivo"}
+            {shown ? "Reemplazar archivo" : "Subir desde el dispositivo"}
             <input
               ref={inputRef}
               type="file"
@@ -117,6 +119,24 @@ export function ImageUploader({
               onChange={(event) => onFile(event.target.files?.[0] ?? null)}
             />
           </label>
+          <button
+            type="button"
+            onClick={() => cameraRef.current?.click()}
+            disabled={uploading}
+            className="btn-ghost text-xs"
+          >
+            <Camera className="h-4 w-4" />
+            Tomar foto
+          </button>
+          <input
+            ref={cameraRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            disabled={uploading}
+            onChange={(event) => onFile(event.target.files?.[0] ?? null)}
+          />
           {shown ? (
             <button
               type="button"
@@ -132,26 +152,6 @@ export function ImageUploader({
       </div>
 
       <p className="mt-1.5 text-xs text-neutral-500">{help}</p>
-
-      <div className="mt-2">
-        <label
-          htmlFor={`image-url-${label.replace(/\s+/g, "-").toLowerCase()}`}
-          className="text-xs font-medium text-neutral-600"
-        >
-          O pegá una URL
-        </label>
-        <input
-          id={`image-url-${label.replace(/\s+/g, "-").toLowerCase()}`}
-          type="url"
-          className="input mt-1"
-          value={value}
-          onChange={(event) => {
-            setPreview(null);
-            onChange(event.target.value);
-          }}
-          placeholder="https://…"
-        />
-      </div>
 
       {error ? (
         <p role="alert" className="mt-2 text-xs text-red-600">

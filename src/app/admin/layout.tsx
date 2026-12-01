@@ -7,6 +7,7 @@ import {
   Settings,
   ShoppingBag,
   Sparkles,
+  Tag,
 } from "lucide-react";
 import { getStoreById } from "@/lib/data/db";
 import { requireStore } from "@/lib/session";
@@ -15,6 +16,7 @@ import { LogoutButton } from "@/components/admin/logout-button";
 const NAV = [
   { href: "/admin", label: "Asistente", icon: Sparkles },
   { href: "/admin/products", label: "Catálogo", icon: ShoppingBag },
+  { href: "/admin/coupons", label: "Cupones", icon: Tag },
   { href: "/admin/theme", label: "Tema", icon: Palette },
   { href: "/admin/analytics", label: "Analítica", icon: BarChart3 },
   { href: "/admin/settings", label: "Ajustes", icon: Settings },

@@ -1,7 +1,8 @@
 # Verificación — Ditta MVP
 
 Este documento registra las verificaciones por etapa: TASK-DEV-001 (MVP base),
-TASK-DEV-002 (backend Supabase) y CR-002 (ajustes de producto).
+TASK-DEV-002 (backend Supabase), CR-002 (ajustes de producto) y CR-003
+(cupones, imágenes solo por dispositivo, foto asistida y pedidos gratuitos).
 
 Fecha: 2026-11-24 (UTC)
 Entorno: macOS, Node v22.18.0, npm 10.9.3
@@ -153,6 +154,76 @@ Alcance: ítems CR-002.1 a CR-002.6 sobre PC-002 v3 y DC-001 v2.
 `da81632` — CR-002: activación automática, tienda-admin, temas, calendario,
 asistente e imágenes (2026-11-28T01:53:56Z). Registrado también en
 `CHECKPOINTS.md`.
+
+## Etapa 4 — Cupones, imágenes solo dispositivo, foto asistida y pedidos $0 (CR-003)
+
+Fecha: 2026-11-30 (local) / 2026-12-01 (UTC)
+Alcance: ítems CR-003.1 a CR-003.4 sobre PC-002 v4 y DC-001 v3.
+
+### Cambios
+
+- **Imágenes solo desde el dispositivo (CR-003.1):** se eliminó el campo de URL de
+  todas las pantallas (productos, servicios, perfil, ajustes y alta de plataforma).
+  El uploader acepta archivo o cámara, mantiene vista previa, reemplazo y opción de
+  quitar; las URLs existentes se siguen mostrando.
+- **Foto asistida (CR-003.2):** al crear un producto o servicio, el asistente
+  responde con `askForImage` y el chat muestra opciones para tomar una foto, elegir
+  un archivo u omitir. Si la subida falla, el ítem creado se conserva y se puede
+  reintentar. La foto se guarda con `PATCH /api/products/[id]`.
+- **Cupones (CR-003.3):** nueva entidad `Coupon` con código único por tienda,
+  descuento porcentual o monto fijo en ARS, alcance a toda la tienda o a ítems
+  específicos, vencimiento y límite de usos. El asistente crea, lista, desactiva y
+  reactiva cupones. `/admin/coupons` los muestra y permite activarlos o
+  desactivarlos. El checkout valida en el servidor con
+  `POST /api/coupons/validate`, muestra subtotal, descuento y total, y usa un solo
+  cupón por pedido.
+- **Pedidos $0 (CR-003.4):** el asistente acepta “gratis”, “gratuito” o “precio 0”.
+  Si el total queda en $0, `POST /api/checkout` confirma el pedido sin Mercado Pago,
+  lo marca pagado, descuenta stock, confirma turnos e incrementa el uso del cupón.
+  La página del pedido muestra el detalle y la confirmación gratuita.
+
+### Módulos nuevos
+
+- `src/lib/coupons.ts`
+- `src/app/api/coupons/validate/route.ts`, `src/app/api/coupons/[id]/route.ts`
+- `src/app/admin/coupons/page.tsx`, `src/components/admin/coupon-manager.tsx`
+- `PhotoPrompt` dentro de `src/components/admin/assistant-chat.tsx`
+
+### Persistencia
+
+- `supabase/schema.sql` agrega la tabla `coupons`, el índice único por tienda y
+  código, las columnas `subtotal_cents`, `discount_cents`, `coupon_id` y
+  `coupon_code` en `orders`, las políticas RLS y el incremento de `used_count` en
+  `ditta_mark_order_paid`.
+- `supabase/seed.sql` incluye el cupón demo `BIENVENIDA10`.
+- El backend JSON implementa la misma interfaz y el seed local crea el cupón demo y
+  pedidos con subtotal.
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 16 archivos, 179 tests, 0 fallos |
+| `npm run build` | Compilado, 37 rutas, sin errores |
+
+### Pruebas específicas
+
+| Verificación | Resultado |
+|---|---|
+| `/`, `/demo`, `/login`, `/register`, `/demo/p/prod-taza`, `/demo/checkout`, `/admin/coupons` | 200 |
+| Cupón `BIENVENIDA` sobre `prod-taza` | 10%, descuento $850, total $7.650 |
+| Cupón inexistente | 404 con mensaje claro |
+| Login de tienda | `{"redirect":"/admin"}` |
+| Alta de producto a $0 y checkout | `{"orderId":"…","free":true}` |
+| Estado del pedido gratuito | `{"status":"paid"}` y página de pedido 200 |
+| Asistente: crear cupón `QA2026` 20% / 3 usos | Propuesta y aplicación correctas; aparece en “Ver cupones” |
+| Asistente: crear producto “gratis” | Propuesta con `priceCents: 0` |
+| Restauración de `.data/db.json` | Datos demo restaurados tras el smoke test |
+
+### Checkpoint
+
+Pendiente de registrar al cierre de la etapa.
 
 ## Limitaciones conocidas
 

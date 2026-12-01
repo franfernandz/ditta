@@ -271,4 +271,120 @@ describe("parseAssistantCommand", () => {
     expect(result.type).toBe("help");
     expect(result.requiresConfirmation).toBe(false);
   });
+
+  it("acepta productos gratis con precio $0", () => {
+    const freeWord = parseAssistantCommand(
+      "Crear producto Muestra gratis stock 5",
+      products,
+    );
+    expect(freeWord.type).toBe("create_product");
+    expect(freeWord.payload).toMatchObject({
+      name: "Muestra",
+      priceCents: 0,
+      stock: 5,
+    });
+
+    const zero = parseAssistantCommand(
+      "Crear servicio Clase abierta precio 0 stock 20",
+      products,
+    );
+    expect(zero.type).toBe("create_product");
+    expect(zero.payload).toMatchObject({ priceCents: 0, stock: 20 });
+  });
+});
+
+const coupons = [
+  {
+    id: "coupon-1",
+    storeId: "store-1",
+    code: "BIENVENIDA",
+    discountType: "percent" as const,
+    discountValue: 15,
+    scope: "store" as const,
+    productIds: [],
+    expiresAt: null,
+    maxUses: 100,
+    usedCount: 0,
+    active: true,
+    createdAt: "2026-11-01T12:00:00.000Z",
+    updatedAt: "2026-11-01T12:00:00.000Z",
+  },
+];
+
+describe("parseAssistantCommand con cupones", () => {
+  it("crea un cupón porcentual para toda la tienda", () => {
+    const result = parseAssistantCommand(
+      "Crear cupón BIENVENIDA 15% toda la tienda hasta 100 usos",
+      products,
+      coupons,
+    );
+
+    expect(result.type).toBe("create_coupon");
+    expect(result.requiresConfirmation).toBe(true);
+    expect(result.payload).toMatchObject({
+      code: "BIENVENIDA",
+      discountType: "percent",
+      discountValue: 15,
+      scope: "store",
+      productIds: [],
+      maxUses: 100,
+    });
+    expect(result.message).toContain("15%");
+  });
+
+  it("crea un cupón fijo para ítems específicos con vencimiento", () => {
+    const result = parseAssistantCommand(
+      "Crear cupón OTOÑO descuento 2000 para Taza artesanal vence el 31/12/2026",
+      products,
+      coupons,
+    );
+
+    expect(result.type).toBe("create_coupon");
+    expect(result.payload).toMatchObject({
+      code: "OTONO",
+      discountType: "fixed",
+      discountValue: 200000,
+      scope: "items",
+      productIds: ["prod-1"],
+    });
+    expect(result.payload?.expiresAt).toBe("2027-01-01T02:59:59.000Z");
+  });
+
+  it("pide código y descuento si faltan", () => {
+    const result = parseAssistantCommand("Crear cupón 15% toda la tienda", products);
+    expect(result.type).toBe("help");
+    expect(result.message).toContain("código");
+  });
+
+  it("desactiva, reactiva y lista cupones", () => {
+    const disable = parseAssistantCommand(
+      "Desactivar cupón BIENVENIDA",
+      products,
+      coupons,
+    );
+    expect(disable.type).toBe("delete_coupon");
+    expect(disable.payload).toEqual({ couponId: "coupon-1" });
+
+    const inactive = [{ ...coupons[0], active: false }];
+    const restore = parseAssistantCommand(
+      "Reactivar cupón BIENVENIDA",
+      products,
+      inactive,
+    );
+    expect(restore.type).toBe("restore_coupon");
+    expect(restore.payload).toEqual({ couponId: "coupon-1" });
+
+    const list = parseAssistantCommand("Ver cupones", products, coupons);
+    expect(list.type).toBe("list_coupons");
+  });
+
+  it("avisa cuando el cupón no existe", () => {
+    const result = parseAssistantCommand(
+      "Desactivar cupón INEXISTENTE",
+      products,
+      coupons,
+    );
+    expect(result.type).toBe("unknown");
+    expect(result.message).toContain("INEXISTENTE");
+  });
 });

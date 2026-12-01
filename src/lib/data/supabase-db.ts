@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
   Analytics,
+  Coupon,
   Order,
   Product,
   Reservation,
@@ -11,23 +12,35 @@ import type {
 } from "@/lib/types";
 import type {
   CheckoutItemInput,
+  CouponInput,
+  CouponPatch,
   CustomerInput,
   ProductInput,
   StoreInput,
 } from "./inputs";
 import { isValidReservationSlot } from "@/lib/slots";
 import {
+  evaluateCoupon,
+  normalizeCouponCode,
+  validateCouponCode,
+  validateCouponDraft,
+} from "@/lib/coupons";
+import {
+  mapCoupon,
   mapOrder,
   mapProduct,
   mapReservation,
   mapStore,
   mapUser,
   mapVisit,
+  toCouponInsert,
+  toCouponPatch,
   toProductInsert,
   toProductPatch,
   toStoreInsert,
   toStorePatch,
   toUserInsert,
+  type CouponRow,
   type OrderItemRow,
   type OrderRow,
   type ProductRow,
@@ -223,6 +236,107 @@ export async function archiveProduct(id: string): Promise<Product> {
   return updateProduct(id, { status: "archived" });
 }
 
+export async function listCoupons(storeId: string): Promise<Coupon[]> {
+  const { data, error } = await client()
+    .from("coupons")
+    .select("*")
+    .eq("store_id", storeId)
+    .order("created_at", { ascending: false });
+
+  ensure(error, "No pudimos leer los cupones.");
+  return ((data ?? []) as CouponRow[]).map(mapCoupon);
+}
+
+export async function getCoupon(id: string): Promise<Coupon | null> {
+  const { data, error } = await client()
+    .from("coupons")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  ensure(error, "No pudimos leer el cupón.");
+  return data ? mapCoupon(data as CouponRow) : null;
+}
+
+export async function getCouponByCode(
+  storeId: string,
+  code: string,
+): Promise<Coupon | null> {
+  const { data, error } = await client()
+    .from("coupons")
+    .select("*")
+    .eq("store_id", storeId)
+    .eq("code", normalizeCouponCode(code))
+    .maybeSingle();
+
+  ensure(error, "No pudimos leer el cupón.");
+  return data ? mapCoupon(data as CouponRow) : null;
+}
+
+export async function createCoupon(input: CouponInput): Promise<Coupon> {
+  const code = normalizeCouponCode(input.code);
+  const productIds = [...new Set(input.productIds ?? [])];
+
+  const validationError = validateCouponDraft({
+    code,
+    discountType: input.discountType,
+    discountValue: input.discountValue,
+    scope: input.scope,
+    productIds,
+    expiresAt: input.expiresAt ?? null,
+    maxUses: input.maxUses ?? null,
+  });
+
+  if (validationError) throw new Error(validationError);
+
+  const { data, error } = await client()
+    .from("coupons")
+    .insert(toCouponInsert({ ...input, code }))
+    .select("*")
+    .single();
+
+  ensureUnique(
+    error,
+    "Ya existe un cupón con ese código en la tienda.",
+    "No pudimos crear el cupón.",
+  );
+
+  return mapCoupon(data as CouponRow);
+}
+
+export async function updateCoupon(
+  id: string,
+  patch: CouponPatch,
+): Promise<Coupon> {
+  if (patch.code) {
+    const codeError = validateCouponCode(normalizeCouponCode(patch.code));
+    if (codeError) throw new Error(codeError);
+  }
+
+  const { data, error } = await client()
+    .from("coupons")
+    .update(toCouponPatch(patch))
+    .eq("id", id)
+    .select("*")
+    .maybeSingle();
+
+  ensureUnique(
+    error,
+    "Ya existe un cupón con ese código en la tienda.",
+    "No pudimos actualizar el cupón.",
+  );
+
+  if (!data) throw new Error("Cupón no encontrado");
+  return mapCoupon(data as CouponRow);
+}
+
+export async function setCouponActive(
+  id: string,
+  active: boolean,
+): Promise<Coupon> {
+  return updateCoupon(id, { active });
+}
+
 export async function listOrders(storeId: string): Promise<Order[]> {
   const { data, error } = await client()
     .from("orders")
@@ -249,6 +363,7 @@ export async function createOrder(
   storeId: string,
   customer: CustomerInput,
   items: CheckoutItemInput[],
+  couponCode?: string | null,
 ): Promise<Order> {
   if (items.length === 0) throw new Error("El carrito está vacío");
 
@@ -355,10 +470,32 @@ export async function createOrder(
     });
   }
 
-  const totalCents = orderItems.reduce(
+  const subtotalCents = orderItems.reduce(
     (sum, item) => sum + item.unit_price_cents * item.quantity,
     0,
   );
+
+  let coupon: Coupon | null = null;
+  let discountCents = 0;
+
+  if (couponCode?.trim()) {
+    coupon = await getCouponByCode(storeId, couponCode);
+    if (!coupon) throw new Error("El cupón no existe.");
+
+    const evaluation = evaluateCoupon(
+      coupon,
+      orderItems.map((item) => ({
+        productId: item.product_id,
+        unitPriceCents: item.unit_price_cents,
+        quantity: item.quantity,
+      })),
+    );
+
+    if (!evaluation.ok) throw new Error(evaluation.message);
+    discountCents = evaluation.discountCents;
+  }
+
+  const totalCents = Math.max(0, subtotalCents - discountCents);
 
   const { data: orderRow, error: orderError } = await db
     .from("orders")
@@ -367,7 +504,11 @@ export async function createOrder(
       customer_name: customer.name,
       customer_email: customer.email,
       customer_phone: customer.phone,
+      subtotal_cents: subtotalCents,
+      discount_cents: discountCents,
       total_cents: totalCents,
+      coupon_id: coupon?.id ?? null,
+      coupon_code: coupon?.code ?? null,
       status: "pending_payment",
       mp_preference_id: null,
       mp_payment_id: null,
@@ -402,6 +543,10 @@ export async function createOrder(
   if (itemsError) {
     await cleanup();
     throw new Error(itemsError.message);
+  }
+
+  if (totalCents === 0) {
+    return markOrderPaid(orderId);
   }
 
   return mapOrder({ ...(orderRow as OrderRow), order_items: itemRows });

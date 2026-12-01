@@ -1,17 +1,23 @@
 import { NextResponse } from "next/server";
 import {
+  createCoupon,
   createProduct,
   getAnalytics,
+  getCoupon,
   getProduct,
   getStoreById,
+  listCoupons,
+  setCouponActive,
   updateProduct,
   updateStore,
 } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
 import { formatARS } from "@/lib/currency";
+import { describeCouponDiscount } from "@/lib/coupons";
+import { formatCouponForMessage } from "@/lib/assistant";
 import { isThemeId, THEMES } from "@/lib/themes";
 import { normalizeAvailability } from "@/lib/availability";
-import type { Product } from "@/lib/types";
+import type { Coupon, Product } from "@/lib/types";
 
 interface Payload {
   name?: string;
@@ -25,6 +31,14 @@ interface Payload {
   availability?: unknown;
   reserveOnHolidays?: boolean;
   status?: Product["status"];
+  couponId?: string;
+  code?: string;
+  discountType?: Coupon["discountType"];
+  discountValue?: number;
+  scope?: Coupon["scope"];
+  productIds?: string[];
+  expiresAt?: string | null;
+  maxUses?: number | null;
 }
 
 interface UndoAction {
@@ -87,7 +101,9 @@ export async function POST(request: Request) {
         });
 
         return NextResponse.json({
-          message: `Listo. Creé ${type === "service" ? "el servicio" : "el producto"} “${product.name}” a ${formatARS(product.priceCents)} con stock ${product.stock}.`,
+          message: `Listo. Creé ${type === "service" ? "el servicio" : "el producto"} “${product.name}” a ${formatARS(product.priceCents)} con stock ${product.stock}. ¿Querés agregarle una foto?`,
+          productId: product.id,
+          askForImage: true,
           undo: {
             type: "delete_product",
             payload: { productId: product.id },
@@ -350,6 +366,119 @@ export async function POST(request: Request) {
         });
       }
 
+      case "create_coupon": {
+        const code = payload.code?.trim() ?? "";
+        const discountType = payload.discountType;
+        const scope = payload.scope === "items" ? "items" : "store";
+        const productIds = payload.productIds ?? [];
+
+        if (
+          !code ||
+          (discountType !== "percent" && discountType !== "fixed") ||
+          typeof payload.discountValue !== "number" ||
+          !Number.isFinite(payload.discountValue)
+        ) {
+          return NextResponse.json(
+            { error: "Indicá código, descuento y alcance del cupón." },
+            { status: 400 },
+          );
+        }
+
+        if (scope === "items" && productIds.length === 0) {
+          return NextResponse.json(
+            { error: "Elegí al menos un ítem para el cupón." },
+            { status: 400 },
+          );
+        }
+
+        for (const id of productIds) {
+          const product = await getProduct(id);
+          if (!product || product.storeId !== session.storeId) {
+            return NextResponse.json(
+              { error: "Alguno de los ítems del cupón no pertenece a tu tienda." },
+              { status: 400 },
+            );
+          }
+        }
+
+        const coupon = await createCoupon({
+          storeId: session.storeId,
+          code,
+          discountType,
+          discountValue: Math.round(payload.discountValue),
+          scope,
+          productIds,
+          expiresAt: payload.expiresAt ?? null,
+          maxUses: payload.maxUses ?? null,
+        });
+
+        const expiry = coupon.expiresAt
+          ? ` Vence el ${new Date(coupon.expiresAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}.`
+          : "";
+        const uses =
+          coupon.maxUses !== null
+            ? ` Hasta ${coupon.maxUses} usos.`
+            : " Sin límite de usos.";
+
+        return NextResponse.json({
+          message: `Listo. Creé el cupón ${coupon.code} con ${describeCouponDiscount(coupon)} de descuento ${coupon.scope === "store" ? "para toda la tienda" : "para los ítems elegidos"}.${expiry}${uses}`,
+          undo: {
+            type: "delete_coupon",
+            payload: { couponId: coupon.id },
+          } satisfies UndoAction,
+        });
+      }
+
+      case "delete_coupon": {
+        const coupon = await ownedCoupon(session.storeId, payload.couponId);
+        if (!coupon) {
+          return NextResponse.json(
+            { error: "Cupón no encontrado." },
+            { status: 404 },
+          );
+        }
+
+        await setCouponActive(coupon.id, false);
+        return NextResponse.json({
+          message: `Listo. Desactivé el cupón ${coupon.code}. Ya no se aplica en el checkout.`,
+          undo: {
+            type: "restore_coupon",
+            payload: { couponId: coupon.id },
+          } satisfies UndoAction,
+        });
+      }
+
+      case "restore_coupon": {
+        const coupon = await ownedCoupon(session.storeId, payload.couponId);
+        if (!coupon) {
+          return NextResponse.json(
+            { error: "Cupón no encontrado." },
+            { status: 404 },
+          );
+        }
+
+        await setCouponActive(coupon.id, true);
+        return NextResponse.json({
+          message: `Listo. Reactivé el cupón ${coupon.code}.`,
+          undo: {
+            type: "delete_coupon",
+            payload: { couponId: coupon.id },
+          } satisfies UndoAction,
+        });
+      }
+
+      case "list_coupons": {
+        const coupons = await listCoupons(session.storeId);
+        return NextResponse.json({
+          message:
+            coupons.length === 0
+              ? "Todavía no tenés cupones. Podés crear uno desde el asistente."
+              : "Estos son tus cupones.",
+          coupons,
+          couponSummary: coupons.map(formatCouponForMessage),
+        });
+      }
+
       case "analytics": {
         const analytics = await getAnalytics(session.storeId);
         return NextResponse.json({
@@ -378,4 +507,11 @@ async function ownedProduct(storeId: string, productId?: string) {
   const product = await getProduct(productId);
   if (!product || product.storeId !== storeId) return null;
   return product;
+}
+
+async function ownedCoupon(storeId: string, couponId?: string) {
+  if (!couponId) return null;
+  const coupon = await getCoupon(couponId);
+  if (!coupon || coupon.storeId !== storeId) return null;
+  return coupon;
 }

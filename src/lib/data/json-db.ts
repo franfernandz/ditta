@@ -3,6 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type {
   Analytics,
+  Coupon,
   Database,
   Order,
   OrderItem,
@@ -15,8 +16,15 @@ import type {
 import { seedDatabase } from "./seed";
 import { normalizeAvailability } from "@/lib/availability";
 import { isValidReservationSlot } from "@/lib/slots";
+import {
+  evaluateCoupon,
+  normalizeCouponCode,
+  validateCouponDraft,
+} from "@/lib/coupons";
 import type {
   CheckoutItemInput,
+  CouponInput,
+  CouponPatch,
   CustomerInput,
   ProductInput,
   StoreInput,
@@ -42,7 +50,14 @@ async function load(): Promise<Database> {
         ...product,
         availability: normalizeAvailability(product.availability),
       })),
-      orders: parsed.orders ?? [],
+      orders: (parsed.orders ?? []).map((order) => ({
+        ...order,
+        subtotalCents: order.subtotalCents ?? order.totalCents,
+        discountCents: order.discountCents ?? 0,
+        couponId: order.couponId ?? null,
+        couponCode: order.couponCode ?? null,
+      })),
+      coupons: parsed.coupons ?? [],
       reservations: parsed.reservations ?? [],
       visits: parsed.visits ?? [],
       users: parsed.users ?? seedDatabase().users,
@@ -176,6 +191,132 @@ export async function archiveProduct(id: string): Promise<Product> {
   return updateProduct(id, { status: "archived" });
 }
 
+export async function listCoupons(storeId: string): Promise<Coupon[]> {
+  const db = await load();
+  return db.coupons
+    .filter((coupon) => coupon.storeId === storeId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function getCoupon(id: string): Promise<Coupon | null> {
+  const db = await load();
+  return db.coupons.find((coupon) => coupon.id === id) ?? null;
+}
+
+export async function getCouponByCode(
+  storeId: string,
+  code: string,
+): Promise<Coupon | null> {
+  const db = await load();
+  const normalized = normalizeCouponCode(code);
+  return (
+    db.coupons.find(
+      (coupon) =>
+        coupon.storeId === storeId && coupon.code === normalized,
+    ) ?? null
+  );
+}
+
+export async function createCoupon(input: CouponInput): Promise<Coupon> {
+  const db = await load();
+  const code = normalizeCouponCode(input.code);
+  const productIds = [...new Set(input.productIds ?? [])];
+
+  const validationError = validateCouponDraft({
+    code,
+    discountType: input.discountType,
+    discountValue: input.discountValue,
+    scope: input.scope,
+    productIds,
+    expiresAt: input.expiresAt ?? null,
+    maxUses: input.maxUses ?? null,
+  });
+
+  if (validationError) throw new Error(validationError);
+
+  if (db.coupons.some((coupon) => coupon.storeId === input.storeId && coupon.code === code)) {
+    throw new Error("Ya existe un cupón con ese código en la tienda.");
+  }
+
+  if (input.scope === "items") {
+    const invalid = productIds.some(
+      (id) => !db.products.some((product) => product.id === id && product.storeId === input.storeId),
+    );
+    if (invalid) throw new Error("Alguno de los ítems del cupón no pertenece a la tienda.");
+  }
+
+  const timestamp = now();
+  const coupon: Coupon = {
+    id: randomUUID(),
+    storeId: input.storeId,
+    code,
+    discountType: input.discountType,
+    discountValue: input.discountValue,
+    scope: input.scope,
+    productIds: input.scope === "store" ? [] : productIds,
+    expiresAt: input.expiresAt ?? null,
+    maxUses: input.maxUses ?? null,
+    usedCount: 0,
+    active: input.active ?? true,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+
+  db.coupons.push(coupon);
+  await save(db);
+  return coupon;
+}
+
+export async function updateCoupon(
+  id: string,
+  patch: CouponPatch,
+): Promise<Coupon> {
+  const db = await load();
+  const coupon = db.coupons.find((entry) => entry.id === id);
+
+  if (!coupon) throw new Error("Cupón no encontrado");
+
+  if (patch.code && patch.code !== coupon.code) {
+    const code = normalizeCouponCode(patch.code);
+    const codeError = validateCouponDraft({
+      ...coupon,
+      code,
+      productIds: coupon.productIds,
+    });
+    if (codeError) throw new Error(codeError);
+
+    if (
+      db.coupons.some(
+        (entry) =>
+          entry.storeId === coupon.storeId &&
+          entry.code === code &&
+          entry.id !== id,
+      )
+    ) {
+      throw new Error("Ya existe un cupón con ese código en la tienda.");
+    }
+
+    coupon.code = code;
+  }
+
+  if ("active" in patch && typeof patch.active === "boolean") {
+    coupon.active = patch.active;
+  }
+  if ("expiresAt" in patch) coupon.expiresAt = patch.expiresAt ?? null;
+  if ("maxUses" in patch) coupon.maxUses = patch.maxUses ?? null;
+
+  coupon.updatedAt = now();
+  await save(db);
+  return coupon;
+}
+
+export async function setCouponActive(
+  id: string,
+  active: boolean,
+): Promise<Coupon> {
+  return updateCoupon(id, { active });
+}
+
 export async function listOrders(storeId: string): Promise<Order[]> {
   const db = await load();
   return db.orders
@@ -195,6 +336,7 @@ export async function createOrder(
   storeId: string,
   customer: CustomerInput,
   items: CheckoutItemInput[],
+  couponCode?: string | null,
 ): Promise<Order> {
   const db = await load();
 
@@ -279,10 +421,36 @@ export async function createOrder(
     });
   }
 
-  const totalCents = orderItems.reduce(
+  const subtotalCents = orderItems.reduce(
     (sum, item) => sum + item.unitPriceCents * item.quantity,
     0,
   );
+
+  let coupon: Coupon | null = null;
+  let discountCents = 0;
+
+  if (couponCode?.trim()) {
+    const code = normalizeCouponCode(couponCode);
+    coupon = db.coupons.find(
+      (entry) => entry.storeId === storeId && entry.code === code,
+    ) ?? null;
+
+    if (!coupon) throw new Error("El cupón no existe.");
+
+    const evaluation = evaluateCoupon(
+      coupon,
+      orderItems.map((item) => ({
+        productId: item.productId,
+        unitPriceCents: item.unitPriceCents,
+        quantity: item.quantity,
+      })),
+    );
+
+    if (!evaluation.ok) throw new Error(evaluation.message);
+    discountCents = evaluation.discountCents;
+  }
+
+  const totalCents = Math.max(0, subtotalCents - discountCents);
 
   const order: Order = {
     id: orderId,
@@ -290,7 +458,11 @@ export async function createOrder(
     customerName: customer.name,
     customerEmail: customer.email,
     customerPhone: customer.phone,
+    subtotalCents,
+    discountCents,
     totalCents,
+    couponId: coupon?.id ?? null,
+    couponCode: coupon?.code ?? null,
     status: "pending_payment",
     mpPreferenceId: null,
     mpPaymentId: null,
@@ -303,6 +475,10 @@ export async function createOrder(
   db.orders.push(order);
   db.reservations.push(...reservations);
   await save(db);
+
+  if (totalCents === 0) {
+    return markOrderPaid(orderId);
+  }
 
   return order;
 }
@@ -341,6 +517,14 @@ export async function markOrderPaid(id: string): Promise<Order> {
 
   for (const reservation of db.reservations) {
     if (reservation.orderId === id) reservation.status = "confirmed";
+  }
+
+  if (order.couponId) {
+    const coupon = db.coupons.find((entry) => entry.id === order.couponId);
+    if (coupon) {
+      coupon.usedCount += 1;
+      coupon.updatedAt = now();
+    }
   }
 
   await save(db);

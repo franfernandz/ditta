@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const session = await getSession();
-  if (!session || session.role !== "store") {
+  if (!session || (session.role !== "store" && session.role !== "platform")) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   }
 

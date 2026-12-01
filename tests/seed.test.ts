@@ -42,6 +42,24 @@ describe("seedDatabase", () => {
     expect(db.orders.some((order) => order.status === "paid")).toBe(true);
   });
 
+  it("incluye un cupón de demostración y pedidos con subtotal", () => {
+    const db = seedDatabase();
+    expect(db.coupons).toHaveLength(1);
+    expect(db.coupons[0]).toMatchObject({
+      storeId: "store-demo",
+      code: "BIENVENIDA10",
+      discountType: "percent",
+      active: true,
+    });
+    expect(
+      db.orders.every(
+        (order) =>
+          order.subtotalCents ===
+          order.totalCents + order.discountCents,
+      ),
+    ).toBe(true);
+  });
+
   it("devuelve copias independientes en cada llamada", () => {
     const first = seedDatabase();
     const second = seedDatabase();

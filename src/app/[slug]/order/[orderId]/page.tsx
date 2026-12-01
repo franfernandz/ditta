@@ -107,12 +107,35 @@ export default async function OrderPage({
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-between">
-          <span className="text-sm text-neutral-600">Total</span>
-          <span className="text-xl font-semibold">
-            {formatARS(order.totalCents)}
-          </span>
+        <div className="mt-4 space-y-2">
+          {order.discountCents > 0 ? (
+            <>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-neutral-600">Subtotal</span>
+                <span>{formatARS(order.subtotalCents)}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm text-emerald-700">
+                <span>
+                  Descuento
+                  {order.couponCode ? ` (${order.couponCode})` : ""}
+                </span>
+                <span>- {formatARS(order.discountCents)}</span>
+              </div>
+            </>
+          ) : null}
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-neutral-600">Total</span>
+            <span className="text-xl font-semibold">
+              {formatARS(order.totalCents)}
+            </span>
+          </div>
         </div>
+
+        {order.totalCents === 0 ? (
+          <p className="mt-2 text-xs text-emerald-700">
+            Pedido gratuito confirmado sin Mercado Pago.
+          </p>
+        ) : null}
 
         <div className="mt-6 grid gap-4 rounded-2xl bg-neutral-50 p-4 text-sm sm:grid-cols-2">
           <div>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { THEMES, THEME_IDS, type ThemeId } from "@/lib/themes";
 import { slugify } from "@/lib/utils";
+import { ImageUploader } from "@/components/admin/image-uploader";
 
 export function PlatformNewStoreForm() {
   const router = useRouter();
@@ -185,17 +186,10 @@ export function PlatformNewStoreForm() {
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="n-photo" className="label">
-              Foto de perfil (URL)
-            </label>
-            <input
-              id="n-photo"
-              type="url"
-              className="input"
+            <ImageUploader
+              label="Foto de perfil"
               value={form.photoUrl}
-              onChange={(event) =>
-                setForm({ ...form, photoUrl: event.target.value })
-              }
+              onChange={(value) => setForm({ ...form, photoUrl: value })}
             />
           </div>
           <div>

@@ -1,5 +1,6 @@
-import type { Product } from "@/lib/types";
+import type { Coupon, Product } from "@/lib/types";
 import { parsePriceToCents } from "@/lib/currency";
+import { describeCouponDiscount, normalizeCouponCode } from "@/lib/coupons";
 import { isThemeId, THEMES } from "@/lib/themes";
 import {
   availabilitySummary,
@@ -17,6 +18,10 @@ export type AssistantActionType =
   | "set_holidays"
   | "set_theme"
   | "toggle_calendar"
+  | "create_coupon"
+  | "delete_coupon"
+  | "restore_coupon"
+  | "list_coupons"
   | "analytics"
   | "help"
   | "unknown";
@@ -32,6 +37,7 @@ export interface AssistantProposal {
 export const assistantExamples = [
   "Crear producto Taza azul precio 8500 stock 12",
   "Crear servicio Consultoría precio 15000 stock 10",
+  "Crear cupón BIENVENIDA 15% toda la tienda",
   "Lunes a viernes mañana y tarde para Consultoría",
   "Dar de baja Cuaderno A5",
   "Cambiar precio de Taza azul a 9200",
@@ -82,6 +88,193 @@ function formattingExample(): string {
   return assistantExamples[0];
 }
 
+function findCoupon(coupons: Coupon[], text: string): Coupon | null {
+  const needle = normalize(text)
+    .replace(/["“”'‘’]/g, "")
+    .replace(/\b(?:el|la|los|las|cupon|cupón)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!needle) return null;
+
+  return (
+    coupons.find((coupon) => normalize(coupon.code) === needle) ??
+    [...coupons]
+      .sort((a, b) => b.code.length - a.code.length)
+      .find(
+        (coupon) =>
+          needle.includes(normalize(coupon.code)) ||
+          normalize(coupon.code).includes(needle),
+      ) ??
+    null
+  );
+}
+
+function parseCouponExpiry(text: string): string | null {
+  const isoMatch = text.match(
+    /(?:vence(?: el)?|hasta(?: el)?)\s+(\d{4})-(\d{1,2})-(\d{1,2})/i,
+  );
+  const dmyMatch = text.match(
+    /(?:vence(?: el)?|hasta(?: el)?)\s+(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/i,
+  );
+
+  let year: string;
+  let month: string;
+  let day: string;
+
+  if (isoMatch) {
+    year = isoMatch[1];
+    month = isoMatch[2].padStart(2, "0");
+    day = isoMatch[3].padStart(2, "0");
+  } else if (dmyMatch) {
+    day = dmyMatch[1].padStart(2, "0");
+    month = dmyMatch[2].padStart(2, "0");
+    year =
+      dmyMatch[3].length === 2
+        ? `20${dmyMatch[3]}`
+        : dmyMatch[3];
+  } else {
+    return null;
+  }
+
+  const date = new Date(`${year}-${month}-${day}T23:59:59-03:00`);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+const COUPON_RESERVED_WORDS = new Set([
+  "descuento",
+  "para",
+  "toda",
+  "todo",
+  "tienda",
+  "catalogo",
+  "catálogo",
+  "vence",
+  "hasta",
+  "usos",
+  "productos",
+  "servicios",
+  "items",
+  "ítems",
+  "porcentaje",
+  "monto",
+]);
+
+function createCouponProposal(
+  rest: string,
+  products: Product[],
+): AssistantProposal {
+  const tokens = rest.trim().split(/\s+/).filter(Boolean);
+  const firstToken = tokens[0] ?? "";
+  const rawCode =
+    /^[\p{L}\p{N}_-]{3,24}$/u.test(firstToken) &&
+    !/^\d+$/.test(firstToken) &&
+    !COUPON_RESERVED_WORDS.has(firstToken.toLowerCase())
+      ? normalizeCouponCode(firstToken)
+      : "";
+
+  const percentMatch = rest.match(/(\d{1,3}(?:[.,]\d+)?)\s*(?:%|por\s*ciento)/i);
+  const fixedMatch = rest.match(
+    /(?:descuento|monto|rebaja)\s+(?:de\s+)?\$?\s*([\d.,]+)/i,
+  );
+
+  const discountType: "percent" | "fixed" = percentMatch
+    ? "percent"
+    : "fixed";
+
+  const discountValue = percentMatch
+    ? Number.parseInt(percentMatch[1].replace(/[.,]\d+$/, ""), 10)
+    : fixedMatch
+      ? parsePriceToCents(fixedMatch[1])
+      : 0;
+
+  const wholeStore = /toda la tienda|todo el cat[aá]logo|todos los (?:productos|servicios)/i.test(
+    rest,
+  );
+
+  const scopeTextMatch = rest.match(/(?:para|aplica a|en)\s+(.+)$/i);
+  const scopeText = scopeTextMatch?.[1]?.trim() ?? "";
+
+  const scopedProducts =
+    !wholeStore && scopeText
+      ? scopeText
+          .split(/,|\sy\s|\/|\+|\s+-\s+/i)
+          .map((piece) => findProduct(products, piece.trim()))
+          .filter((product): product is Product => Boolean(product))
+      : [];
+
+  const scope = wholeStore || scopedProducts.length === 0 ? "store" : "items";
+  const expiresAt = parseCouponExpiry(rest);
+  const maxUsesMatch = rest.match(
+    /(?:hasta|m[aá]ximo(?:\s+de)?)\s+(\d+)\s+usos/i,
+  );
+  const maxUses = maxUsesMatch ? Number.parseInt(maxUsesMatch[1], 10) : null;
+
+  const missing: string[] = [];
+  if (!rawCode) missing.push("código");
+  if (!discountValue) missing.push("descuento");
+
+  if (missing.length > 0) {
+    return {
+      type: "help",
+      message: `Para crear el cupón me falta ${missing.join(" y ")}. Ejemplo: “Crear cupón BIENVENIDA 15% toda la tienda hasta 100 usos”.`,
+      requiresConfirmation: false,
+      suggestions: [assistantExamples[2]],
+    };
+  }
+
+  if (!wholeStore && scopeText && scopedProducts.length === 0) {
+    return {
+      type: "help",
+      message:
+        "No encontré los productos o servicios del cupón. Nombralos como figuran en tu catálogo o indicá “toda la tienda”.",
+      requiresConfirmation: false,
+      suggestions: [assistantExamples[2]],
+    };
+  }
+
+  const discountLabel =
+    discountType === "percent"
+      ? `${discountValue}%`
+      : `$${(discountValue / 100).toLocaleString("es-AR")}`;
+  const scopeLabel =
+    scope === "items"
+      ? `para ${scopedProducts.map((product) => product.name).join(", ")}`
+      : "para toda la tienda";
+  const expiryLabel = expiresAt
+    ? ` Vence el ${new Date(expiresAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}.`
+    : "";
+  const usesLabel =
+    maxUses !== null ? ` Hasta ${maxUses} usos.` : " Sin límite de usos.";
+
+  return {
+    type: "create_coupon",
+    message: `Voy a crear el cupón ${normalizeCouponCode(rawCode)} con ${discountLabel} de descuento ${scopeLabel}.${expiryLabel}${usesLabel} ¿Confirmás?`,
+    requiresConfirmation: true,
+    payload: {
+      code: normalizeCouponCode(rawCode),
+      discountType,
+      discountValue,
+      scope,
+      productIds: scopedProducts.map((product) => product.id),
+      expiresAt,
+      maxUses,
+    },
+  };
+}
+
+export function formatCouponForMessage(coupon: Coupon): string {
+  const scope =
+    coupon.scope === "store"
+      ? "toda la tienda"
+      : `${coupon.productIds.length} ítem(s)`;
+  const uses =
+    coupon.maxUses !== null
+      ? `${coupon.usedCount}/${coupon.maxUses} usos`
+      : `${coupon.usedCount} usos`;
+  return `${coupon.code}: ${describeCouponDiscount(coupon)} en ${scope}, ${uses}`;
+}
+
 function createProductProposal(input: string): AssistantProposal {
   const createMatch = input.match(
     /^(?:crear|agregar|añadir|anadir)\s+(producto|servicio)\s+(.+)$/i,
@@ -98,12 +291,14 @@ function createProductProposal(input: string): AssistantProposal {
   const rest = createMatch[2];
 
   const priceMatch = rest.match(/precio\s+\$?\s*([\d.,]+)/i);
+  const freeMatch = /\b(?:gratis|gratuito|sin cargo)\b/i.test(rest);
   const stockMatch = rest.match(/stock\s+(\d+)/i);
   const descriptionMatch = rest.match(
     /descripci[oó]n\s+(.+?)(?=\s+(?:precio|stock)\b|$)/i,
   );
   const name = rest
     .replace(/precio\s+\$?\s*[\d.,]+/i, "")
+    .replace(/\b(?:gratis|gratuito|sin cargo)\b/gi, "")
     .replace(/stock\s+\d+/i, "")
     .replace(/descripci[oó]n\s+(.+?)(?=\s+(?:precio|stock)\b|$)/i, "")
     .replace(/\s+/g, " ")
@@ -119,7 +314,7 @@ function createProductProposal(input: string): AssistantProposal {
   }
 
   const missing: string[] = [];
-  if (!priceMatch) missing.push("precio");
+  if (!priceMatch && !freeMatch) missing.push("precio");
   if (!stockMatch) missing.push("stock");
 
   if (missing.length > 0) {
@@ -133,13 +328,20 @@ function createProductProposal(input: string): AssistantProposal {
     };
   }
 
-  const priceCents = parsePriceToCents(priceMatch?.[1] ?? "0");
+  const priceCents = freeMatch
+    ? 0
+    : parsePriceToCents(priceMatch?.[1] ?? "0");
   const stock = Number.parseInt(stockMatch?.[1] ?? "0", 10);
   const description = descriptionMatch?.[1]?.trim() ?? "";
 
+  const priceLabel =
+    priceCents === 0
+      ? "$0 (gratis)"
+      : `$${(priceCents / 100).toLocaleString("es-AR")}`;
+
   return {
     type: "create_product",
-    message: `Voy a crear ${type === "service" ? "el servicio" : "el producto"} “${name}” a $${(priceCents / 100).toLocaleString("es-AR")} con stock ${stock}${description ? ` y descripción “${description}”` : ""}. ¿Confirmás?`,
+    message: `Voy a crear ${type === "service" ? "el servicio" : "el producto"} “${name}” a ${priceLabel} con stock ${stock}${description ? ` y descripción “${description}”` : ""}. ¿Confirmás?`,
     requiresConfirmation: true,
     payload: {
       name,
@@ -216,6 +418,7 @@ function availabilityProposal(
 export function parseAssistantCommand(
   text: string,
   products: Product[],
+  coupons: Coupon[] = [],
 ): AssistantProposal {
   const input = text.trim();
 
@@ -265,6 +468,75 @@ export function parseAssistantCommand(
       message: `Voy a ${enabled ? "habilitar" : "deshabilitar"} las reservas en feriados para toda la tienda. ¿Confirmás?`,
       requiresConfirmation: true,
       payload: { reserveOnHolidays: enabled },
+    };
+  }
+
+  const createCouponMatch = input.match(
+    /^(?:crear|agregar|añadir|anadir)\s+(?:un\s+|el\s+)?(?:cup[oó]n|c[oó]digo de descuento)\b(.*)$/i,
+  );
+  if (createCouponMatch) {
+    return createCouponProposal(createCouponMatch[1] ?? "", products);
+  }
+
+  const deleteCouponMatch = input.match(
+    /^(?:desactivar|eliminar|borrar|anular)\s+(?:el\s+|un\s+)?cup[oó]n\s+(.+)$/i,
+  );
+  if (deleteCouponMatch) {
+    const coupon = findCoupon(coupons, deleteCouponMatch[1]);
+    if (!coupon) {
+      return {
+        type: "unknown",
+        message: `No encontré un cupón “${deleteCouponMatch[1].trim()}”.`,
+        requiresConfirmation: false,
+      };
+    }
+    if (!coupon.active) {
+      return {
+        type: "help",
+        message: `El cupón ${coupon.code} ya está desactivado.`,
+        requiresConfirmation: false,
+      };
+    }
+    return {
+      type: "delete_coupon",
+      message: `Voy a desactivar el cupón ${coupon.code}. Dejará de aplicarse en el checkout. ¿Confirmás?`,
+      requiresConfirmation: true,
+      payload: { couponId: coupon.id },
+    };
+  }
+
+  const restoreCouponMatch = input.match(
+    /^(?:reactivar|restaurar|activar)\s+(?:el\s+|un\s+)?cup[oó]n\s+(.+)$/i,
+  );
+  if (restoreCouponMatch) {
+    const coupon = findCoupon(coupons, restoreCouponMatch[1]);
+    if (!coupon) {
+      return {
+        type: "unknown",
+        message: `No encontré un cupón “${restoreCouponMatch[1].trim()}”.`,
+        requiresConfirmation: false,
+      };
+    }
+    if (coupon.active) {
+      return {
+        type: "help",
+        message: `El cupón ${coupon.code} ya está activo.`,
+        requiresConfirmation: false,
+      };
+    }
+    return {
+      type: "restore_coupon",
+      message: `Voy a reactivar el cupón ${coupon.code}. ¿Confirmás?`,
+      requiresConfirmation: true,
+      payload: { couponId: coupon.id },
+    };
+  }
+
+  if (/^(?:ver|listar|mostrar|consultar)\s+(?:los\s+|mis\s+)?cupones/i.test(input)) {
+    return {
+      type: "list_coupons",
+      message: "Estos son tus cupones:",
+      requiresConfirmation: false,
     };
   }
 

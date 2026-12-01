@@ -10,6 +10,8 @@ const backend = supabaseDb.isSupabaseConfigured() ? supabaseDb : jsonDb;
 
 export type {
   CheckoutItemInput,
+  CouponInput,
+  CouponPatch,
   CustomerInput,
   ProductInput,
   StoreInput,
@@ -26,6 +28,13 @@ export const getProduct = backend.getProduct;
 export const createProduct = backend.createProduct;
 export const updateProduct = backend.updateProduct;
 export const archiveProduct = backend.archiveProduct;
+
+export const listCoupons = backend.listCoupons;
+export const getCoupon = backend.getCoupon;
+export const getCouponByCode = backend.getCouponByCode;
+export const createCoupon = backend.createCoupon;
+export const updateCoupon = backend.updateCoupon;
+export const setCouponActive = backend.setCouponActive;
 
 export const listOrders = backend.listOrders;
 export const getOrder = backend.getOrder;

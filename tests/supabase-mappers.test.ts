@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  mapCoupon,
   mapOrder,
   mapProduct,
   mapReservation,
   mapStore,
   mapUser,
   mapVisit,
+  toCouponInsert,
+  toCouponPatch,
   toProductInsert,
   toProductPatch,
   toStoreInsert,
   toStorePatch,
   toUserInsert,
+  type CouponRow,
   type OrderRow,
   type ProductRow,
   type ReservationRow,
@@ -66,7 +70,11 @@ const orderRow: OrderRow = {
   customer_name: "Ana",
   customer_email: "ana@example.com",
   customer_phone: "1155550000",
+  subtotal_cents: 1470000,
+  discount_cents: 0,
   total_cents: 1470000,
+  coupon_id: null,
+  coupon_code: null,
   status: "paid",
   mp_preference_id: "pref-1",
   mp_payment_id: "pay-1",
@@ -87,8 +95,23 @@ const orderRow: OrderRow = {
   ],
 };
 
-const reservationRow: ReservationRow = {
-  id: "res-1",
+const couponRow: CouponRow = {
+  id: "coupon-1",
+  store_id: "store-1",
+  code: "BIENVENIDA10",
+  discount_type: "percent",
+  discount_value: 10,
+  scope: "store",
+  product_ids: [],
+  expires_at: null,
+  max_uses: 100,
+  used_count: 3,
+  active: true,
+  created_at: "2026-11-01T12:00:00.000Z",
+  updated_at: "2026-11-02T12:00:00.000Z",
+};
+
+const reservationRow: ReservationRow = {  id: "res-1",
   store_id: "store-1",
   product_id: "prod-1",
   slot_start: "2030-01-02T12:00:00.000Z",
@@ -180,10 +203,52 @@ describe("mapOrder", () => {
     });
     expect(order.status).toBe("paid");
     expect(order.paidAt).toBe("2026-11-18T14:25:00.000Z");
+    expect(order.subtotalCents).toBe(1470000);
+    expect(order.discountCents).toBe(0);
+    expect(order.couponId).toBeNull();
+    expect(order.couponCode).toBeNull();
   });
 
   it("tolera pedidos sin ítems embebidos", () => {
     expect(mapOrder({ ...orderRow, order_items: null }).items).toEqual([]);
+  });
+
+  it("usa el total como subtotal en pedidos anteriores a los cupones", () => {
+    const legacy = mapOrder({
+      ...orderRow,
+      subtotal_cents: null,
+      discount_cents: null,
+      coupon_id: null,
+      coupon_code: null,
+    });
+    expect(legacy.subtotalCents).toBe(1470000);
+    expect(legacy.discountCents).toBe(0);
+  });
+});
+
+describe("mapCoupon", () => {
+  it("convierte todos los campos del cupón", () => {
+    expect(mapCoupon(couponRow)).toEqual({
+      id: "coupon-1",
+      storeId: "store-1",
+      code: "BIENVENIDA10",
+      discountType: "percent",
+      discountValue: 10,
+      scope: "store",
+      productIds: [],
+      expiresAt: null,
+      maxUses: 100,
+      usedCount: 3,
+      active: true,
+      createdAt: "2026-11-01T12:00:00.000Z",
+      updatedAt: "2026-11-02T12:00:00.000Z",
+    });
+  });
+
+  it("normaliza product_ids nulo a lista vacía", () => {
+    expect(mapCoupon({ ...couponRow, product_ids: null }).productIds).toEqual(
+      [],
+    );
   });
 });
 
@@ -339,6 +404,45 @@ describe("toProductInsert y toProductPatch", () => {
       availability: { tuesday: ["afternoon", "noche"] } as never,
     });
     expect(row.availability).toEqual({ tuesday: ["afternoon"] });
+  });
+});
+
+describe("toCouponInsert y toCouponPatch", () => {
+  it("normaliza el código y los ítems del cupón", () => {
+    const row = toCouponInsert({
+      storeId: "store-1",
+      code: "  bienvenida ",
+      discountType: "percent",
+      discountValue: 10,
+      scope: "items",
+      productIds: ["prod-1", "prod-1", "prod-2"],
+      maxUses: 50,
+    });
+
+    expect(row.code).toBe("BIENVENIDA");
+    expect(row.product_ids).toEqual(["prod-1", "prod-2"]);
+    expect(row.used_count).toBe(0);
+    expect(row.active).toBe(true);
+    expect(row.max_uses).toBe(50);
+  });
+
+  it("vacía los ítems cuando el alcance es toda la tienda", () => {
+    const row = toCouponInsert({
+      storeId: "store-1",
+      code: "TIENDA",
+      discountType: "fixed",
+      discountValue: 200000,
+      scope: "store",
+      productIds: ["prod-1"],
+    });
+    expect(row.product_ids).toEqual([]);
+  });
+
+  it("solo incluye los campos presentes en el patch", () => {
+    const row = toCouponPatch({ active: false });
+    expect(row.active).toBe(false);
+    expect("code" in row).toBe(false);
+    expect(row.updated_at).toBeTruthy();
   });
 });
 

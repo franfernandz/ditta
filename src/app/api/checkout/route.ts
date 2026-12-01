@@ -24,6 +24,7 @@ interface Body {
     slotEnd?: string;
     slotLabel?: string;
   }>;
+  couponCode?: string;
 }
 
 export async function POST(request: Request) {
@@ -87,8 +88,13 @@ export async function POST(request: Request) {
         slotEnd: item.slotEnd,
         slotLabel: item.slotLabel,
       })),
+      body.couponCode?.trim() || null,
     );
     orderId = order.id;
+
+    if (order.totalCents === 0) {
+      return NextResponse.json({ orderId: order.id, free: true });
+    }
 
     if (store.mpAccessToken) {
       const preference = await createMercadoPagoPreference(

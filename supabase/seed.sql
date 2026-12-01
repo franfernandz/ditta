@@ -46,6 +46,23 @@ values
   ('33333333-3333-4333-8333-333333333336', '22222222-2222-4222-8222-222222222222', 'Asesoría de marca', 'Encuentro de 60 minutos para ordenar identidad, tono y estética.', 1800000, 10, 'service', true, 60, 1, 'active')
 on conflict (id) do nothing;
 
+insert into public.coupons
+  (id, store_id, code, discount_type, discount_value, scope, product_ids, max_uses, used_count, active)
+values
+  (
+    'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    '11111111-1111-4111-8111-111111111111',
+    'BIENVENIDA10',
+    'percent',
+    10,
+    'store',
+    '{}',
+    100,
+    0,
+    true
+  )
+on conflict (id) do nothing;
+
 -- Usuarios demo. Contraseñas: ditta-admin (plataforma) y ditta-store (tiendas).
 -- El hash coincide con src/lib/auth.ts: sha256("ditta::v1::" + password).
 insert into public.users (id, email, name, password_hash, role, store_id)

@@ -17,9 +17,10 @@ export default async function AdminHomePage() {
       <div className="mb-5">
         <h1 className="text-2xl font-semibold tracking-tight">Asistente</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Pedile lo que necesites: crear productos o servicios, cambiar precios,
-          stock y disponibilidad, dar de baja ítems, reservar en feriados,
-          aplicar un tema o ver tus números. Podés deshacer el último cambio.
+          Pedile lo que necesites: crear productos o servicios (incluso gratis),
+          cambiar precios, stock y disponibilidad, dar de baja ítems, crear
+          cupones de descuento, reservar en feriados, aplicar un tema o ver tus
+          números. Podés deshacer el último cambio.
         </p>
       </div>
       <AssistantChat
