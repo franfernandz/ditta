@@ -192,6 +192,18 @@ alter table public.order_items enable row level security;
 alter table public.reservations enable row level security;
 alter table public.visits enable row level security;
 
+-- Privilegios de tabla. Las políticas RLS solas no alcanzan: PostgreSQL exige
+-- además el GRANT. El backend usa service_role (omite RLS); el catálogo público
+-- necesita SELECT para anon/authenticated.
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant select on public.stores, public.products to anon, authenticated;
+alter default privileges in schema public
+  grant all privileges on tables to service_role;
+alter default privileges in schema public
+  grant all privileges on sequences to service_role;
+
 -- Lectura pública del catálogo de tiendas activas.
 drop policy if exists "public read active stores" on public.stores;
 create policy "public read active stores"

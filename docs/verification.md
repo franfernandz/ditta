@@ -226,17 +226,53 @@ Alcance: ítems CR-003.1 a CR-003.4 sobre PC-002 v4 y DC-001 v3.
 `8b856e0` — CR-003: cupones, imágenes solo dispositivo, foto asistida y pedidos $0
 (2026-12-01T01:03:59Z). Registrado también en `CHECKPOINTS.md`.
 
+## Etapa 5 — Validación de Supabase en vivo
+
+Fecha: 2026-12-01 (UTC)
+Proyecto Supabase: `ditta` (organización `dqprdxnylilkaaxfevpl`).
+
+### Puesta en marcha
+
+- Se vinculó el proyecto con `supabase link`.
+- Se aplicaron `supabase/schema.sql` y `supabase/seed.sql` contra la base real con
+  `supabase db query --linked -f`.
+- Se creó `.env.local` (ignorado por Git) con la URL, las claves y
+  `DITTA_DATA_BACKEND=supabase`.
+- El proyecto quedó con 2 tiendas, 6 productos, 3 usuarios, 1 cupón demo y el bucket
+  público `ditta-images`.
+
+### Resultado
+
+| Verificación | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 16 archivos, 180 tests, 0 fallos |
+| `/`, `/demo`, `/login`, `/register`, `/estudio-luna` | 200 |
+| Producto por UUID | 200 |
+| Producto con ID inválido | 404 (se corrigió el 500 detectado en la prueba) |
+| Login de tienda y `/admin`, `/admin/coupons` | 200 |
+| Login de plataforma y `/tienda-admin` | 200 |
+| Cupón `BIENVENIDA10` sobre Taza artesanal | 10%, $850 de descuento, total $7.650 |
+| Pedido de producto a $0 | `free:true`, `status: paid`, stock descontado |
+| Cupón `SUPABASEQA` 100% + pedido a $0 | descontó el subtotal, incrementó `used_count` a 1 y descontó stock |
+| `POST /api/uploads` contra Supabase Storage | URL pública 200 `image/png` |
+| Lectura anónima de tiendas públicas | 200 |
+| Lectura anónima de `users` | 401 |
+| Datos temporales de la prueba | Eliminados; base restaurada al seed |
+
+### Corrección detectada
+
+La base creada desde el SQL Editor/Management API no tenía `GRANT` de tablas para
+`service_role` ni para la lectura pública de `anon`; RLS por sí solo no alcanza.
+Se agregaron los privilegios explícitos a `supabase/schema.sql`, junto con
+`alter default privileges`, y un test nuevo. La suite pasó de 179 a 180 tests.
+
 ## Limitaciones conocidas
 
-- **Supabase no se probó en vivo**: el entorno local no tiene credenciales ni Docker
-  para levantar una instancia. La cobertura es de mappers, selección de backend y
-  validación estática del SQL; el adaptador debe probarse contra un proyecto real
-  antes del despliegue.
-- **Supabase Storage no se probó en vivo**: la subida de imágenes se validó con el
-  backend JSON y el almacenamiento local; falta la prueba contra el bucket real.
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);
-  el flujo se verificó en modo demo.
+  el flujo se verificó en modo demo y con pedidos de total $0.
 - No se incluyen tests E2E de navegador; la cobertura es unitaria sobre la lógica de
   dominio y pruebas de humo sobre el servidor real.
-- La build se genera con el backend JSON; con Supabase conviene verificar el
-  despliegue en Vercel con las variables configuradas.
+- La build se genera con el backend configurado en el entorno; con Supabase conviene
+  verificar el despliegue final en Vercel.
+- La validación de Supabase fue funcional, no de carga ni de rendimiento a escala.

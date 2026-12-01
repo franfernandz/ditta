@@ -6,6 +6,7 @@ out
 .env.*.local
 .data
 .smoke-*
+supabase/.temp/
 coverage
 *.tsbuildinfo
 .DS_Store

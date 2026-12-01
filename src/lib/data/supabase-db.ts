@@ -52,6 +52,12 @@ import {
 
 const SUPABASE_URL = "NEXT_PUBLIC_SUPABASE_URL";
 const SERVICE_KEY = "SUPABASE_SERVICE_ROLE_KEY";
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
 
 export function isSupabaseConfigured(): boolean {
   const backend = process.env.DITTA_DATA_BACKEND?.trim().toLowerCase();
@@ -130,6 +136,8 @@ export async function getStoreBySlug(slug: string): Promise<Store | null> {
 }
 
 export async function getStoreById(id: string): Promise<Store | null> {
+  if (!isUuid(id)) return null;
+
   const { data, error } = await client()
     .from("stores")
     .select("*")
@@ -195,6 +203,8 @@ export async function listProducts(
 }
 
 export async function getProduct(id: string): Promise<Product | null> {
+  if (!isUuid(id)) return null;
+
   const { data, error } = await client()
     .from("products")
     .select("*")
@@ -220,6 +230,8 @@ export async function updateProduct(
   id: string,
   patch: Partial<Omit<Product, "id" | "createdAt">>,
 ): Promise<Product> {
+  if (!isUuid(id)) throw new Error("Producto no encontrado");
+
   const { data, error } = await client()
     .from("products")
     .update(toProductPatch(patch))
@@ -248,6 +260,8 @@ export async function listCoupons(storeId: string): Promise<Coupon[]> {
 }
 
 export async function getCoupon(id: string): Promise<Coupon | null> {
+  if (!isUuid(id)) return null;
+
   const { data, error } = await client()
     .from("coupons")
     .select("*")

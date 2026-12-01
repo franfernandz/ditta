@@ -144,7 +144,7 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 179 tests unitarios (Vitest)
+npm test          # 180 tests unitarios (Vitest)
 npm run build     # build de producción (37 rutas)
 ```
 
@@ -153,7 +153,9 @@ GMT-3, disponibilidad semanal, feriados, cupones (vigencia, alcance, descuento y
 estados), temas y contraste WCAG, asistente (incluida baja lógica, disponibilidad,
 feriados, cupones y productos gratis), sesiones firmadas, passwords, slugs
 reservados, datos semilla, productos iniciales del alta de tienda, mapeo de
-entidades Supabase, selección de backend y validación estática del esquema SQL.
+entidades Supabase, selección de backend y validación del esquema SQL. El esquema,
+las políticas RLS, el seed, Storage y las RPC de pago también se probaron contra un
+proyecto Supabase real (`docs/verification.md`, Etapa 5).
 
 ## Persistencia y despliegue
 

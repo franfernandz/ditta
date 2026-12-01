@@ -52,6 +52,21 @@ describe("supabase/schema.sql", () => {
     );
   });
 
+  it("concede privilegios de tabla a service_role y lectura pública al catálogo", () => {
+    expect(schema).toContain(
+      "grant usage on schema public to anon, authenticated, service_role",
+    );
+    expect(schema).toContain(
+      "grant all privileges on all tables in schema public to service_role",
+    );
+    expect(schema).toContain(
+      "grant select on public.stores, public.products to anon, authenticated",
+    );
+    expect(schema).toContain(
+      "alter default privileges in schema public",
+    );
+  });
+
   it("incluye disponibilidad semanal y feriados con migraciones", () => {
     expect(schema).toContain("reserve_on_holidays boolean not null default true");
     expect(schema).toContain("availability jsonb not null default");
