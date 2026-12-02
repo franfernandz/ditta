@@ -308,6 +308,11 @@ Fecha: 2026-12-02 (UTC)
 | `npm run build` | Compilado sin errores |
 | Smoke Supabase | Tiendas, productos, login, cupón, pedido con turno, pedido con cupón y subida a Storage con el adaptador modular |
 
+### Checkpoint
+
+`1469552` — Aislar capa de datos y adaptador Supabase modular
+(2026-12-02T08:11:14Z). Registrado también en `CHECKPOINTS.md`.
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);
