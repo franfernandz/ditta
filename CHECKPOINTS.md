@@ -16,3 +16,4 @@ Cada checkpoint corresponde a un commit de Git que se puede restaurar con
 | 2026-11-28T01:53:56Z | CR-002: activacion automatica, tienda-admin, temas, calendario, asistente e imagenes | `da81632` |
 | 2026-12-01T01:03:59Z | CR-003: cupones, imágenes solo dispositivo, foto asistida y pedidos $0 | `8b856e0` |
 | 2026-12-01T01:25:51Z | Supabase real: esquema, grants, Storage y RPC validados | `eb234b7` |
+| 2026-12-02T08:11:14Z | Aislar capa de datos y adaptador Supabase modular | `1469552` |
