@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isSupabaseConfigured } from "@/lib/data/supabase-db";
+import { isSupabaseConfigured } from "@/lib/data/supabase";
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");

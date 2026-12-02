@@ -1,18 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { createClient } from "@supabase/supabase-js";
-import { imageContentType, type ImageExtension } from "@/lib/images";
+import type { ImageExtension } from "@/lib/images";
+import {
+  IMAGE_BUCKET,
+  isSupabaseStorageConfigured,
+  uploadImage,
+} from "@/lib/data/supabase/storage";
 
-export const IMAGE_BUCKET = "ditta-images";
+export { IMAGE_BUCKET, isSupabaseStorageConfigured };
+
 const UPLOAD_DIR = path.join(process.cwd(), ".data", "uploads");
-
-export function isSupabaseStorageConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
-  );
-}
 
 /**
  * Guarda una imagen y devuelve su URL pública.
@@ -23,27 +21,9 @@ export async function saveImage(
   extension: ImageExtension,
 ): Promise<string> {
   const fileName = `${randomUUID()}.${extension === "jpeg" ? "jpg" : extension}`;
-  const contentType = imageContentType(extension);
 
   if (isSupabaseStorageConfigured()) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() as string;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() as string;
-    const client = createClient(url, key, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
-    });
-
-    const { error } = await client.storage
-      .from(IMAGE_BUCKET)
-      .upload(fileName, buffer, { contentType, upsert: false });
-
-    if (error) throw new Error(error.message);
-
-    return client.storage.from(IMAGE_BUCKET).getPublicUrl(fileName).data
-      .publicUrl;
+    return uploadImage(fileName, buffer, extension);
   }
 
   await fs.mkdir(UPLOAD_DIR, { recursive: true });

@@ -341,6 +341,33 @@ export function toProductPatch(
   return row;
 }
 
+export function toOrderItemRow(item: OrderItem): OrderItemRow {
+  return {
+    id: item.id,
+    order_id: item.orderId,
+    product_id: item.productId,
+    name: item.name,
+    quantity: item.quantity,
+    unit_price_cents: item.unitPriceCents,
+    reservation_id: item.reservationId,
+    slot_label: item.slotLabel,
+  };
+}
+
+export function toReservationRow(reservation: Reservation): ReservationRow {
+  return {
+    id: reservation.id,
+    store_id: reservation.storeId,
+    product_id: reservation.productId,
+    slot_start: reservation.slotStart,
+    slot_end: reservation.slotEnd,
+    capacity: reservation.capacity,
+    status: reservation.status,
+    order_id: reservation.orderId,
+    created_at: reservation.createdAt,
+  };
+}
+
 export function toUserInsert(input: Omit<User, "id" | "createdAt">) {
   return {
     email: input.email.trim().toLowerCase(),

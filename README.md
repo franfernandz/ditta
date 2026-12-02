@@ -144,7 +144,7 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 180 tests unitarios (Vitest)
+npm test          # 246 tests unitarios (Vitest)
 npm run build     # build de producción (37 rutas)
 ```
 
@@ -159,15 +159,23 @@ proyecto Supabase real (`docs/verification.md`, Etapa 5).
 
 ## Persistencia y despliegue
 
-La capa de datos vive en `src/lib/data/`:
+La capa de datos vive en `src/lib/data/` y sigue un esquema de puerto y
+adaptadores:
 
 | Archivo | Rol |
 |---|---|
-| `db.ts` | Selecciona el backend una sola vez según el entorno |
-| `json-db.ts` | Persistencia local en `.data/db.json` (demo/desarrollo) |
-| `supabase-db.ts` | Adaptador de Supabase con la service role key |
+| `db.ts` | Composition root: elige el adaptador una sola vez según el entorno |
+| `repository.ts` | Puerto `DataRepository`: contrato que consume toda la app |
+| `json-db.ts` | Adaptador local en `.data/db.json`; implementa `DataRepository` |
+| `supabase/` | Adaptador Supabase modular: `client.ts`, `stores.ts`, `products.ts`, `coupons.ts`, `orders.ts`, `reservations.ts`, `analytics.ts`, `users.ts`, `storage.ts` |
 | `supabase-mappers.ts` | Conversión entre `snake_case` y las entidades del dominio |
 | `inputs.ts` | Contratos de entrada compartidos por ambos backends |
+
+La aplicación importa siempre desde `@/lib/data/db`, que expone el mismo
+`DataRepository` sin revelar el backend activo. Las consultas PostgREST viven
+solo en `src/lib/data/supabase/`; el armado de pedidos (stock, turnos, cupón y
+totales) es una función pura en `src/lib/order-draft.ts` que ambos adaptadores
+comparten.
 
 ### Modo local (por defecto)
 

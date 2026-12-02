@@ -1,12 +1,19 @@
 import * as jsonDb from "./json-db";
-import * as supabaseDb from "./supabase-db";
+import * as supabase from "./supabase";
+import type { DataRepository } from "./repository";
 
 /**
- * Persistencia conmutable:
+ * Composition root de la capa de datos.
+ *
+ * La aplicación importa siempre desde `@/lib/data/db` y no conoce qué backend
+ * está activo. Cada adaptador implementa `DataRepository`; acá se elige uno
+ * una sola vez:
  * - Supabase cuando hay URL y service role key (o DITTA_DATA_BACKEND=supabase).
  * - JSON local en `.data/db.json` para demo/desarrollo (DITTA_DATA_BACKEND=json).
  */
-const backend = supabaseDb.isSupabaseConfigured() ? supabaseDb : jsonDb;
+const backend: DataRepository = supabase.isSupabaseConfigured()
+  ? supabase.supabaseRepository
+  : jsonDb.jsonRepository;
 
 export type {
   CheckoutItemInput,
@@ -16,6 +23,7 @@ export type {
   ProductInput,
   StoreInput,
 } from "./inputs";
+export type { DataRepository } from "./repository";
 
 export const listStores = backend.listStores;
 export const getStoreBySlug = backend.getStoreBySlug;

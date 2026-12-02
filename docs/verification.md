@@ -56,7 +56,8 @@ Fecha: 2026-11-24 (UTC)
   `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, JSON en caso contrario.
 - `DITTA_DATA_BACKEND=json|supabase` permite forzar el backend.
 - `json-db.ts` conserva la persistencia local; `supabase-db.ts` implementa la misma
-  interfaz sobre `@supabase/supabase-js`.
+  interfaz sobre `@supabase/supabase-js` (en la Etapa 6 se dividió en
+  `src/lib/data/supabase/`).
 - `supabase-mappers.ts` convierte entre `snake_case` y las entidades del dominio.
 - `supabase/schema.sql` define tablas, RLS y las funciones atómicas
   `ditta_mark_order_paid` y `ditta_mark_order_failed`.
@@ -271,6 +272,41 @@ Se agregaron los privilegios explícitos a `supabase/schema.sql`, junto con
 
 `eb234b7` — Supabase real: esquema, grants, Storage y RPC validados
 (2026-12-01T01:25:51Z). Registrado también en `CHECKPOINTS.md`.
+
+## Etapa 6 — Aislamiento de la capa de datos
+
+Fecha: 2026-12-02 (UTC)
+
+### Cambios
+
+- `src/lib/data/repository.ts` define el puerto `DataRepository` con todas las
+  operaciones que consume la aplicación.
+- `src/lib/data/supabase/` separa la implementación real por módulos:
+  `client.ts` (credenciales y errores), `stores.ts`, `products.ts`, `coupons.ts`,
+  `orders.ts`, `reservations.ts`, `analytics.ts`, `users.ts`, `storage.ts` y
+  `system.ts`.
+- `src/lib/data/supabase/index.ts` compone `supabaseRepository`; las consultas
+  PostgREST ya no viven en un archivo monolítico.
+- `src/lib/order-draft.ts` extrae el armado puro de pedidos (stock, turnos,
+  cupón, subtotal, descuento y total), compartido por Supabase y JSON.
+- `src/lib/data/json-db.ts` expone `jsonRepository` y cumple el mismo contrato.
+- `src/lib/data/db.ts` queda como composition root: elige entre
+  `supabaseRepository` y `jsonRepository` y mantiene las importaciones actuales
+  desde `@/lib/data/db`.
+- `src/lib/data/supabase/storage.ts` concentra la subida al bucket
+  `ditta-images`; `src/lib/storage.ts` queda como fachada local/Supabase.
+- Se eliminó `supabase-db.ts`; el test de configuración importa desde
+  `@/lib/data/supabase`.
+
+### Resultado
+
+| Verificación | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 18 archivos, 246 tests, 0 fallos |
+| Tests nuevos | `order-draft.test.ts` (6) y `data-repository.test.ts` (60) |
+| `npm run build` | Compilado sin errores |
+| Smoke Supabase | Tiendas, productos, login, cupón, pedido con turno, pedido con cupón y subida a Storage con el adaptador modular |
 
 ## Limitaciones conocidas
 

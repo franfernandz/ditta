@@ -6,7 +6,6 @@ import type {
   Coupon,
   Database,
   Order,
-  OrderItem,
   Product,
   Reservation,
   Store,
@@ -15,12 +14,8 @@ import type {
 } from "@/lib/types";
 import { seedDatabase } from "./seed";
 import { normalizeAvailability } from "@/lib/availability";
-import { isValidReservationSlot } from "@/lib/slots";
-import {
-  evaluateCoupon,
-  normalizeCouponCode,
-  validateCouponDraft,
-} from "@/lib/coupons";
+import { normalizeCouponCode, validateCouponDraft } from "@/lib/coupons";
+import { buildOrderDraft, reservationSlotKey } from "@/lib/order-draft";
 import type {
   CheckoutItemInput,
   CouponInput,
@@ -29,6 +24,7 @@ import type {
   ProductInput,
   StoreInput,
 } from "./inputs";
+import type { DataRepository } from "./repository";
 
 const DB_DIR = path.join(process.cwd(), ".data");
 const DB_PATH = path.join(DB_DIR, "db.json");
@@ -342,142 +338,78 @@ export async function createOrder(
 
   if (items.length === 0) throw new Error("El carrito está vacío");
 
-  const orderId = randomUUID();
-  const orderItems: OrderItem[] = [];
-  const reservations: Reservation[] = [];
-
+  const products = new Map<string, Product>();
   for (const item of items) {
     const product = db.products.find(
       (entry) => entry.id === item.productId && entry.storeId === storeId,
     );
-
-    if (!product) throw new Error("Producto no encontrado");
-    if (product.status !== "active") {
-      throw new Error(`${product.name} no está disponible`);
-    }
-
-    const quantity = Math.max(1, Math.floor(item.quantity));
-    if (product.stock < quantity) {
-      throw new Error(`Stock insuficiente para ${product.name}`);
-    }
-
-    let reservationId: string | null = null;
-    let slotLabel: string | null = null;
-
-    if (product.type === "service" && product.calendarEnabled) {
-      if (!item.slotStart || !item.slotEnd) {
-        throw new Error(`Elegí fecha y hora para ${product.name}`);
-      }
-
-      const store = db.stores.find((entry) => entry.id === storeId);
-      if (
-        !isValidReservationSlot(product, item.slotStart, {
-          reserveOnHolidays: store?.reserveOnHolidays ?? true,
-        })
-      ) {
-        throw new Error(
-          `La franja elegida para ${product.name} no está disponible.`,
-        );
-      }
-
-      const taken = db.reservations.filter(
-        (reservation) =>
-          reservation.productId === product.id &&
-          reservation.slotStart === item.slotStart &&
-          (reservation.status === "selected" ||
-            reservation.status === "confirmed"),
-      ).length;
-
-      if (taken >= product.capacityPerSlot) {
-        throw new Error(`La franja de ${product.name} ya no está disponible`);
-      }
-
-      const reservation: Reservation = {
-        id: randomUUID(),
-        storeId,
-        productId: product.id,
-        slotStart: item.slotStart,
-        slotEnd: item.slotEnd,
-        capacity: product.capacityPerSlot,
-        status: "selected",
-        orderId,
-        createdAt: now(),
-      };
-
-      reservations.push(reservation);
-      reservationId = reservation.id;
-      slotLabel = item.slotLabel ?? item.slotStart;
-    }
-
-    orderItems.push({
-      id: randomUUID(),
-      orderId,
-      productId: product.id,
-      name: product.name,
-      quantity,
-      unitPriceCents: product.priceCents,
-      reservationId,
-      slotLabel,
-    });
+    if (product) products.set(product.id, product);
   }
 
-  const subtotalCents = orderItems.reduce(
-    (sum, item) => sum + item.unitPriceCents * item.quantity,
-    0,
-  );
+  const store = db.stores.find((entry) => entry.id === storeId);
+  const normalizedCouponCode = couponCode?.trim()
+    ? normalizeCouponCode(couponCode)
+    : null;
+  const coupon = normalizedCouponCode
+    ? (db.coupons.find(
+        (entry) =>
+          entry.storeId === storeId && entry.code === normalizedCouponCode,
+      ) ?? null)
+    : null;
 
-  let coupon: Coupon | null = null;
-  let discountCents = 0;
+  const takenBySlot = new Map<string, number>();
+  for (const reservation of db.reservations) {
+    if (
+      reservation.status !== "selected" &&
+      reservation.status !== "confirmed"
+    ) {
+      continue;
+    }
 
-  if (couponCode?.trim()) {
-    const code = normalizeCouponCode(couponCode);
-    coupon = db.coupons.find(
-      (entry) => entry.storeId === storeId && entry.code === code,
-    ) ?? null;
-
-    if (!coupon) throw new Error("El cupón no existe.");
-
-    const evaluation = evaluateCoupon(
-      coupon,
-      orderItems.map((item) => ({
-        productId: item.productId,
-        unitPriceCents: item.unitPriceCents,
-        quantity: item.quantity,
-      })),
+    const key = reservationSlotKey(
+      reservation.productId,
+      reservation.slotStart,
     );
-
-    if (!evaluation.ok) throw new Error(evaluation.message);
-    discountCents = evaluation.discountCents;
+    takenBySlot.set(key, (takenBySlot.get(key) ?? 0) + 1);
   }
 
-  const totalCents = Math.max(0, subtotalCents - discountCents);
+  const draft = buildOrderDraft({
+    storeId,
+    reserveOnHolidays: store?.reserveOnHolidays ?? true,
+    products,
+    items,
+    coupon,
+    couponCode,
+    takenBySlot,
+    now: now(),
+  });
 
   const order: Order = {
-    id: orderId,
+    id: draft.orderId,
     storeId,
     customerName: customer.name,
     customerEmail: customer.email,
     customerPhone: customer.phone,
-    subtotalCents,
-    discountCents,
-    totalCents,
-    couponId: coupon?.id ?? null,
-    couponCode: coupon?.code ?? null,
+    subtotalCents: draft.subtotalCents,
+    discountCents: draft.discountCents,
+    totalCents: draft.totalCents,
+    couponId: draft.coupon?.id ?? null,
+    couponCode: draft.coupon?.code ?? null,
     status: "pending_payment",
     mpPreferenceId: null,
     mpPaymentId: null,
     deliveryNotes: customer.deliveryNotes ?? null,
-    createdAt: now(),
+    createdAt: draft.createdAt,
     paidAt: null,
-    items: orderItems,
+    items: draft.items,
   };
 
   db.orders.push(order);
-  db.reservations.push(...reservations);
+  db.reservations.push(...draft.reservations);
   await save(db);
 
-  if (totalCents === 0) {
-    return markOrderPaid(orderId);
+  if (draft.totalCents === 0) {
+    return markOrderPaid(draft.orderId);
   }
 
   return order;
@@ -643,3 +575,45 @@ export async function createUser(
   await save(db);
   return user;
 }
+
+/**
+ * Adaptador local. Implementa el mismo contrato `DataRepository` que
+ * Supabase para que la aplicación no note el cambio de backend.
+ */
+export const jsonRepository: DataRepository = {
+  listStores,
+  getStoreBySlug,
+  getStoreById,
+  createStore,
+  updateStore,
+
+  listProducts,
+  getProduct,
+  createProduct,
+  updateProduct,
+  archiveProduct,
+
+  listCoupons,
+  getCoupon,
+  getCouponByCode,
+  createCoupon,
+  updateCoupon,
+  setCouponActive,
+
+  listOrders,
+  getOrder,
+  createOrder,
+  setOrderPreference,
+  markOrderPaid,
+  markOrderFailed,
+
+  listReservations,
+  recordVisit,
+  getAnalytics,
+  resetDemoData,
+
+  listUsers,
+  findUserByEmail,
+  getUserById,
+  createUser,
+};
