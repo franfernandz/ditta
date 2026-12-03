@@ -17,6 +17,8 @@ interface Props {
     email: string;
     deliveryNotes: string;
     reserveOnHolidays: boolean;
+    transferAlias: string;
+    transferDiscountPercent: number;
     mpConnected: boolean;
   };
 }
@@ -74,6 +76,8 @@ export function SettingsForm({ initial }: Props) {
       email: form.email,
       deliveryNotes: form.deliveryNotes,
       reserveOnHolidays: form.reserveOnHolidays,
+      transferAlias: form.transferAlias,
+      transferDiscountPercent: form.transferDiscountPercent,
     };
 
     if (mpToken.trim()) body.mpAccessToken = mpToken.trim();
@@ -258,6 +262,59 @@ export function SettingsForm({ initial }: Props) {
       </section>
 
       <section className="card p-5">
+        <h2 className="text-base font-semibold">Transferencia bancaria</h2>
+        <p className="mt-2 text-sm text-neutral-600">
+          Si cargás un alias, tus clientes van a poder elegir pagar por
+          transferencia. El descuento se aplica sobre el total después del
+          cupón.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_180px]">
+          <div>
+            <label htmlFor="s-transfer-alias" className="label">
+              Alias
+            </label>
+            <input
+              id="s-transfer-alias"
+              className="input"
+              value={form.transferAlias}
+              onChange={(event) =>
+                setForm({ ...form, transferAlias: event.target.value })
+              }
+              placeholder="Ej. mi.tienda"
+              maxLength={80}
+            />
+          </div>
+          <div>
+            <label htmlFor="s-transfer-discount" className="label">
+              Descuento (%)
+            </label>
+            <input
+              id="s-transfer-discount"
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              className="input"
+              value={form.transferDiscountPercent}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  transferDiscountPercent: Math.min(
+                    100,
+                    Math.max(0, Number(event.target.value) || 0),
+                  ),
+                })
+              }
+            />
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-neutral-500">
+          Dejá el descuento en 0 si no querés ofrecer uno. Sin alias, la opción
+          de transferencia no se muestra en el checkout.
+        </p>
+      </section>
+
+      <section className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Mercado Pago</h2>
           {form.mpConnected ? (
@@ -287,10 +344,14 @@ export function SettingsForm({ initial }: Props) {
             placeholder={
               form.mpConnected
                 ? "Ya conectado. Ingresá uno nuevo para reemplazarlo."
-                : "APP_USR-…"
+                : "Pegá el Access Token de Mercado Pago"
             }
             autoComplete="off"
+            aria-describedby="s-mp-help"
           />
+          <p id="s-mp-help" className="mt-1 text-xs text-neutral-500">
+            Lo encontrás en Mercado Pago → Credenciales → Access Token.
+          </p>
         </div>
         {form.mpConnected ? (
           <button

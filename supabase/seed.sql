@@ -3,7 +3,7 @@
 -- Las contraseñas corresponden a la demo: ditta-admin / ditta-store.
 
 insert into public.stores
-  (id, slug, name, profile, address, contact, whatsapp, email, theme_id, status, owner_email, delivery_notes)
+  (id, slug, name, profile, address, contact, whatsapp, email, theme_id, transfer_alias, transfer_discount_percent, status, owner_email, delivery_notes)
 values
   (
     '11111111-1111-4111-8111-111111111111',
@@ -15,6 +15,8 @@ values
     '5491123456789',
     'demo@ditta.app',
     'original',
+    'ditta.demo',
+    10,
     'active',
     'demo@ditta.app',
     'Retiro por el local o envío a coordinar por WhatsApp.'
@@ -29,6 +31,8 @@ values
     '5493415550199',
     'hola@estudioluna.ar',
     'wine',
+    'luna.taller',
+    5,
     'active',
     'hola@estudioluna.ar',
     'Envíos a todo el país por correo. Retiro sin cargo en el taller.'

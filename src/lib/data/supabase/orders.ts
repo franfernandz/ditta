@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Order, Product } from "@/lib/types";
+import type { Order, PaymentMethod, Product } from "@/lib/types";
 import type { CheckoutItemInput, CustomerInput } from "../inputs";
 import { buildOrderDraft, reservationSlotKey } from "@/lib/order-draft";
 import {
@@ -79,6 +79,7 @@ export async function createOrder(
   customer: CustomerInput,
   items: CheckoutItemInput[],
   couponCode?: string | null,
+  paymentMethod: PaymentMethod = "mercadopago",
 ): Promise<Order> {
   if (items.length === 0) throw new Error("El carrito está vacío");
 
@@ -101,14 +102,17 @@ export async function createOrder(
 
   const { data: storeRow, error: storeError } = await db
     .from("stores")
-    .select("reserve_on_holidays")
+    .select("reserve_on_holidays, transfer_alias, transfer_discount_percent")
     .eq("id", storeId)
     .maybeSingle();
 
   ensure(storeError, "No pudimos leer la tienda.");
-  const reserveOnHolidays =
-    (storeRow as { reserve_on_holidays: boolean | null } | null)
-      ?.reserve_on_holidays ?? true;
+  const storeSettings = storeRow as {
+    reserve_on_holidays: boolean | null;
+    transfer_alias: string | null;
+    transfer_discount_percent: number | null;
+  } | null;
+  const reserveOnHolidays = storeSettings?.reserve_on_holidays ?? true;
 
   const coupon = couponCode?.trim()
     ? await getCouponByCode(storeId, couponCode)
@@ -123,6 +127,9 @@ export async function createOrder(
     items,
     coupon,
     couponCode,
+    paymentMethod,
+    transferAlias: storeSettings?.transfer_alias,
+    transferDiscountPercent: storeSettings?.transfer_discount_percent ?? 0,
     takenBySlot,
   });
 
@@ -135,9 +142,13 @@ export async function createOrder(
       customer_phone: customer.phone,
       subtotal_cents: draft.subtotalCents,
       discount_cents: draft.discountCents,
+      transfer_discount_cents: draft.transferDiscountCents,
+      transfer_discount_percent: draft.transferDiscountPercent,
+      transfer_alias: draft.transferAlias,
       total_cents: draft.totalCents,
       coupon_id: draft.coupon?.id ?? null,
       coupon_code: draft.coupon?.code ?? null,
+      payment_method: draft.paymentMethod,
       status: "pending_payment",
       mp_preference_id: null,
       mp_payment_id: null,

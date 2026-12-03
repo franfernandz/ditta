@@ -28,6 +28,9 @@ create table if not exists public.stores (
   theme_id text not null default 'original',
   instagram_token text,
   mp_access_token text,
+  transfer_alias text,
+  transfer_discount_percent integer not null default 0
+    check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100),
   status text not null default 'active' check (status in ('pending', 'active', 'suspended')),
   reserve_on_holidays boolean not null default true,
   owner_email text,
@@ -38,7 +41,10 @@ create table if not exists public.stores (
 
 -- Migraciones incrementales para bases creadas con versiones anteriores.
 alter table public.stores
-  add column if not exists reserve_on_holidays boolean not null default true;
+  add column if not exists reserve_on_holidays boolean not null default true,
+  add column if not exists transfer_alias text,
+  add column if not exists transfer_discount_percent integer not null default 0
+    check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100);
 
 alter table public.stores alter column status set default 'active';
 
@@ -116,6 +122,13 @@ create table if not exists public.orders (
   customer_email text not null,
   customer_phone text not null,
   total_cents integer not null default 0 check (total_cents >= 0),
+  transfer_discount_cents integer not null default 0
+    check (transfer_discount_cents >= 0),
+  transfer_discount_percent integer not null default 0
+    check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100),
+  transfer_alias text,
+  payment_method text not null default 'mercadopago'
+    check (payment_method in ('mercadopago', 'transfer')),
   status text not null default 'pending_payment'
     check (status in ('pending_payment', 'paid', 'failed', 'cancelled')),
   mp_preference_id text,
@@ -131,7 +144,14 @@ alter table public.orders
   add column if not exists subtotal_cents integer not null default 0 check (subtotal_cents >= 0),
   add column if not exists discount_cents integer not null default 0 check (discount_cents >= 0),
   add column if not exists coupon_id uuid references public.coupons (id) on delete set null,
-  add column if not exists coupon_code text;
+  add column if not exists coupon_code text,
+  add column if not exists transfer_discount_cents integer not null default 0
+    check (transfer_discount_cents >= 0),
+  add column if not exists transfer_discount_percent integer not null default 0
+    check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100),
+  add column if not exists transfer_alias text,
+  add column if not exists payment_method text not null default 'mercadopago'
+    check (payment_method in ('mercadopago', 'transfer'));
 
 update public.orders
   set subtotal_cents = total_cents
@@ -198,7 +218,33 @@ alter table public.visits enable row level security;
 grant usage on schema public to anon, authenticated, service_role;
 grant all privileges on all tables in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
-grant select on public.stores, public.products to anon, authenticated;
+grant select on public.products to anon, authenticated;
+
+-- `stores` guarda tokens de integración (Mercado Pago e Instagram). Un GRANT
+-- de tabla los expondría a cualquiera con la anon key, así que se revoca el
+-- SELECT general y se concede solo el catálogo público, columna por columna.
+revoke all on public.stores from anon, authenticated;
+grant select (
+  id,
+  slug,
+  name,
+  profile,
+  photo_url,
+  address,
+  contact,
+  whatsapp,
+  email,
+  theme_id,
+  transfer_alias,
+  transfer_discount_percent,
+  status,
+  reserve_on_holidays,
+  owner_email,
+  delivery_notes,
+  created_at,
+  updated_at
+) on public.stores to anon, authenticated;
+
 alter default privileges in schema public
   grant all privileges on tables to service_role;
 alter default privileges in schema public

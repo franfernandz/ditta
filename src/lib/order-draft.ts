@@ -1,5 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { Coupon, OrderItem, Product, Reservation } from "@/lib/types";
+import type {
+  Coupon,
+  OrderItem,
+  PaymentMethod,
+  Product,
+  Reservation,
+} from "@/lib/types";
 import { evaluateCoupon } from "@/lib/coupons";
 import { isValidReservationSlot } from "@/lib/slots";
 import type { CheckoutItemInput } from "./data/inputs";
@@ -18,6 +24,9 @@ export interface OrderDraftInput {
   items: CheckoutItemInput[];
   coupon?: Coupon | null;
   couponCode?: string | null;
+  paymentMethod?: PaymentMethod;
+  transferAlias?: string | null;
+  transferDiscountPercent?: number;
   /** Cantidad de turnos tomados por producto+franja. */
   takenBySlot: Map<string, number>;
   now?: string;
@@ -30,7 +39,11 @@ export interface OrderDraft {
   reservations: Reservation[];
   subtotalCents: number;
   discountCents: number;
+  transferDiscountCents: number;
+  transferDiscountPercent: number;
+  transferAlias: string | null;
   totalCents: number;
+  paymentMethod: PaymentMethod;
   coupon: Coupon | null;
 }
 
@@ -123,6 +136,17 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
     0,
   );
 
+  const paymentMethod = input.paymentMethod ?? "mercadopago";
+  const transferAlias = input.transferAlias?.trim() || null;
+  const transferDiscountPercent = Math.min(
+    100,
+    Math.max(0, Math.floor(input.transferDiscountPercent ?? 0)),
+  );
+
+  if (paymentMethod === "transfer" && !transferAlias) {
+    throw new Error("La tienda todavía no configuró la transferencia bancaria.");
+  }
+
   let coupon: Coupon | null = input.coupon ?? null;
   let discountCents = 0;
 
@@ -142,7 +166,12 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
     discountCents = evaluation.discountCents;
   }
 
-  const totalCents = Math.max(0, subtotalCents - discountCents);
+  const afterCouponCents = Math.max(0, subtotalCents - discountCents);
+  const transferDiscountCents =
+    paymentMethod === "transfer"
+      ? Math.round((afterCouponCents * transferDiscountPercent) / 100)
+      : 0;
+  const totalCents = Math.max(0, afterCouponCents - transferDiscountCents);
 
   return {
     orderId,
@@ -151,7 +180,12 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
     reservations,
     subtotalCents,
     discountCents,
+    transferDiscountCents,
+    transferDiscountPercent:
+      paymentMethod === "transfer" ? transferDiscountPercent : 0,
+    transferAlias: paymentMethod === "transfer" ? transferAlias : null,
     totalCents,
+    paymentMethod,
     coupon,
   };
 }

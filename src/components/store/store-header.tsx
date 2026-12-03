@@ -1,10 +1,16 @@
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone, Settings } from "lucide-react";
 import type { Store } from "@/lib/types";
 import { initials } from "@/lib/utils";
 import { CartButton } from "@/components/store/cart-button";
 
-export function StoreHeader({ store }: { store: Store }) {
+export function StoreHeader({
+  store,
+  isAdmin = false,
+}: {
+  store: Store;
+  isAdmin?: boolean;
+}) {
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/90 backdrop-blur">
       <div className="container-page flex h-16 items-center justify-between gap-4">
@@ -30,15 +36,34 @@ export function StoreHeader({ store }: { store: Store }) {
         </Link>
 
         <nav className="hidden items-center gap-5 text-sm text-neutral-600 md:flex">
-          <a href="#catalogo" className="hover:text-neutral-900">
+          <Link
+            href={`/${store.slug}#catalogo`}
+            className="hover:text-neutral-900"
+          >
             Catálogo
-          </a>
-          <a href="#contacto" className="hover:text-neutral-900">
+          </Link>
+          <Link
+            href={`/${store.slug}#contacto`}
+            className="hover:text-neutral-900"
+          >
             Contacto
-          </a>
+          </Link>
         </nav>
 
-        <CartButton />
+        <div className="flex items-center gap-1.5">
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+              aria-label="Panel de administración"
+              title="Panel de administración"
+            >
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">Panel</span>
+            </Link>
+          ) : null}
+          <CartButton />
+        </div>
       </div>
     </header>
   );

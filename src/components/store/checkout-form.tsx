@@ -3,15 +3,26 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Check, Loader2, Lock, ShoppingBag, Tag } from "lucide-react";
+import {
+  Check,
+  Landmark,
+  Loader2,
+  Lock,
+  ShoppingBag,
+  Tag,
+  Wallet,
+} from "lucide-react";
 import { useCart } from "@/components/store/cart-context";
 import { formatARS } from "@/lib/currency";
+import type { PaymentMethod } from "@/lib/types";
 
 interface Props {
   storeSlug: string;
   storeName: string;
   deliveryNotes: string | null;
-  checkoutAvailable: boolean;
+  mpConnected: boolean;
+  transferAlias: string | null;
+  transferDiscountPercent: number;
   demoMode: boolean;
 }
 
@@ -19,7 +30,9 @@ export function CheckoutForm({
   storeSlug,
   storeName,
   deliveryNotes,
-  checkoutAvailable,
+  mpConnected,
+  transferAlias,
+  transferDiscountPercent,
   demoMode,
 }: Props) {
   const router = useRouter();
@@ -38,11 +51,38 @@ export function CheckoutForm({
   const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const transferAvailable = Boolean(transferAlias?.trim());
+  const mpAvailable = mpConnected || demoMode;
+  const checkoutAvailable = mpAvailable || transferAvailable;
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() =>
+    transferAvailable && !mpAvailable ? "transfer" : "mercadopago",
+  );
 
   const subtotalCents = totalCents;
-  const discountCents = Math.min(coupon?.discountCents ?? 0, subtotalCents);
-  const payableCents = Math.max(0, subtotalCents - discountCents);
+  const couponDiscountCents = Math.min(
+    coupon?.discountCents ?? 0,
+    subtotalCents,
+  );
+  const afterCouponCents = Math.max(0, subtotalCents - couponDiscountCents);
+  const transferDiscountCents =
+    paymentMethod === "transfer"
+      ? Math.round(
+          (afterCouponCents *
+            Math.min(100, Math.max(0, transferDiscountPercent))) /
+            100,
+        )
+      : 0;
+  const payableCents = Math.max(0, afterCouponCents - transferDiscountCents);
   const requiresPayment = payableCents > 0;
+  const hasAmountBeforePayment = afterCouponCents > 0;
+
+  useEffect(() => {
+    if (paymentMethod === "transfer" && !transferAvailable) {
+      setPaymentMethod("mercadopago");
+    } else if (paymentMethod === "mercadopago" && !mpAvailable && transferAvailable) {
+      setPaymentMethod("transfer");
+    }
+  }, [paymentMethod, transferAvailable, mpAvailable]);
 
   const cartSignature = items
     .map((item) => `${item.productId}:${item.quantity}`)
@@ -138,6 +178,7 @@ export function CheckoutForm({
             slotLabel: item.slotLabel ?? undefined,
           })),
           couponCode: coupon?.code ?? undefined,
+          paymentMethod,
         }),
       });
 
@@ -146,6 +187,7 @@ export function CheckoutForm({
         initPoint?: string;
         demo?: boolean;
         free?: boolean;
+        transfer?: boolean;
         error?: string;
       };
 
@@ -292,6 +334,87 @@ export function CheckoutForm({
             </li>
           ))}
         </ul>
+
+        {hasAmountBeforePayment && checkoutAvailable ? (
+          <div className="mt-4">
+            <p className="label">Medio de pago</p>
+            <div className="space-y-2">
+              {mpAvailable ? (
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${
+                    paymentMethod === "mercadopago"
+                      ? "border-neutral-900 bg-neutral-50"
+                      : "border-neutral-200 bg-white"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment-method"
+                    value="mercadopago"
+                    checked={paymentMethod === "mercadopago"}
+                    onChange={() => setPaymentMethod("mercadopago")}
+                    className="mt-0.5 h-4 w-4"
+                  />
+                  <span>
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <Wallet className="h-4 w-4" />
+                      Mercado Pago
+                    </span>
+                    <span className="mt-0.5 block text-xs text-neutral-500">
+                      Pagás online con tarjeta o dinero en cuenta.
+                    </span>
+                  </span>
+                </label>
+              ) : null}
+
+              {transferAvailable ? (
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${
+                    paymentMethod === "transfer"
+                      ? "border-neutral-900 bg-neutral-50"
+                      : "border-neutral-200 bg-white"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment-method"
+                    value="transfer"
+                    checked={paymentMethod === "transfer"}
+                    onChange={() => setPaymentMethod("transfer")}
+                    className="mt-0.5 h-4 w-4"
+                  />
+                  <span>
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <Landmark className="h-4 w-4" />
+                      Transferencia bancaria
+                    </span>
+                    <span className="mt-0.5 block text-xs text-neutral-500">
+                      {transferDiscountPercent > 0
+                        ? `${transferDiscountPercent}% de descuento sobre el total.`
+                        : "Transferencia directa a la tienda."}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
+            </div>
+
+            {paymentMethod === "transfer" && transferAlias ? (
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <p className="text-xs font-medium text-emerald-800">
+                  Transferí {formatARS(payableCents)} al alias:
+                </p>
+                <p className="mt-1 break-all font-mono text-base font-semibold text-emerald-900">
+                  {transferAlias}
+                </p>
+                <p className="mt-1 text-xs text-emerald-700">
+                  Después confirmá el pedido. La tienda lo va a marcar como
+                  pagado cuando reciba la transferencia.
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="mt-4 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3">
           <label htmlFor="coupon" className="label">
             Cupón de descuento
@@ -352,10 +475,21 @@ export function CheckoutForm({
             <span className="text-neutral-600">Subtotal</span>
             <span>{formatARS(subtotalCents)}</span>
           </div>
-          {discountCents > 0 ? (
+          {couponDiscountCents > 0 ? (
             <div className="flex items-center justify-between text-sm text-emerald-700">
               <span>Descuento{coupon ? ` (${coupon.code})` : ""}</span>
-              <span>- {formatARS(discountCents)}</span>
+              <span>- {formatARS(couponDiscountCents)}</span>
+            </div>
+          ) : null}
+          {transferDiscountCents > 0 ? (
+            <div className="flex items-center justify-between text-sm text-emerald-700">
+              <span>
+                Descuento por transferencia
+                {transferDiscountPercent > 0
+                  ? ` (${transferDiscountPercent}%)`
+                  : ""}
+              </span>
+              <span>- {formatARS(transferDiscountCents)}</span>
             </div>
           ) : null}
           <div className="flex items-center justify-between pt-1">
@@ -368,26 +502,30 @@ export function CheckoutForm({
 
         {requiresPayment ? (
           <p className="mt-1 text-xs text-neutral-500">
-            Precios en pesos argentinos. El pago se procesa en Mercado Pago de{" "}
-            {storeName}.
+            {paymentMethod === "transfer"
+              ? "Precios en pesos argentinos. Transferencia directa a la tienda."
+              : `Precios en pesos argentinos. El pago se procesa en Mercado Pago de ${storeName}.`}
           </p>
         ) : (
           <p className="mt-1 text-xs text-emerald-700">
-            Pedido gratuito: se confirma sin Mercado Pago.
+            Pedido gratuito: se confirma sin pago.
           </p>
         )}
 
         {requiresPayment && !checkoutAvailable ? (
           <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            La tienda todavía no conectó su cuenta de Mercado Pago. Escribile
-            para coordinar la compra.
+            La tienda todavía no habilitó un medio de pago. Escribile para
+            coordinar la compra.
           </p>
         ) : null}
 
-        {requiresPayment && demoMode && checkoutAvailable ? (
+        {requiresPayment &&
+        paymentMethod === "mercadopago" &&
+        demoMode &&
+        !mpConnected ? (
           <p className="mt-4 rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-800">
-            Modo demostración: si la tienda no conectó Mercado Pago, el pago se
-            simula para probar el flujo completo.
+            Modo demostración: el pago con Mercado Pago se simula para probar el
+            flujo completo.
           </p>
         ) : null}
 
@@ -410,9 +548,15 @@ export function CheckoutForm({
               <Loader2 className="h-4 w-4 animate-spin" /> Procesando…
             </>
           ) : requiresPayment ? (
-            <>
-              <Lock className="h-4 w-4" /> Pagar con Mercado Pago
-            </>
+            paymentMethod === "transfer" ? (
+              <>
+                <Landmark className="h-4 w-4" /> Confirmar pedido por transferencia
+              </>
+            ) : (
+              <>
+                <Lock className="h-4 w-4" /> Pagar con Mercado Pago
+              </>
+            )
           ) : (
             <>
               <Check className="h-4 w-4" /> Confirmar pedido gratis

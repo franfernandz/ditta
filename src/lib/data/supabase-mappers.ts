@@ -24,6 +24,8 @@ export interface StoreRow {
   theme_id: string;
   instagram_token: string | null;
   mp_access_token: string | null;
+  transfer_alias: string | null;
+  transfer_discount_percent: number | null;
   status: string;
   reserve_on_holidays: boolean | null;
   owner_email: string | null;
@@ -69,9 +71,13 @@ export interface OrderRow {
   customer_phone: string;
   subtotal_cents: number | null;
   discount_cents: number | null;
+  transfer_discount_cents: number | null;
+  transfer_discount_percent: number | null;
+  transfer_alias: string | null;
   total_cents: number;
   coupon_id: string | null;
   coupon_code: string | null;
+  payment_method: string | null;
   status: string;
   mp_preference_id: string | null;
   mp_payment_id: string | null;
@@ -141,6 +147,8 @@ export function mapStore(row: StoreRow): Store {
     themeId: row.theme_id,
     instagramToken: row.instagram_token,
     mpAccessToken: row.mp_access_token,
+    transferAlias: row.transfer_alias ?? null,
+    transferDiscountPercent: row.transfer_discount_percent ?? 0,
     status: row.status as Store["status"],
     reserveOnHolidays: row.reserve_on_holidays ?? true,
     ownerEmail: row.owner_email,
@@ -192,9 +200,14 @@ export function mapOrder(row: OrderRow): Order {
     customerPhone: row.customer_phone,
     subtotalCents: row.subtotal_cents ?? row.total_cents,
     discountCents: row.discount_cents ?? 0,
+    transferDiscountCents: row.transfer_discount_cents ?? 0,
+    transferDiscountPercent: row.transfer_discount_percent ?? 0,
+    transferAlias: row.transfer_alias ?? null,
     totalCents: row.total_cents,
     couponId: row.coupon_id ?? null,
     couponCode: row.coupon_code ?? null,
+    paymentMethod:
+      row.payment_method === "transfer" ? "transfer" : "mercadopago",
     status: row.status as Order["status"],
     mpPreferenceId: row.mp_preference_id,
     mpPaymentId: row.mp_payment_id,
@@ -272,6 +285,8 @@ export function toStoreInsert(input: StoreInput) {
     theme_id: input.themeId ?? "original",
     instagram_token: input.instagramToken,
     mp_access_token: input.mpAccessToken,
+    transfer_alias: input.transferAlias ?? null,
+    transfer_discount_percent: input.transferDiscountPercent ?? 0,
     status: input.status ?? "active",
     reserve_on_holidays: input.reserveOnHolidays ?? true,
     owner_email: input.ownerEmail,
@@ -295,6 +310,10 @@ export function toStorePatch(
   if ("themeId" in patch) row.theme_id = patch.themeId;
   if ("instagramToken" in patch) row.instagram_token = patch.instagramToken ?? null;
   if ("mpAccessToken" in patch) row.mp_access_token = patch.mpAccessToken ?? null;
+  if ("transferAlias" in patch) row.transfer_alias = patch.transferAlias ?? null;
+  if ("transferDiscountPercent" in patch) {
+    row.transfer_discount_percent = patch.transferDiscountPercent;
+  }
   if ("status" in patch) row.status = patch.status;
   if ("reserveOnHolidays" in patch) row.reserve_on_holidays = patch.reserveOnHolidays;
   if ("ownerEmail" in patch) row.owner_email = patch.ownerEmail ?? null;

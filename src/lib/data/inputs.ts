@@ -9,11 +9,20 @@ import type {
 
 export type StoreInput = Omit<
   Store,
-  "id" | "createdAt" | "updatedAt" | "status" | "themeId" | "reserveOnHolidays"
+  | "id"
+  | "createdAt"
+  | "updatedAt"
+  | "status"
+  | "themeId"
+  | "reserveOnHolidays"
+  | "transferAlias"
+  | "transferDiscountPercent"
 > & {
   status?: Store["status"];
   themeId?: string;
   reserveOnHolidays?: boolean;
+  transferAlias?: string | null;
+  transferDiscountPercent?: number;
 };
 
 export type ProductInput = Omit<

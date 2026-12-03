@@ -76,6 +76,51 @@ describe("buildOrderDraft", () => {
     expect(draft.coupon?.code).toBe("BIENVENIDA10");
   });
 
+  it("aplica el descuento por transferencia después del cupón", () => {
+    const products = new Map([
+      ["prod-1", makeProduct({ id: "prod-1", priceCents: 10000 })],
+    ]);
+
+    const draft = buildOrderDraft({
+      storeId: "store-1",
+      reserveOnHolidays: true,
+      products,
+      items: [{ productId: "prod-1", quantity: 1 }],
+      coupon: makeCoupon(),
+      couponCode: "BIENVENIDA10",
+      paymentMethod: "transfer",
+      transferAlias: "ditta.demo",
+      transferDiscountPercent: 5,
+      takenBySlot: new Map(),
+    });
+
+    expect(draft.subtotalCents).toBe(10000);
+    expect(draft.discountCents).toBe(1000);
+    expect(draft.transferDiscountCents).toBe(450);
+    expect(draft.transferDiscountPercent).toBe(5);
+    expect(draft.transferAlias).toBe("ditta.demo");
+    expect(draft.totalCents).toBe(8550);
+    expect(draft.paymentMethod).toBe("transfer");
+  });
+
+  it("rechaza transferencia si la tienda no tiene alias", () => {
+    const products = new Map([
+      ["prod-1", makeProduct({ id: "prod-1", priceCents: 10000 })],
+    ]);
+
+    expect(() =>
+      buildOrderDraft({
+        storeId: "store-1",
+        reserveOnHolidays: true,
+        products,
+        items: [{ productId: "prod-1", quantity: 1 }],
+        paymentMethod: "transfer",
+        transferAlias: null,
+        takenBySlot: new Map(),
+      }),
+    ).toThrow("transferencia bancaria");
+  });
+
   it("rechaza productos inactivos o sin stock", () => {
     const inactive = new Map([
       ["prod-1", makeProduct({ id: "prod-1", status: "archived" })],

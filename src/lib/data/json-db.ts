@@ -6,6 +6,7 @@ import type {
   Coupon,
   Database,
   Order,
+  PaymentMethod,
   Product,
   Reservation,
   Store,
@@ -41,6 +42,8 @@ async function load(): Promise<Database> {
       stores: (parsed.stores ?? []).map((store) => ({
         ...store,
         reserveOnHolidays: store.reserveOnHolidays ?? true,
+        transferAlias: store.transferAlias ?? null,
+        transferDiscountPercent: store.transferDiscountPercent ?? 0,
       })),
       products: (parsed.products ?? []).map((product) => ({
         ...product,
@@ -50,6 +53,10 @@ async function load(): Promise<Database> {
         ...order,
         subtotalCents: order.subtotalCents ?? order.totalCents,
         discountCents: order.discountCents ?? 0,
+        transferDiscountCents: order.transferDiscountCents ?? 0,
+        transferDiscountPercent: order.transferDiscountPercent ?? 0,
+        transferAlias: order.transferAlias ?? null,
+        paymentMethod: order.paymentMethod ?? "mercadopago",
         couponId: order.couponId ?? null,
         couponCode: order.couponCode ?? null,
       })),
@@ -105,6 +112,8 @@ export async function createStore(input: StoreInput): Promise<Store> {
     status: input.status ?? "active",
     reserveOnHolidays: input.reserveOnHolidays ?? true,
     themeId: input.themeId ?? "original",
+    transferAlias: input.transferAlias ?? null,
+    transferDiscountPercent: input.transferDiscountPercent ?? 0,
     createdAt: timestamp,
     updatedAt: timestamp,
   };
@@ -333,6 +342,7 @@ export async function createOrder(
   customer: CustomerInput,
   items: CheckoutItemInput[],
   couponCode?: string | null,
+  paymentMethod: PaymentMethod = "mercadopago",
 ): Promise<Order> {
   const db = await load();
 
@@ -380,6 +390,9 @@ export async function createOrder(
     items,
     coupon,
     couponCode,
+    paymentMethod,
+    transferAlias: store?.transferAlias,
+    transferDiscountPercent: store?.transferDiscountPercent ?? 0,
     takenBySlot,
     now: now(),
   });
@@ -392,9 +405,13 @@ export async function createOrder(
     customerPhone: customer.phone,
     subtotalCents: draft.subtotalCents,
     discountCents: draft.discountCents,
+    transferDiscountCents: draft.transferDiscountCents,
+    transferDiscountPercent: draft.transferDiscountPercent,
+    transferAlias: draft.transferAlias,
     totalCents: draft.totalCents,
     couponId: draft.coupon?.id ?? null,
     couponCode: draft.coupon?.code ?? null,
+    paymentMethod: draft.paymentMethod,
     status: "pending_payment",
     mpPreferenceId: null,
     mpPaymentId: null,

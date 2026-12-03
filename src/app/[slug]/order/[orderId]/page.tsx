@@ -55,6 +55,12 @@ export default async function OrderPage({
   const meta = STATUS_META[order.status];
   const Icon = meta.icon;
   const demoMode = isDemoMode();
+  const isTransfer = order.paymentMethod === "transfer";
+  const transferAlias = order.transferAlias ?? store.transferAlias;
+  const description =
+    order.status === "pending_payment" && isTransfer
+      ? "Para completar el pedido, transferí el total al alias de la tienda. Cuando reciba el pago, va a confirmar la compra."
+      : meta.description;
 
   return (
     <main className="container-page max-w-3xl py-8 sm:py-12">
@@ -76,14 +82,55 @@ export default async function OrderPage({
           </span>
         </div>
 
-        <p className="mt-4 text-sm text-neutral-600">{meta.description}</p>
+        <p className="mt-4 text-sm text-neutral-600">{description}</p>
 
-        {order.status === "pending_payment" ? (
+        {order.status === "pending_payment" && !isTransfer ? (
           <OrderActions
             orderId={order.id}
             demoMode={demoMode}
             mpConnected={Boolean(store.mpAccessToken)}
           />
+        ) : null}
+
+        {isTransfer ? (
+          <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+            <p className="text-sm font-semibold text-emerald-900">
+              Pago por transferencia bancaria
+            </p>
+            {order.status === "pending_payment" ? (
+              <>
+                <p className="mt-2 text-sm text-emerald-800">
+                  Transferí <strong>{formatARS(order.totalCents)}</strong> al
+                  alias:
+                </p>
+                <p className="mt-1 break-all font-mono text-lg font-semibold text-emerald-950">
+                  {transferAlias}
+                </p>
+                <p className="mt-2 text-xs text-emerald-700">
+                  Cuando la tienda reciba la transferencia, va a confirmar el
+                  pedido. Guardá el comprobante por si te lo solicita.
+                </p>
+                {store.whatsapp ? (
+                  <a
+                    href={`https://wa.me/${store.whatsapp.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                      `Hola, hice una transferencia por el pedido #${order.id.slice(0, 8).toUpperCase()}.`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex text-sm font-semibold text-emerald-900 underline"
+                  >
+                    Enviar comprobante por WhatsApp
+                  </a>
+                ) : null}
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-emerald-800">
+                {order.status === "paid"
+                  ? "La tienda confirmó la transferencia."
+                  : "Este pago por transferencia no se completó."}
+              </p>
+            )}
+          </div>
         ) : null}
 
         <div className="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
@@ -108,19 +155,32 @@ export default async function OrderPage({
         </div>
 
         <div className="mt-4 space-y-2">
-          {order.discountCents > 0 ? (
+          {order.discountCents > 0 || order.transferDiscountCents > 0 ? (
             <>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-neutral-600">Subtotal</span>
                 <span>{formatARS(order.subtotalCents)}</span>
               </div>
-              <div className="flex items-center justify-between text-sm text-emerald-700">
-                <span>
-                  Descuento
-                  {order.couponCode ? ` (${order.couponCode})` : ""}
-                </span>
-                <span>- {formatARS(order.discountCents)}</span>
-              </div>
+              {order.discountCents > 0 ? (
+                <div className="flex items-center justify-between text-sm text-emerald-700">
+                  <span>
+                    Descuento
+                    {order.couponCode ? ` (${order.couponCode})` : ""}
+                  </span>
+                  <span>- {formatARS(order.discountCents)}</span>
+                </div>
+              ) : null}
+              {order.transferDiscountCents > 0 ? (
+                <div className="flex items-center justify-between text-sm text-emerald-700">
+                  <span>
+                    Descuento por transferencia
+                    {order.transferDiscountPercent > 0
+                      ? ` (${order.transferDiscountPercent}%)`
+                      : ""}
+                  </span>
+                  <span>- {formatARS(order.transferDiscountCents)}</span>
+                </div>
+              ) : null}
             </>
           ) : null}
           <div className="flex items-center justify-between">
@@ -133,7 +193,7 @@ export default async function OrderPage({
 
         {order.totalCents === 0 ? (
           <p className="mt-2 text-xs text-emerald-700">
-            Pedido gratuito confirmado sin Mercado Pago.
+            Pedido gratuito confirmado.
           </p>
         ) : null}
 
@@ -143,6 +203,10 @@ export default async function OrderPage({
             <p className="mt-1 text-neutral-600">{order.customerName}</p>
             <p className="text-neutral-600">{order.customerEmail}</p>
             <p className="text-neutral-600">{order.customerPhone}</p>
+            <p className="mt-2 text-xs text-neutral-500">
+              Medio de pago:{" "}
+              {isTransfer ? "Transferencia bancaria" : "Mercado Pago"}
+            </p>
           </div>
           <div>
             <p className="font-medium text-neutral-800">Entrega</p>

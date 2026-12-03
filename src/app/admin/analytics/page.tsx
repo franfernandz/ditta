@@ -3,6 +3,7 @@ import { BarChart3, CalendarClock, ShoppingBag, Wallet } from "lucide-react";
 import { requireStore } from "@/lib/session";
 import {
   getAnalytics,
+  getStoreById,
   listOrders,
   listProducts,
   listReservations,
@@ -10,6 +11,7 @@ import {
 import { formatARS } from "@/lib/currency";
 import { formatStoreDateTime } from "@/lib/dates";
 import type { OrderStatus } from "@/lib/types";
+import { ConfirmTransferButton } from "@/components/admin/confirm-transfer-button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Analítica" };
@@ -26,11 +28,12 @@ const STATUS_LABEL: Record<OrderStatus, { label: string; className: string }> = 
 
 export default async function AdminAnalyticsPage() {
   const session = await requireStore();
-  const [analytics, orders, products, reservations] = await Promise.all([
+  const [analytics, orders, products, reservations, store] = await Promise.all([
     getAnalytics(session.storeId),
     listOrders(session.storeId),
     listProducts(session.storeId, true),
     listReservations(session.storeId),
+    getStoreById(session.storeId),
   ]);
 
   const productNames = new Map(products.map((product) => [product.id, product.name]));
@@ -73,7 +76,7 @@ export default async function AdminAnalyticsPage() {
           {
             label: "Facturado",
             value: formatARS(analytics.revenueCents),
-            hint: "Total cobrado en Mercado Pago",
+            hint: "Total cobrado en Mercado Pago y transferencias",
             icon: Wallet,
           },
         ].map(({ label, value, hint, icon: Icon }) => (
@@ -97,23 +100,35 @@ export default async function AdminAnalyticsPage() {
           </p>
         ) : (
           <div className="card mt-3 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[760px] text-sm">
               <thead className="border-b border-neutral-200 bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-500">
                 <tr>
                   <th className="px-4 py-3">Pedido</th>
                   <th className="px-4 py-3">Cliente</th>
                   <th className="px-4 py-3">Fecha</th>
+                  <th className="px-4 py-3">Pago</th>
                   <th className="px-4 py-3">Estado</th>
                   <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3 text-right">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
                 {orders.slice(0, 15).map((order) => {
                   const status = STATUS_LABEL[order.status];
+                  const isTransfer = order.paymentMethod === "transfer";
                   return (
                     <tr key={order.id}>
                       <td className="px-4 py-3 font-medium">
-                        #{order.id.slice(0, 8).toUpperCase()}
+                        {store ? (
+                          <Link
+                            href={`/${store.slug}/order/${order.id}`}
+                            className="underline-offset-2 hover:underline"
+                          >
+                            #{order.id.slice(0, 8).toUpperCase()}
+                          </Link>
+                        ) : (
+                          <>#{order.id.slice(0, 8).toUpperCase()}</>
+                        )}
                         <span className="ml-2 text-xs font-normal text-neutral-500">
                           {order.items.length} ítems
                         </span>
@@ -129,6 +144,17 @@ export default async function AdminAnalyticsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span
+                          className={
+                            isTransfer
+                              ? "rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700"
+                              : "rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600"
+                          }
+                        >
+                          {isTransfer ? "Transferencia" : "Mercado Pago"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
                           className={`rounded-full px-2 py-0.5 text-xs font-medium ${status.className}`}
                         >
                           {status.label}
@@ -136,6 +162,13 @@ export default async function AdminAnalyticsPage() {
                       </td>
                       <td className="px-4 py-3 text-right font-medium">
                         {formatARS(order.totalCents)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {isTransfer && order.status === "pending_payment" ? (
+                          <ConfirmTransferButton orderId={order.id} />
+                        ) : (
+                          <span className="text-xs text-neutral-400">—</span>
+                        )}
                       </td>
                     </tr>
                   );

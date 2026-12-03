@@ -58,6 +58,46 @@ export async function PATCH(request: Request) {
     if (typeof body.reserveOnHolidays === "boolean") {
       patch.reserveOnHolidays = body.reserveOnHolidays;
     }
+    if (typeof body.transferAlias === "string") {
+      patch.transferAlias = body.transferAlias.trim() || null;
+    }
+    if (body.transferAlias === null) {
+      patch.transferAlias = null;
+    }
+    if (
+      typeof body.transferDiscountPercent === "number" ||
+      typeof body.transferDiscountPercent === "string"
+    ) {
+      const percent = Number(body.transferDiscountPercent);
+      if (
+        !Number.isInteger(percent) ||
+        percent < 0 ||
+        percent > 100
+      ) {
+        return NextResponse.json(
+          { error: "El descuento por transferencia debe ser un entero entre 0 y 100." },
+          { status: 400 },
+        );
+      }
+      patch.transferDiscountPercent = percent;
+    }
+
+    const nextTransferAlias =
+      "transferAlias" in patch ? patch.transferAlias : store.transferAlias;
+    const nextTransferDiscount =
+      "transferDiscountPercent" in patch
+        ? patch.transferDiscountPercent
+        : store.transferDiscountPercent;
+
+    if ((nextTransferDiscount ?? 0) > 0 && !nextTransferAlias?.trim()) {
+      return NextResponse.json(
+        {
+          error:
+            "Ingresá el alias de la cuenta para ofrecer un descuento por transferencia.",
+        },
+        { status: 400 },
+      );
+    }
     if (typeof body.instagramToken === "string") {
       patch.instagramToken = body.instagramToken.trim() || null;
     }

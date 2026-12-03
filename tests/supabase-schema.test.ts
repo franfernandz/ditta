@@ -60,11 +60,35 @@ describe("supabase/schema.sql", () => {
       "grant all privileges on all tables in schema public to service_role",
     );
     expect(schema).toContain(
-      "grant select on public.stores, public.products to anon, authenticated",
+      "grant select on public.products to anon, authenticated",
     );
     expect(schema).toContain(
       "alter default privileges in schema public",
     );
+  });
+
+  it("no expone tokens de integración en el catálogo público", () => {
+    expect(schema).toContain(
+      "revoke all on public.stores from anon, authenticated",
+    );
+    expect(schema).toContain("grant select (");
+    expect(schema).not.toContain(
+      "grant select on public.stores, public.products to anon, authenticated",
+    );
+    expect(schema).not.toMatch(/grant select \([\s\S]*mp_access_token/);
+    expect(schema).not.toMatch(/grant select \([\s\S]*instagram_token/);
+  });
+
+  it("incluye alias y descuento para transferencias bancarias", () => {
+    expect(schema).toContain("transfer_alias text");
+    expect(schema).toContain("transfer_discount_percent integer not null default 0");
+    expect(schema).toContain("transfer_discount_cents integer not null default 0");
+    expect(schema).toContain(
+      "payment_method text not null default 'mercadopago'",
+    );
+    expect(schema).toContain("check (payment_method in ('mercadopago', 'transfer'))");
+    expect(schema).toContain("transfer_alias,");
+    expect(schema).toContain("transfer_discount_percent,");
   });
 
   it("incluye disponibilidad semanal y feriados con migraciones", () => {

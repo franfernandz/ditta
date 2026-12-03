@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStoreBySlug } from "@/lib/data/db";
+import { getSession } from "@/lib/session";
 import { getTheme, googleFontsHref, themeStyle } from "@/lib/themes";
 import { CartProvider } from "@/components/store/cart-context";
 import { CartDrawer } from "@/components/store/cart-drawer";
@@ -36,6 +37,10 @@ export default async function StoreLayout({
   const store = await getStoreBySlug(slug);
 
   if (!store) notFound();
+
+  const session = await getSession();
+  const isAdmin =
+    session?.role === "store" && session.storeId === store.id;
 
   if (store.status !== "active") {
     return (
@@ -78,7 +83,7 @@ export default async function StoreLayout({
       ) : null}
 
       <CartProvider storeId={store.id}>
-        <StoreHeader store={store} />
+        <StoreHeader store={store} isAdmin={isAdmin} />
         {children}
         <StoreFooter store={store} />
         <CartDrawer storeSlug={store.slug} />

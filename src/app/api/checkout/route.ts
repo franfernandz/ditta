@@ -25,6 +25,7 @@ interface Body {
     slotLabel?: string;
   }>;
   couponCode?: string;
+  paymentMethod?: string;
 }
 
 export async function POST(request: Request) {
@@ -39,6 +40,19 @@ export async function POST(request: Request) {
     const name = customer.name?.trim() ?? "";
     const email = customer.email?.trim() ?? "";
     const phone = customer.phone?.trim() ?? "";
+    const paymentMethod =
+      body.paymentMethod === "transfer"
+        ? "transfer"
+        : body.paymentMethod === "mercadopago" || !body.paymentMethod
+          ? "mercadopago"
+          : null;
+
+    if (!paymentMethod) {
+      return NextResponse.json(
+        { error: "El medio de pago elegido no es válido." },
+        { status: 400 },
+      );
+    }
 
     if (!slug) {
       return NextResponse.json({ error: "Tienda inválida." }, { status: 400 });
@@ -89,11 +103,16 @@ export async function POST(request: Request) {
         slotLabel: item.slotLabel,
       })),
       body.couponCode?.trim() || null,
+      paymentMethod,
     );
     orderId = order.id;
 
     if (order.totalCents === 0) {
       return NextResponse.json({ orderId: order.id, free: true });
+    }
+
+    if (paymentMethod === "transfer") {
+      return NextResponse.json({ orderId: order.id, transfer: true });
     }
 
     if (store.mpAccessToken) {

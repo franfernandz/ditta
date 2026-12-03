@@ -55,8 +55,11 @@ describe("seedDatabase", () => {
       db.orders.every(
         (order) =>
           order.subtotalCents ===
-          order.totalCents + order.discountCents,
+          order.totalCents + order.discountCents + order.transferDiscountCents,
       ),
+    ).toBe(true);
+    expect(
+      db.orders.every((order) => order.paymentMethod === "mercadopago"),
     ).toBe(true);
   });
 

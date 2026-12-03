@@ -2,6 +2,7 @@ export type StoreStatus = "pending" | "active" | "suspended";
 export type ProductType = "product" | "service";
 export type ProductStatus = "draft" | "active" | "archived";
 export type OrderStatus = "pending_payment" | "paid" | "failed" | "cancelled";
+export type PaymentMethod = "mercadopago" | "transfer";
 export type ReservationStatus = "selected" | "confirmed" | "cancelled" | "expired";
 export type CouponDiscountType = "percent" | "fixed";
 export type CouponScope = "store" | "items";
@@ -35,6 +36,9 @@ export interface Store {
   themeId: string;
   instagramToken: string | null;
   mpAccessToken: string | null;
+  transferAlias: string | null;
+  /** Descuento entero (0-100) aplicado al pagar con transferencia. */
+  transferDiscountPercent: number;
   status: StoreStatus;
   reserveOnHolidays: boolean;
   ownerEmail: string | null;
@@ -91,10 +95,16 @@ export interface Order {
   customerEmail: string;
   customerPhone: string;
   subtotalCents: number;
+  /** Descuento del cupón. */
   discountCents: number;
+  /** Descuento adicional por pagar con transferencia. */
+  transferDiscountCents: number;
+  transferDiscountPercent: number;
+  transferAlias: string | null;
   totalCents: number;
   couponId: string | null;
   couponCode: string | null;
+  paymentMethod: PaymentMethod;
   status: OrderStatus;
   mpPreferenceId: string | null;
   mpPaymentId: string | null;

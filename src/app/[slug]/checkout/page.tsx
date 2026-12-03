@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getStoreBySlug } from "@/lib/data/db";
-import { checkoutEnabled, isDemoMode } from "@/lib/demo";
+import { isDemoMode } from "@/lib/demo";
 import { CheckoutForm } from "@/components/store/checkout-form";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,9 @@ export default async function CheckoutPage({
           storeSlug={store.slug}
           storeName={store.name}
           deliveryNotes={store.deliveryNotes}
-          checkoutAvailable={checkoutEnabled(Boolean(store.mpAccessToken))}
+          mpConnected={Boolean(store.mpAccessToken)}
+          transferAlias={store.transferAlias}
+          transferDiscountPercent={store.transferDiscountPercent}
           demoMode={isDemoMode()}
         />
       </div>

@@ -105,13 +105,26 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 - Los productos y servicios pueden costar $0. Si el total es $0, el pedido se
   confirma sin Mercado Pago, descuenta stock, confirma turnos y queda pagado.
 
+## Transferencias bancarias
+
+- Cada tienda puede configurar un alias y un descuento porcentual opcional desde
+  `/admin/settings`.
+- Si hay alias, el checkout muestra la opción de transferencia. Al elegirla, el
+  comprador ve el total con el descuento aplicado y el alias de la tienda.
+- El descuento por transferencia se calcula sobre el total después del cupón.
+- El pedido queda pendiente de pago y el stock no se descuenta hasta que la tienda
+  confirma la transferencia desde `/admin/analytics`.
+- La confirmación es exclusiva del dueño de la tienda y usa el mismo flujo atómico
+  de pago que Mercado Pago.
+
 ## API principal
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/slots?productId=&date=` | Franjas disponibles en GMT-3, feriados y días deshabilitados |
 | `POST` | `/api/visits` | Registro de visita por tienda |
-| `POST` | `/api/checkout` | Crea el pedido, valida el cupón y, si el total es $0, lo confirma sin Mercado Pago |
+| `POST` | `/api/checkout` | Crea el pedido, valida el cupón, aplica el descuento por transferencia o inicia Mercado Pago |
+| `POST` | `/api/orders/[id]/confirm-transfer` | Confirma una transferencia recibida y marca el pedido como pagado |
 | `POST` | `/api/coupons/validate` | Previsualiza el descuento de un cupón sobre el carrito |
 | `PATCH` | `/api/coupons/[id]` | Activa o desactiva un cupón de la tienda |
 | `POST` | `/api/assistant` | Interpreta el pedido al asistente (productos, cupones, métricas) |
@@ -215,6 +228,8 @@ Notas de implementación:
 Otras decisiones de producto:
 
 - Cada tienda conecta su propio `mpAccessToken`; Ditta no cobra comisiones.
+- Cada tienda puede ofrecer transferencia con alias y descuento propios. El pago se
+  confirma manualmente desde la analítica de la tienda.
 - El alta de tiendas queda activa automáticamente; la plataforma puede suspenderlas.
 - Instagram quedó oculto en todo el sistema. El dato histórico se conserva en la
   base, pero no se muestra ni se configura desde la interfaz.

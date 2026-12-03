@@ -313,6 +313,36 @@ Fecha: 2026-12-02 (UTC)
 `1469552` — Aislar capa de datos y adaptador Supabase modular
 (2026-12-02T08:11:14Z). Registrado también en `CHECKPOINTS.md`.
 
+## Etapa 7 — Transferencia bancaria
+
+Fecha: 2026-12-03 (UTC)
+
+### Cambios
+
+- `stores` incorpora `transfer_alias` y `transfer_discount_percent` (0-100).
+- `orders` incorpora `payment_method`, `transfer_discount_cents`,
+  `transfer_discount_percent` y `transfer_alias` como snapshot del pago.
+- El checkout permite elegir Mercado Pago o transferencia. Al elegir
+  transferencia, muestra el total con descuento y el alias de la tienda.
+- El descuento por transferencia se aplica después del cupón, tanto en el cliente
+  como en el servidor.
+- La tienda confirma la transferencia desde Analítica; el endpoint valida sesión,
+  pertenencia del pedido y que el método sea transferencia antes de marcar pagado.
+
+### Resultado
+
+| Verificación | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 19 archivos, 254 tests, 0 fallos |
+| Esquema Supabase | Columnas, checks y grants aplicados al proyecto de pruebas |
+| Configuración de tienda | Alias y descuento guardados y visibles en Ajustes |
+| Checkout por transferencia | Pedido pendiente, subtotal ARS 8.500, descuento 10% ARS 850, total ARS 7.650 |
+| Cupón + transferencia | Cupón 10% ARS 850 + transferencia 10% ARS 765, total ARS 6.885 |
+| Confirmación de transferencia | Pedido pagado y stock descontado una sola vez |
+| Sin alias | El servidor rechaza un checkout por transferencia |
+| Pedidos de prueba | Eliminados y stock restaurado |
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);

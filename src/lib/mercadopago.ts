@@ -57,9 +57,17 @@ export async function createMercadoPagoPreference(
     const data = (await response.json()) as {
       id: string;
       init_point: string;
+      sandbox_init_point?: string;
     };
 
-    return { initPoint: data.init_point, preferenceId: data.id };
+    // Las credenciales y usuarios de prueba deben pasar por el checkout
+    // sandbox; las de producción usan el init_point normal.
+    const useSandbox = process.env.MERCADO_PAGO_SANDBOX === "true";
+    const initPoint = useSandbox
+      ? (data.sandbox_init_point ?? data.init_point)
+      : data.init_point;
+
+    return { initPoint, preferenceId: data.id };
   } catch (error) {
     console.error("Mercado Pago preference exception", error);
     return null;

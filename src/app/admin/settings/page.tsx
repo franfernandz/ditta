@@ -26,6 +26,8 @@ export default async function AdminSettingsPage() {
           email: store.email ?? "",
           deliveryNotes: store.deliveryNotes ?? "",
           reserveOnHolidays: store.reserveOnHolidays,
+          transferAlias: store.transferAlias ?? "",
+          transferDiscountPercent: store.transferDiscountPercent,
           mpConnected: Boolean(store.mpAccessToken),
         }}
       />

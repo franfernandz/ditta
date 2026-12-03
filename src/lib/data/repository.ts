@@ -2,6 +2,7 @@ import type {
   Analytics,
   Coupon,
   Order,
+  PaymentMethod,
   Product,
   Reservation,
   Store,
@@ -57,6 +58,7 @@ export interface DataRepository {
     customer: CustomerInput,
     items: CheckoutItemInput[],
     couponCode?: string | null,
+    paymentMethod?: PaymentMethod,
   ): Promise<Order>;
   setOrderPreference(id: string, preferenceId: string): Promise<Order>;
   markOrderPaid(id: string): Promise<Order>;

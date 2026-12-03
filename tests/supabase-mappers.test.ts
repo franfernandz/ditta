@@ -38,6 +38,8 @@ const storeRow: StoreRow = {
   theme_id: "wine",
   instagram_token: null,
   mp_access_token: null,
+  transfer_alias: "ditta.demo",
+  transfer_discount_percent: 10,
   status: "active",
   reserve_on_holidays: false,
   owner_email: "demo@ditta.app",
@@ -72,9 +74,13 @@ const orderRow: OrderRow = {
   customer_phone: "1155550000",
   subtotal_cents: 1470000,
   discount_cents: 0,
+  transfer_discount_cents: 0,
+  transfer_discount_percent: 0,
+  transfer_alias: null,
   total_cents: 1470000,
   coupon_id: null,
   coupon_code: null,
+  payment_method: "mercadopago",
   status: "paid",
   mp_preference_id: "pref-1",
   mp_payment_id: "pay-1",
@@ -155,6 +161,8 @@ describe("mapStore", () => {
       themeId: "wine",
       instagramToken: null,
       mpAccessToken: null,
+      transferAlias: "ditta.demo",
+      transferDiscountPercent: 10,
       status: "active",
       reserveOnHolidays: false,
       ownerEmail: "demo@ditta.app",
@@ -205,12 +213,33 @@ describe("mapOrder", () => {
     expect(order.paidAt).toBe("2026-11-18T14:25:00.000Z");
     expect(order.subtotalCents).toBe(1470000);
     expect(order.discountCents).toBe(0);
+    expect(order.transferDiscountCents).toBe(0);
+    expect(order.transferDiscountPercent).toBe(0);
+    expect(order.transferAlias).toBeNull();
+    expect(order.paymentMethod).toBe("mercadopago");
     expect(order.couponId).toBeNull();
     expect(order.couponCode).toBeNull();
   });
 
   it("tolera pedidos sin ítems embebidos", () => {
     expect(mapOrder({ ...orderRow, order_items: null }).items).toEqual([]);
+  });
+
+  it("mapea los datos de una transferencia bancaria", () => {
+    const order = mapOrder({
+      ...orderRow,
+      payment_method: "transfer",
+      transfer_alias: "ditta.demo",
+      transfer_discount_percent: 10,
+      transfer_discount_cents: 1000,
+      total_cents: 9000,
+    });
+
+    expect(order.paymentMethod).toBe("transfer");
+    expect(order.transferAlias).toBe("ditta.demo");
+    expect(order.transferDiscountPercent).toBe(10);
+    expect(order.transferDiscountCents).toBe(1000);
+    expect(order.totalCents).toBe(9000);
   });
 
   it("usa el total como subtotal en pedidos anteriores a los cupones", () => {
