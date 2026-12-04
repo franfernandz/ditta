@@ -1,8 +1,9 @@
 # Verificación — Ditta MVP
 
 Este documento registra las verificaciones por etapa: TASK-DEV-001 (MVP base),
-TASK-DEV-002 (backend Supabase), CR-002 (ajustes de producto) y CR-003
-(cupones, imágenes solo por dispositivo, foto asistida y pedidos gratuitos).
+TASK-DEV-002 (backend Supabase), CR-002 (ajustes de producto), CR-003
+(cupones, imágenes solo por dispositivo, foto asistida y pedidos gratuitos),
+transferencia bancaria y endurecimiento de autenticación y configuración.
 
 Fecha: 2026-11-24 (UTC)
 Entorno: macOS, Node v22.18.0, npm 10.9.3
@@ -342,6 +343,56 @@ Fecha: 2026-12-03 (UTC)
 | Confirmación de transferencia | Pedido pagado y stock descontado una sola vez |
 | Sin alias | El servidor rechaza un checkout por transferencia |
 | Pedidos de prueba | Eliminados y stock restaurado |
+
+## Etapa 8 — Endurecimiento de autenticación y configuración
+
+Fecha: 2026-12-04 (UTC)
+
+### Cambios
+
+- **Contraseñas con scrypt:** `hashPassword` usa scrypt (N=16384, r=8, p=1) con
+  salt aleatorio de 16 bytes y comparación `timingSafeEqual`. El hash es
+  autodescriptivo (`scrypt$N$r$p$salt$digest`), así se pueden verificar
+  contraseñas con parámetros anteriores.
+- **Migración transparente:** `verifyPassword` acepta los hashes SHA-256 con salt
+  fijo del esquema anterior. Al iniciar sesión, `needsPasswordRehash` detecta
+  hashes viejos o con otros parámetros y el login los reescribe con scrypt.
+- **Capa de datos:** `DataRepository` incorpora `updateUserPassword`; los
+  adaptadores JSON y Supabase lo implementan. El seed SQL conserva los hashes
+  anteriores y se migran en el primer login.
+- **Credenciales demo:** el formulario de login solo muestra los accesos de
+  demostración cuando `NODE_ENV !== "production"`.
+- **Modo demo fail-closed:** en producción `DITTA_DEMO_MODE` solo se activa con
+  `true` explícito. Sin la variable, el checkout exige Mercado Pago o
+  transferencia configurados. En desarrollo sigue activo por defecto.
+- **Secreto de sesión:** `SESSION_SECRET` es obligatorio en producción y debe
+  tener al menos 32 caracteres; si falta o es más corto, la app falla en lugar de
+  firmar cookies con un secreto conocido.
+- `.env.example` documenta los requisitos de `SESSION_SECRET` y del modo demo.
+
+### Resultado
+
+| Verificación | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 20 archivos, 272 tests, 0 fallos |
+| `npm run build` | Compilado, 38 rutas, sin errores |
+| Tests nuevos | `demo.test.ts` (9), auth ampliado (11), sesión ampliada (8), contrato de datos (62) |
+
+### Pruebas específicas
+
+| Verificación | Resultado |
+|---|---|
+| Hash scrypt con salt aleatorio | Dos hashes de la misma contraseña son distintos |
+| Verificación de contraseña correcta e incorrecta | `true` / `false` |
+| Hash SHA-256 anterior | Se verifica y `needsPasswordRehash` devuelve `true` |
+| Hash scrypt actual | `needsPasswordRehash` devuelve `false` |
+| Hashes mal formados o manipulados | `false` sin lanzar excepciones |
+| `SESSION_SECRET` ausente o corto en producción | Lanza error explícito |
+| `SESSION_SECRET` de 32+ caracteres en producción | Firma y verifica sesiones |
+| Modo demo en producción sin variable | Desactivado |
+| Modo demo en producción con `true` | Activado |
+| Modo demo en desarrollo sin variable | Activado |
 
 ## Limitaciones conocidas
 

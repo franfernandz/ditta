@@ -1,12 +1,29 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { hashPassword, isReservedSlug, verifyPassword } from "@/lib/auth";
+import {
+  hashPassword,
+  isLegacyPasswordHash,
+  isReservedSlug,
+  needsPasswordRehash,
+  verifyPassword,
+} from "@/lib/auth";
+
+function legacyHash(password: string): string {
+  return createHash("sha256")
+    .update(`ditta::v1::${password}`)
+    .digest("hex");
+}
 
 describe("hashPassword", () => {
-  it("es determinístico y no expone la contraseña", () => {
+  it("usa scrypt con salt aleatorio y no expone la contraseña", () => {
     const hash = hashPassword("secreto");
-    expect(hash).toBe(hashPassword("secreto"));
+
+    expect(hash).toMatch(/^scrypt\$16384\$8\$1\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/);
     expect(hash).not.toContain("secreto");
-    expect(hash).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("produce hashes distintos para la misma contraseña por el salt", () => {
+    expect(hashPassword("secreto")).not.toBe(hashPassword("secreto"));
   });
 
   it("produce hashes distintos para contraseñas distintas", () => {
@@ -23,9 +40,41 @@ describe("verifyPassword", () => {
     expect(verifyPassword("otra", hashPassword("ditta-store"))).toBe(false);
   });
 
-  it("rechaza hashes con longitud inválida sin lanzar errores", () => {
+  it("verifica hashes del esquema anterior (SHA-256 con salt fijo)", () => {
+    const hash = legacyHash("ditta-admin");
+
+    expect(verifyPassword("ditta-admin", hash)).toBe(true);
+    expect(verifyPassword("otra", hash)).toBe(false);
+  });
+
+  it("rechaza hashes inválidos o manipulados sin lanzar errores", () => {
     expect(verifyPassword("ditta-store", "abc")).toBe(false);
     expect(verifyPassword("ditta-store", "")).toBe(false);
+    expect(verifyPassword("ditta-store", "scrypt$16384$8$1$solo-cinco")).toBe(
+      false,
+    );
+    expect(
+      verifyPassword("ditta-store", "scrypt$abc$8$1$salt$digest"),
+    ).toBe(false);
+    expect(
+      verifyPassword("ditta-store", "bcrypt$16384$8$1$salt$digest"),
+    ).toBe(false);
+  });
+});
+
+describe("migración de hashes", () => {
+  it("detecta los hashes SHA-256 del esquema anterior", () => {
+    expect(isLegacyPasswordHash(legacyHash("secreto"))).toBe(true);
+    expect(isLegacyPasswordHash(hashPassword("secreto"))).toBe(false);
+    expect(isLegacyPasswordHash("abc")).toBe(false);
+  });
+
+  it("pide rehash para hashes viejos o con parámetros distintos", () => {
+    expect(needsPasswordRehash(legacyHash("secreto"))).toBe(true);
+    expect(
+      needsPasswordRehash("scrypt$1024$8$1$salt$digest"),
+    ).toBe(true);
+    expect(needsPasswordRehash(hashPassword("secreto"))).toBe(false);
   });
 });
 

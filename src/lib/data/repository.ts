@@ -76,4 +76,5 @@ export interface DataRepository {
   findUserByEmail(email: string): Promise<User | null>;
   getUserById(id: string): Promise<User | null>;
   createUser(input: Omit<User, "id" | "createdAt">): Promise<User>;
+  updateUserPassword(id: string, passwordHash: string): Promise<User>;
 }

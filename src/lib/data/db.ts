@@ -60,3 +60,4 @@ export const listUsers = backend.listUsers;
 export const findUserByEmail = backend.findUserByEmail;
 export const getUserById = backend.getUserById;
 export const createUser = backend.createUser;
+export const updateUserPassword = backend.updateUserPassword;

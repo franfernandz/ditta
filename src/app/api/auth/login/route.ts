@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
-import { findUserByEmail } from "@/lib/data/db";
-import { verifyPassword } from "@/lib/auth";
+import { findUserByEmail, updateUserPassword } from "@/lib/data/db";
+import {
+  hashPassword,
+  needsPasswordRehash,
+  verifyPassword,
+} from "@/lib/auth";
 import { setSession } from "@/lib/session";
 
 export async function POST(request: Request) {
@@ -34,6 +38,15 @@ export async function POST(request: Request) {
         { error: "Esta cuenta no tiene una tienda asociada." },
         { status: 400 },
       );
+    }
+
+    // Migra hashes del esquema anterior (SHA-256 con salt fijo) a scrypt.
+    if (needsPasswordRehash(user.passwordHash)) {
+      try {
+        await updateUserPassword(user.id, hashPassword(password));
+      } catch (error) {
+        console.error("password rehash error", error);
+      }
     }
 
     await setSession(

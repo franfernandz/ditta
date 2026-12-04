@@ -50,4 +50,5 @@ export const supabaseRepository: DataRepository = {
   findUserByEmail: users.findUserByEmail,
   getUserById: users.getUserById,
   createUser: users.createUser,
+  updateUserPassword: users.updateUserPassword,
 };

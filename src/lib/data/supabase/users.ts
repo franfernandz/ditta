@@ -56,3 +56,18 @@ export async function createUser(
 
   return mapUser(data as UserRow);
 }
+
+export async function updateUserPassword(
+  id: string,
+  passwordHash: string,
+): Promise<User> {
+  const { data, error } = await getClient()
+    .from("users")
+    .update({ password_hash: passwordHash })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  ensure(error, "No pudimos actualizar la contraseña.");
+  return mapUser(data as UserRow);
+}

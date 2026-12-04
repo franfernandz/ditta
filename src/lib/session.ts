@@ -9,7 +9,17 @@ export type Session =
   | { role: "store"; email: string; storeId: string };
 
 function secret(): string {
-  return process.env.SESSION_SECRET ?? "ditta-dev-secret";
+  const value = process.env.SESSION_SECRET;
+
+  if (value && value.length >= 32) return value;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SESSION_SECRET debe estar definido y tener al menos 32 caracteres en producción.",
+    );
+  }
+
+  return value || "ditta-dev-secret";
 }
 
 function sign(payload: string): string {

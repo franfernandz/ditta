@@ -34,6 +34,7 @@ const methods: Array<keyof DataRepository> = [
   "findUserByEmail",
   "getUserById",
   "createUser",
+  "updateUserPassword",
 ];
 
 const repositories: Array<[string, DataRepository]> = [

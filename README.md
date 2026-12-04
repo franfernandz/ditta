@@ -147,8 +147,8 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor de Supabase (datos y Storage) |
 | `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD` | Dueño de plataforma |
 | `STORE_ADMIN_PASSWORD` | Contraseña inicial de las tiendas demo |
-| `SESSION_SECRET` | Firma HMAC de las cookies de sesión |
-| `DITTA_DEMO_MODE` | `true` permite checkout sin Mercado Pago conectado |
+| `SESSION_SECRET` | Firma HMAC de las cookies de sesión. Obligatorio en producción, mínimo 32 caracteres |
+| `DITTA_DEMO_MODE` | `true` permite checkout sin Mercado Pago conectado. En producción está desactivado salvo que se indique `true` |
 | `DITTA_DATA_BACKEND` | Vacío = automático; `json` o `supabase` fuerzan el backend |
 
 Supabase requiere `NEXT_PUBLIC_SUPABASE_URL` **y** `SUPABASE_SERVICE_ROLE_KEY`.
@@ -157,16 +157,17 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 246 tests unitarios (Vitest)
-npm run build     # build de producción (37 rutas)
+npm test          # 272 tests unitarios (Vitest)
+npm run build     # build de producción (38 rutas)
 ```
 
 Cobertura actual de la lógica pura: carrito y totales, moneda ARS, fechas y franjas
 GMT-3, disponibilidad semanal, feriados, cupones (vigencia, alcance, descuento y
 estados), temas y contraste WCAG, asistente (incluida baja lógica, disponibilidad,
-feriados, cupones y productos gratis), sesiones firmadas, passwords, slugs
-reservados, datos semilla, productos iniciales del alta de tienda, mapeo de
-entidades Supabase, selección de backend y validación del esquema SQL. El esquema,
+feriados, cupones y productos gratis), sesiones firmadas, hashing scrypt con
+migración de hashes anteriores, modo demo fail-closed, slugs reservados, datos
+semilla, productos iniciales del alta de tienda, mapeo de entidades Supabase,
+selección de backend y validación del esquema SQL. El esquema,
 las políticas RLS, el seed, Storage y las RPC de pago también se probaron contra un
 proyecto Supabase real (`docs/verification.md`, Etapa 5).
 
@@ -235,7 +236,13 @@ Otras decisiones de producto:
   base, pero no se muestra ni se configura desde la interfaz.
 - Los cupones son por tienda, con un solo cupón por pedido y sin acumulación.
 - Los pedidos con total $0 se confirman sin Mercado Pago y quedan pagados.
-- `DITTA_DEMO_MODE=true` simula el pago para probar el MVP sin Mercado Pago.
+- `DITTA_DEMO_MODE=true` simula el pago para probar el MVP sin Mercado Pago. En
+  producción el modo demo es fail-closed: sin la variable explícita, el checkout
+  exige Mercado Pago o transferencia configurados.
+- Los accesos de demostración solo se muestran en el formulario de login durante
+  el desarrollo; nunca en producción.
+- Las contraseñas se guardan con scrypt y salt aleatorio. Los hashes SHA-256 del
+  esquema anterior se migran automáticamente al iniciar sesión.
 
 ## Checkpoints de seguridad
 

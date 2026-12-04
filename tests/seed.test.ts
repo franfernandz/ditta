@@ -32,7 +32,9 @@ describe("seedDatabase", () => {
     const db = seedDatabase();
     expect(db.users.some((user) => user.role === "platform")).toBe(true);
     expect(db.users.some((user) => user.role === "store")).toBe(true);
-    expect(db.users.every((user) => user.passwordHash.length === 64)).toBe(true);
+    expect(
+      db.users.every((user) => user.passwordHash.startsWith("scrypt$")),
+    ).toBe(true);
   });
 
   it("incluye pedidos y visitas de demostración", () => {

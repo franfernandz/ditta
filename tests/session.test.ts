@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeSession, encodeSession, type Session } from "@/lib/session";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("sesiones firmadas", () => {
   it("codifica y decodifica una sesión de plataforma", () => {
@@ -37,5 +41,30 @@ describe("sesiones firmadas", () => {
     ).toString("base64url");
 
     expect(decodeSession(`${forgedPayload}.${signature}`)).toBeNull();
+  });
+});
+
+describe("secreto de sesión", () => {
+  const session: Session = { role: "platform", email: "admin@ditta.app" };
+
+  it("exige SESSION_SECRET en producción", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SESSION_SECRET", "");
+
+    expect(() => encodeSession(session)).toThrow(/SESSION_SECRET/);
+  });
+
+  it("rechaza secretos de menos de 32 caracteres en producción", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SESSION_SECRET", "corto");
+
+    expect(() => encodeSession(session)).toThrow(/SESSION_SECRET/);
+  });
+
+  it("acepta un secreto de 32 caracteres o más en producción", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SESSION_SECRET", "x".repeat(32));
+
+    expect(decodeSession(encodeSession(session))).toEqual(session);
   });
 });

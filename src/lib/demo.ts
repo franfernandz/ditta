@@ -1,10 +1,16 @@
 /**
  * Demo mode keeps Mercado Pago usable without real credentials.
- * Set DITTA_DEMO_MODE=false in production to require Mercado Pago or a
- * configured bank transfer alias before enabling checkout.
+ *
+ * Fail-closed: in production it is only enabled when DITTA_DEMO_MODE is
+ * explicitly "true". In development it defaults to true for convenience.
  */
 export function isDemoMode(): boolean {
-  return process.env.DITTA_DEMO_MODE !== "false";
+  const value = process.env.DITTA_DEMO_MODE;
+
+  if (value === "true") return true;
+  if (value === "false") return false;
+
+  return process.env.NODE_ENV !== "production";
 }
 
 export function checkoutEnabled(

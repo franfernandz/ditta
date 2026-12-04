@@ -593,6 +593,20 @@ export async function createUser(
   return user;
 }
 
+export async function updateUserPassword(
+  id: string,
+  passwordHash: string,
+): Promise<User> {
+  const db = await load();
+  const user = db.users.find((entry) => entry.id === id);
+
+  if (!user) throw new Error("Usuario no encontrado");
+
+  user.passwordHash = passwordHash;
+  await save(db);
+  return user;
+}
+
 /**
  * Adaptador local. Implementa el mismo contrato `DataRepository` que
  * Supabase para que la aplicación no note el cambio de backend.
@@ -633,4 +647,5 @@ export const jsonRepository: DataRepository = {
   findUserByEmail,
   getUserById,
   createUser,
+  updateUserPassword,
 };

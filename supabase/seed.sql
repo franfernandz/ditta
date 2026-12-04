@@ -68,7 +68,8 @@ values
 on conflict (id) do nothing;
 
 -- Usuarios demo. Contraseñas: ditta-admin (plataforma) y ditta-store (tiendas).
--- El hash coincide con src/lib/auth.ts: sha256("ditta::v1::" + password).
+-- El hash es el del esquema anterior: sha256("ditta::v1::" + password).
+-- src/lib/auth.ts lo verifica y lo migra a scrypt en el primer inicio de sesión.
 insert into public.users (id, email, name, password_hash, role, store_id)
 values
   (
