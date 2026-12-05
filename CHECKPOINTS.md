@@ -19,3 +19,4 @@ Cada checkpoint corresponde a un commit de Git que se puede restaurar con
 | 2026-12-02T08:11:14Z | Aislar capa de datos y adaptador Supabase modular | `1469552` |
 | 2026-12-04T14:38:53Z | Endurecer autenticacion: scrypt, secreto de sesion y demo fail-closed | `f3d7ec3` |
 | 2026-12-05T06:50:51Z | Landing con directorio, mapa, precios, tutorial y trial | `9a28df1` |
+| 2026-12-05T07:10:35Z | Landing con paleta de marca | `150f2c6` |
