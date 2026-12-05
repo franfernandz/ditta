@@ -100,8 +100,9 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
             Encontrá tiendas cerca tuyo
           </h2>
           <p className="mt-2 max-w-2xl text-[var(--brand-ink-soft)]">
-            Buscá por nombre, categoría, producto, barrio o provincia. Si elegís
-            una zona, te mostramos los locales en el mapa.
+            Buscá por nombre, categoría, producto, barrio o provincia. Cada
+            criterio funciona por separado. Si elegís una zona, también te
+            mostramos los locales en el mapa.
           </p>
         </div>
         <p className="text-sm font-medium text-[var(--brand-strong)]">

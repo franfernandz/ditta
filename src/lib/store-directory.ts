@@ -47,14 +47,20 @@ export function buildDirectoryItem(
   };
 }
 
+/** Un filtro está activo cuando tiene valor y no es el comodín “Todos”. */
+function activeFilterValue(value?: string): string {
+  const normalized = normalizeLocationText(value ?? "");
+  return normalized === normalizeLocationText(ALL_OPTION) ? "" : normalized;
+}
+
 export function filterStores(
   items: StoreDirectoryItem[],
   filters: StoreDirectoryFilters,
 ): StoreDirectoryItem[] {
-  const query = normalizeLocationText(filters.query ?? "");
-  const category = normalizeLocationText(filters.category ?? "");
-  const province = normalizeLocationText(filters.province ?? "");
-  const neighborhood = normalizeLocationText(filters.neighborhood ?? "");
+  const query = activeFilterValue(filters.query);
+  const category = activeFilterValue(filters.category);
+  const province = activeFilterValue(filters.province);
+  const neighborhood = activeFilterValue(filters.neighborhood);
 
   return items.filter((item) => {
     if (category && normalizeLocationText(item.category) !== category) {
@@ -98,7 +104,7 @@ export function listNeighborhoods(
   items: StoreDirectoryItem[],
   province?: string,
 ): string[] {
-  const normalizedProvince = normalizeLocationText(province ?? "");
+  const normalizedProvince = activeFilterValue(province);
   return uniqueSorted(
     items
       .filter(
@@ -112,8 +118,8 @@ export function listNeighborhoods(
 
 export function hasLocationFilter(filters: StoreDirectoryFilters): boolean {
   return Boolean(
-    (filters.province && filters.province !== ALL_OPTION) ||
-      (filters.neighborhood && filters.neighborhood !== ALL_OPTION),
+    activeFilterValue(filters.province) ||
+      activeFilterValue(filters.neighborhood),
   );
 }
 

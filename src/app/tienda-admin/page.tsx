@@ -18,6 +18,7 @@ export default async function PlatformPage() {
   const productCount = new Map(counts.map((entry) => [entry.storeId, entry.products]));
 
   const active = stores.filter((store) => store.status === "active").length;
+  const premium = stores.filter((store) => store.plan === "pro").length;
   const suspended = stores.filter(
     (store) => store.status === "suspended",
   ).length;
@@ -28,7 +29,8 @@ export default async function PlatformPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Tiendas</h1>
           <p className="mt-1 text-sm text-neutral-600">
-            Supervisá las tiendas registradas y suspendé las que lo necesiten.
+            Supervisá las tiendas registradas, otorgá Premium y suspendé las que
+            lo necesiten.
           </p>
         </div>
         <Link href="/tienda-admin/new" className="btn-primary">
@@ -37,10 +39,11 @@ export default async function PlatformPage() {
         </Link>
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: "Total", value: stores.length },
           { label: "Activas", value: active },
+          { label: "Premium", value: premium },
           { label: "Suspendidas", value: suspended },
         ].map((item) => (
           <div key={item.label} className="card p-5">
@@ -89,13 +92,18 @@ export default async function PlatformPage() {
                 </td>
                 <td className="px-4 py-3">
                   <span
+                    title={
+                      store.plan === "pro"
+                        ? "Ditta Pro activado manualmente, sin suscripción"
+                        : "Período de prueba"
+                    }
                     className={
                       store.plan === "pro"
                         ? "rounded-full bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white"
                         : "rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
                     }
                   >
-                    {store.plan === "pro" ? "Pro" : "Trial"}
+                    {store.plan === "pro" ? "Premium" : "Trial"}
                   </span>
                 </td>
                 <td className="px-4 py-3">
@@ -127,6 +135,11 @@ export default async function PlatformPage() {
           </tbody>
         </table>
       </div>
+
+      <p className="mt-3 px-1 text-xs text-neutral-500">
+        Premium equivale al plan Ditta Pro y se activa manualmente desde acá, sin
+        suscripción ni cobro. Usalo para sorteos o tiendas que decidas bonificar.
+      </p>
     </div>
   );
 }

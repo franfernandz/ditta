@@ -531,6 +531,53 @@ Fecha: 2026-12-05 (UTC)
 `150f2c6` — Landing con paleta de marca (2026-12-05T07:10:35Z). Registrado
 también en `CHECKPOINTS.md`.
 
+## Etapa 11 — Filtros independientes y Premium manual
+
+Fecha: 2026-12-05 (UTC)
+
+### Cambios
+
+- **Filtros independientes en la landing:** `filterStores` ahora ignora el comodín
+  `Todos` en categoría, provincia y barrio. Antes el valor inicial `Todos` se
+  trataba como un filtro real y vaciaba los resultados, por lo que había que
+  elegir los tres criterios para ver tiendas. Ahora cada criterio funciona solo y
+  se pueden combinar de a uno, de a dos o los tres.
+- **Barrios sin provincia:** `listNeighborhoods` también ignora `Todos`, así el
+  selector de barrio lista todos los barrios aunque no se haya elegido una
+  provincia.
+- **Copia del directorio:** se aclara que cada criterio funciona por separado.
+- **Premium en el panel de plataforma:** `/tienda-admin` suma un interruptor
+  “Activar Premium” / “Premium activo” por tienda, que llama al `PATCH` existente
+  con `plan: "pro"` o `plan: "trial"`. La activación es manual, sin suscripción ni
+  cobro, pensada para sorteos o cuentas bonificadas.
+- **Visibilidad del plan:** la columna Plan muestra `Premium` / `Trial`, el
+  resumen suma la cantidad de tiendas Premium y una nota explica la activación
+  manual. El panel de la tienda sigue mostrando el plan como Ditta Pro.
+
+### Archivos
+
+- `src/lib/store-directory.ts`, `src/components/landing/store-directory.tsx`
+- `src/app/tienda-admin/page.tsx`, `src/components/tienda-admin/store-actions.tsx`
+- `tests/store-directory.test.ts`
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 23 archivos, 294 tests, 0 fallos |
+| `npm run build` | Compilado, 38 rutas, sin errores |
+
+### Pruebas específicas
+
+| Verificación | Resultado |
+|---|---|
+| Sin filtros la landing lista todas las tiendas | Sí (`2 tiendas`, sin estado vacío) |
+| Solo categoría / solo provincia / solo barrio / solo texto | Cubierto por tests unitarios |
+| `listNeighborhoods` con `Todos` | Lista todos los barrios |
+| `/tienda-admin` con sesión de plataforma | Renderiza “Activar Premium”, “Premium activo” y la nota |
+| `PATCH /api/tienda-admin/stores/[id]` con `plan` | Ya soportado; el interruptor lo usa |
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);

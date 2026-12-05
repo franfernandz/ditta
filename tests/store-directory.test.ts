@@ -64,6 +64,29 @@ describe("directorio de tiendas", () => {
     expect(filterStores(items, { province: "Santa Fe" })).toEqual([luna]);
   });
 
+  it("aplica cada criterio de forma individual sin exigir los demás", () => {
+    const noFilter = {
+      query: "",
+      category: ALL_OPTION,
+      province: ALL_OPTION,
+      neighborhood: ALL_OPTION,
+    };
+
+    expect(filterStores(items, noFilter)).toEqual(items);
+    expect(filterStores(items, { ...noFilter, category: "Cerámica y branding" })).toEqual([
+      luna,
+    ]);
+    expect(filterStores(items, { ...noFilter, province: "CABA" })).toEqual([
+      demo,
+    ]);
+    expect(filterStores(items, { ...noFilter, neighborhood: "Centro" })).toEqual([
+      luna,
+    ]);
+    expect(filterStores(items, { ...noFilter, query: "cuaderno" })).toEqual([
+      demo,
+    ]);
+  });
+
   it("combina filtros y devuelve vacío cuando no hay coincidencias", () => {
     expect(
       filterStores(items, { province: "CABA", category: "Cerámica" }),
@@ -78,6 +101,7 @@ describe("directorio de tiendas", () => {
     ]);
     expect(listProvinces(items)).toEqual(["CABA", "Santa Fe"]);
     expect(listNeighborhoods(items)).toEqual(["Centro", "Palermo"]);
+    expect(listNeighborhoods(items, ALL_OPTION)).toEqual(["Centro", "Palermo"]);
     expect(listNeighborhoods(items, "CABA")).toEqual(["Palermo"]);
   });
 

@@ -96,6 +96,9 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
   `longitude` (estas dos últimas opcionales).
 - La landing (`/`) lista solo tiendas activas. El buscador filtra por nombre,
   categoría, producto, barrio y provincia, sin distinguir mayúsculas ni acentos.
+- Cada criterio funciona por separado: se puede filtrar solo por categoría, solo
+  por provincia o solo por barrio, y combinarlos si se quiere. El comodín “Todos”
+  no cuenta como filtro.
 - Al elegir una provincia o un barrio —o al escribir una zona en el buscador— se
   muestra un mapa Leaflet con OpenStreetMap y un marcador por local.
 - Si una tienda no cargó coordenadas, el mapa usa el centro de su provincia con un
@@ -116,6 +119,9 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
   `prefers-reduced-motion`) y la tabla de precios permite alternar mensual/anual.
 - La activación de Pro es manual desde `/tienda-admin`; no hay cobro real
   implementado. Las tiendas existentes quedan grandfathered como `pro` al migrar.
+- Desde `/tienda-admin` el administrador de la plataforma puede activar o quitar
+  **Premium** (plan Pro) sin suscripción, por ejemplo para sorteos o cuentas que
+  decida bonificar. El cambio se aplica al instante en la tienda.
 - `/admin/settings` muestra el plan y el uso actual (`productos/3`, `ventas/5`).
 
 ### Paleta de marca
