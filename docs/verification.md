@@ -526,6 +526,11 @@ Fecha: 2026-12-05 (UTC)
 | Contraste de textos sobre tinta, rosa y menta | Revisado visualmente |
 | Parallax y animaciones | Respetan `prefers-reduced-motion` |
 
+### Checkpoint
+
+`150f2c6` — Landing con paleta de marca (2026-12-05T07:10:35Z). Registrado
+también en `CHECKPOINTS.md`.
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);
