@@ -21,7 +21,7 @@ const StoreMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-80 items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-100 text-sm text-neutral-500">
+      <div className="flex h-80 items-center justify-center rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-mint)] text-sm text-[var(--brand-ink-soft)]">
         Cargando mapa…
       </div>
     ),
@@ -93,27 +93,27 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
     <section id="buscar" className="container-page scroll-mt-24 py-16">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
+          <span className="landing-kicker text-xs font-semibold uppercase tracking-[0.2em]">
             Directorio
           </span>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight">
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">
             Encontrá tiendas cerca tuyo
           </h2>
-          <p className="mt-2 max-w-2xl text-neutral-600">
+          <p className="mt-2 max-w-2xl text-[var(--brand-ink-soft)]">
             Buscá por nombre, categoría, producto, barrio o provincia. Si elegís
             una zona, te mostramos los locales en el mapa.
           </p>
         </div>
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm font-medium text-[var(--brand-strong)]">
           {filtered.length} {filtered.length === 1 ? "tienda" : "tiendas"}
         </p>
       </div>
 
-      <div className="mt-6 rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="mt-6 rounded-3xl border border-[var(--brand-border)] bg-white p-4 shadow-sm sm:p-5">
         <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
           <label className="relative block">
             <span className="sr-only">Buscar tiendas</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--brand-strong)]" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -172,7 +172,7 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm text-neutral-600 underline hover:text-neutral-900"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm text-[var(--brand-strong)] underline hover:text-[var(--brand-ink)]"
           >
             <X className="h-3.5 w-3.5" />
             Limpiar filtros
@@ -181,9 +181,9 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
       </div>
 
       {showMap ? (
-        <div className="mt-6 overflow-hidden rounded-3xl border border-neutral-200 bg-white p-3 shadow-sm">
-          <div className="mb-3 flex items-center gap-2 px-1 text-sm text-neutral-600">
-            <MapPin className="h-4 w-4" />
+        <div className="mt-6 overflow-hidden rounded-3xl border border-[var(--brand-border)] bg-white p-3 shadow-sm">
+          <div className="mb-3 flex items-center gap-2 px-1 text-sm text-[var(--brand-ink-soft)]">
+            <MapPin className="h-4 w-4 text-[var(--brand-strong)]" />
             <span>
               {neighborhood !== ALL_OPTION
                 ? `${neighborhood}${
@@ -199,10 +199,12 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
       ) : null}
 
       {filtered.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 bg-white p-10 text-center">
-          <Store className="mx-auto h-8 w-8 text-neutral-400" />
-          <p className="mt-3 font-medium">No encontramos tiendas con esos filtros.</p>
-          <p className="mt-1 text-sm text-neutral-600">
+        <div className="mt-8 rounded-2xl border border-dashed border-[var(--brand-border)] bg-white p-10 text-center">
+          <Store className="mx-auto h-8 w-8 text-[var(--brand-primary)]" />
+          <p className="mt-3 font-medium text-[var(--brand-ink)]">
+            No encontramos tiendas con esos filtros.
+          </p>
+          <p className="mt-1 text-sm text-[var(--brand-ink-soft)]">
             Probá con otra categoría, producto o zona.
           </p>
         </div>
@@ -212,7 +214,7 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
             <Link
               key={item.id}
               href={`/${item.slug}`}
-              className="group card flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-md"
+              className="group brand-card flex flex-col p-5 transition hover:-translate-y-0.5 hover:border-[var(--brand-primary)] hover:shadow-md"
             >
               <div className="flex items-center gap-3">
                 {item.photoUrl ? (
@@ -223,26 +225,26 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
                     className="h-12 w-12 rounded-2xl object-cover"
                   />
                 ) : (
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-900 text-sm font-semibold text-white">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-sm font-semibold text-onprimary">
                     {item.name.slice(0, 2).toUpperCase()}
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="truncate font-semibold group-hover:underline">
+                  <p className="truncate font-semibold text-[var(--brand-ink)] group-hover:underline">
                     {item.name}
                   </p>
-                  <p className="truncate text-xs text-neutral-500">
+                  <p className="truncate text-xs text-[var(--brand-strong)]">
                     {item.category}
                   </p>
                 </div>
               </div>
 
-              <p className="mt-3 line-clamp-2 text-sm text-neutral-600">
+              <p className="mt-3 line-clamp-2 text-sm text-[var(--brand-ink-soft)]">
                 {item.profile}
               </p>
 
-              <p className="mt-3 flex items-center gap-1.5 text-xs text-neutral-500">
-                <MapPin className="h-3.5 w-3.5" />
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-[var(--brand-ink-soft)]">
+                <MapPin className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
                 {[item.neighborhood, item.province].filter(Boolean).join(", ") ||
                   item.address}
               </p>
@@ -252,7 +254,7 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
                   {item.products.slice(0, 3).map((product) => (
                     <span
                       key={product}
-                      className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600"
+                      className="rounded-full bg-[var(--brand-secondary)] px-2 py-0.5 text-xs text-[var(--brand-ink)]"
                     >
                       {product}
                     </span>
@@ -265,7 +267,7 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
       )}
 
       {!showMap && filtered.length > 0 ? (
-        <p className="mt-4 text-sm text-neutral-500">
+        <p className="mt-4 text-sm text-[var(--brand-ink-soft)]">
           Elegí una provincia o un barrio para ver las tiendas en el mapa.
         </p>
       ) : null}

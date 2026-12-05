@@ -52,7 +52,7 @@ export function StoreMap({ stores }: { stores: MapStore[] }) {
 
     const icon = L.divIcon({
       className: "",
-      html: '<span style="display:block;width:18px;height:18px;border-radius:9999px;background:#111827;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(15,23,42,.45)"></span>',
+      html: '<span style="display:block;width:18px;height:18px;border-radius:9999px;background:#f887de;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(43,15,39,.35)"></span>',
       iconSize: [18, 18],
       iconAnchor: [9, 9],
       popupAnchor: [0, -10],
@@ -86,7 +86,7 @@ export function StoreMap({ stores }: { stores: MapStore[] }) {
       ref={containerRef}
       role="application"
       aria-label="Mapa de tiendas filtradas"
-      className="h-80 w-full rounded-2xl border border-neutral-200 bg-neutral-100"
+      className="h-80 w-full rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-mint)]"
     />
   );
 }

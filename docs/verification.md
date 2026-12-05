@@ -476,6 +476,56 @@ Fecha: 2026-12-05 (UTC)
 `9a28df1` — Landing con directorio, mapa, precios, tutorial y trial
 (2026-12-05T06:50:51Z). Registrado también en `CHECKPOINTS.md`.
 
+## Etapa 10 — Landing con la paleta de marca
+
+Fecha: 2026-12-05 (UTC)
+
+### Cambios
+
+- **Paleta de marca scoped:** la landing pública usa `#F887DE` (rosa) y
+  `#DDFFF7` (menta) como colores de marca. En `src/app/globals.css` se definen los
+  tokens `--brand-primary`, `--brand-secondary`, `--brand-ink`, `--brand-ink-soft`,
+  `--brand-strong`, `--brand-surface`, `--brand-mint` y `--brand-border`.
+- **Alcance:** las clases se aplican bajo `.landing` (`brand-card`, `brand-chip`,
+  `btn-brand`, `btn-mint`, `btn-outline-brand`, `brand-icon`, `landing-kicker`).
+  Solo las usan `src/app/page.tsx` y los componentes de `src/components/landing/`;
+  las tiendas públicas y los paneles de administración conservan su tema.
+- **Header y hero:** logo, chip de “sin comisiones”, métricas y tarjeta demo con
+  superficies y acentos de marca. El parallax decorativo usa los mismos tonos.
+- **Directorio y mapa:** buscador, filtros, estado vacío, tarjetas de tienda y
+  marcador de Leaflet con el rosa de marca; el mapa mantiene el fondo menta.
+- **Tutorial sticky:** panel del asistente sobre tinta de marca, burbujas rosa y
+  menta, paso activo y barra de progreso con los nuevos tonos.
+- **Precios:** toggle mensual/anual, aclaración animada del trial (`trial-accent`)
+  y tarjetas de Prueba/Pro reestiladas; Pro conserva el fondo tinta con acentos
+  rosa y menta.
+- **CTA final y footer:** fondo tinta, botón rosa de marca, enlace secundario menta
+  y footer con bordes y enlaces de marca.
+
+### Archivos
+
+- `src/app/globals.css`, `src/app/page.tsx`
+- `src/components/landing/store-directory.tsx`, `store-map.tsx`,
+  `assistant-tutorial.tsx`, `pricing.tsx`, `final-cta.tsx`
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 23 archivos, 293 tests, 0 fallos |
+| `npm run build` | Compilado, 38 rutas, sin errores |
+
+### Pruebas específicas
+
+| Verificación | Resultado |
+|---|---|
+| `/`, `/demo`, `/estudio-luna`, `/login`, `/register` | 200 |
+| Landing contiene directorio, tutorial, precios, CTA y `trial-accent` | Sí |
+| Clases de marca solo en la landing | Confirmado; no aparecen en tienda ni admin |
+| Contraste de textos sobre tinta, rosa y menta | Revisado visualmente |
+| Parallax y animaciones | Respetan `prefers-reduced-motion` |
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);

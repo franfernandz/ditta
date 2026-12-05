@@ -41,30 +41,30 @@ export function Pricing() {
         speed={0.12}
         className="pointer-events-none absolute -left-32 top-20 h-80 w-80 opacity-70"
       >
-        <div className="h-full w-full rounded-full bg-gradient-to-br from-sky-200 via-pink-100 to-amber-100 blur-3xl" />
+        <div className="h-full w-full rounded-full bg-gradient-to-br from-[#ddfff7] via-[#f887de]/30 to-[#f887de]/10 blur-3xl" />
       </Parallax>
 
       <div className="container-page relative">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
+          <span className="landing-kicker text-xs font-semibold uppercase tracking-[0.2em]">
             Precios
           </span>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--brand-ink)] sm:text-4xl">
             Empezá gratis, crecé con Ditta Pro
           </h2>
-          <p className="mt-3 text-neutral-600">
+          <p className="mt-3 text-[var(--brand-ink-soft)]">
             Sin comisiones por venta. Elegí el plan que acompañe el momento de
             tu tienda.
           </p>
 
-          <div className="mt-6 inline-flex rounded-full border border-neutral-200 bg-white p-1 text-sm shadow-sm">
+          <div className="mt-6 inline-flex rounded-full border border-[var(--brand-border)] bg-white p-1 text-sm shadow-sm">
             <button
               type="button"
               onClick={() => setBilling("monthly")}
               className={
                 billing === "monthly"
-                  ? "rounded-full bg-neutral-900 px-4 py-2 font-semibold text-white"
-                  : "rounded-full px-4 py-2 text-neutral-600 hover:text-neutral-900"
+                  ? "rounded-full bg-[var(--brand-primary)] px-4 py-2 font-semibold text-[var(--brand-ink)]"
+                  : "rounded-full px-4 py-2 text-[var(--brand-ink-soft)] hover:text-[var(--brand-strong)]"
               }
             >
               Mensual
@@ -74,12 +74,12 @@ export function Pricing() {
               onClick={() => setBilling("yearly")}
               className={
                 billing === "yearly"
-                  ? "rounded-full bg-neutral-900 px-4 py-2 font-semibold text-white"
-                  : "rounded-full px-4 py-2 text-neutral-600 hover:text-neutral-900"
+                  ? "rounded-full bg-[var(--brand-primary)] px-4 py-2 font-semibold text-[var(--brand-ink)]"
+                  : "rounded-full px-4 py-2 text-[var(--brand-ink-soft)] hover:text-[var(--brand-strong)]"
               }
             >
               Anual
-              <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+              <span className="ml-1.5 rounded-full bg-[var(--brand-secondary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--brand-ink)]">
                 ahorrás {formatARS(yearlySaving)}
               </span>
             </button>
@@ -87,62 +87,64 @@ export function Pricing() {
         </div>
 
         <p className="trial-accent mx-auto mt-6 max-w-2xl rounded-2xl px-4 py-3 text-center text-sm font-medium">
-          <Sparkles className="mr-1.5 inline h-4 w-4" />
+          <Sparkles className="mr-1.5 inline h-4 w-4 text-[var(--brand-strong)]" />
           Al registrarte arrancás con un período de prueba de{" "}
           <strong>{TRIAL_PRODUCT_LIMIT} productos</strong> y{" "}
           <strong>{TRIAL_SALES_LIMIT} ventas</strong>.
         </p>
 
         <div className="mx-auto mt-8 grid max-w-4xl gap-5 lg:grid-cols-2">
-          <div className="card flex flex-col p-6">
-            <p className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          <div className="brand-card flex flex-col p-6">
+            <p className="text-sm font-semibold uppercase tracking-wide text-[var(--brand-strong)]">
               Prueba
             </p>
-            <p className="mt-3 text-4xl font-semibold tracking-tight">Gratis</p>
-            <p className="mt-1 text-sm text-neutral-600">
+            <p className="mt-3 text-4xl font-semibold tracking-tight text-[var(--brand-ink)]">
+              Gratis
+            </p>
+            <p className="mt-1 text-sm text-[var(--brand-ink-soft)]">
               Para probar Ditta con tu catálogo inicial.
             </p>
 
             <ul className="mt-6 space-y-2 text-sm">
               {trialFeatures.map((feature) => (
                 <li key={feature} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 text-emerald-600" />
+                  <Check className="mt-0.5 h-4 w-4 text-[var(--brand-strong)]" />
                   {feature}
                 </li>
               ))}
             </ul>
 
-            <Link href="/register" className="btn-ghost mt-6 w-full">
+            <Link href="/register" className="btn-mint mt-6 w-full">
               Empezar gratis
             </Link>
           </div>
 
-          <div className="relative flex flex-col overflow-hidden rounded-3xl border border-neutral-900 bg-neutral-950 p-6 text-white shadow-soft">
-            <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-gradient-to-br from-pink-400/40 to-sky-400/30 blur-2xl" />
+          <div className="relative flex flex-col overflow-hidden rounded-3xl border border-[var(--brand-ink)] bg-[var(--brand-ink)] p-6 text-white shadow-soft">
+            <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-gradient-to-br from-[#f887de]/60 to-[#ddfff7]/40 blur-2xl" />
             <div className="relative flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-wide text-neutral-400">
+                <p className="text-sm font-semibold uppercase tracking-wide text-[#e7cfe2]">
                   Ditta Pro
                 </p>
                 <p className="mt-3 flex items-baseline gap-2 text-4xl font-semibold tracking-tight">
                   {formatARS(price)}
-                  <span className="text-sm font-normal text-neutral-400">
+                  <span className="text-sm font-normal text-[#e7cfe2]">
                     {period}
                   </span>
                 </p>
               </div>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white">
+              <span className="rounded-full bg-[var(--brand-secondary)] px-2.5 py-1 text-xs font-medium text-[var(--brand-ink)]">
                 Recomendado
               </span>
             </div>
 
             {billing === "yearly" ? (
-              <p className="relative mt-2 text-xs text-emerald-300">
+              <p className="relative mt-2 text-xs text-[#ddfff7]">
                 Equivale a {formatARS(Math.round(DITTA_PRO_YEARLY_CENTS / 12))} por
                 mes. Ahorrás {formatARS(yearlySaving)} al año.
               </p>
             ) : (
-              <p className="relative mt-2 text-xs text-neutral-400">
+              <p className="relative mt-2 text-xs text-[#e7cfe2]">
                 Facturación mensual. Podés cancelar cuando quieras.
               </p>
             )}
@@ -150,23 +152,20 @@ export function Pricing() {
             <ul className="relative mt-6 space-y-2 text-sm">
               {proFeatures.map((feature) => (
                 <li key={feature} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 text-emerald-400" />
+                  <Check className="mt-0.5 h-4 w-4 text-[var(--brand-primary)]" />
                   {feature}
                 </li>
               ))}
             </ul>
 
-            <Link
-              href="/register"
-              className="relative mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-100"
-            >
+            <Link href="/register" className="btn-brand relative mt-6 w-full">
               Crear mi tienda
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-neutral-500">
+        <p className="mt-6 text-center text-xs text-[var(--brand-ink-soft)]">
           Precios en pesos argentinos. El período de prueba no requiere tarjeta.
           Ditta no cobra comisiones por venta.
         </p>

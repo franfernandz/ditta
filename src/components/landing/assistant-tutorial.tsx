@@ -93,24 +93,24 @@ export function AssistantTutorial() {
   return (
     <section
       id="tutorial"
-      className="relative scroll-mt-24 overflow-hidden border-y border-neutral-200 bg-white"
+      className="relative scroll-mt-24 overflow-hidden border-y border-[var(--brand-border)] bg-[var(--brand-mint)]"
     >
       <Parallax
         speed={0.18}
         className="pointer-events-none absolute -right-24 top-10 h-72 w-72 opacity-60"
       >
-        <div className="h-full w-full rounded-full bg-gradient-to-br from-pink-200 via-amber-100 to-sky-200 blur-3xl" />
+        <div className="h-full w-full rounded-full bg-gradient-to-br from-[#f887de]/45 via-[#ddfff7] to-[#f887de]/25 blur-3xl" />
       </Parallax>
 
       <div className="container-page relative py-16 lg:py-24">
         <div className="max-w-2xl">
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
+          <span className="landing-kicker text-xs font-semibold uppercase tracking-[0.2em]">
             Cómo funciona
           </span>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--brand-ink)] sm:text-4xl">
             Ditta y su asistente, paso a paso
           </h2>
-          <p className="mt-3 text-neutral-600">
+          <p className="mt-3 text-[var(--brand-ink-soft)]">
             Una tienda completa sin pelear con configuraciones. Deslizá y mirá
             cómo el asistente resuelve cada tarea.
           </p>
@@ -118,19 +118,19 @@ export function AssistantTutorial() {
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-3xl border border-neutral-200 bg-neutral-950 p-4 text-white shadow-soft sm:p-6">
+            <div className="rounded-3xl border border-[var(--brand-ink)]/10 bg-[var(--brand-ink)] p-4 text-white shadow-soft sm:p-6">
               <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-primary)] text-[var(--brand-ink)]">
                   <Sparkles className="h-4 w-4" />
                 </span>
                 <div>
                   <p className="text-sm font-semibold">Asistente Ditta</p>
-                  <p className="text-xs text-neutral-400">
+                  <p className="text-xs text-[#e7cfe2]">
                     {step.title}
                   </p>
                 </div>
-                <span className="ml-auto flex items-center gap-1 text-[10px] uppercase tracking-wide text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <span className="ml-auto flex items-center gap-1 text-[10px] uppercase tracking-wide text-[#ddfff7]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#ddfff7]" />
                   En línea
                 </span>
               </div>
@@ -141,8 +141,8 @@ export function AssistantTutorial() {
                     key={message.text}
                     className={
                       message.from === "user"
-                        ? "tutorial-bubble ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-white/10 px-3 py-2 text-sm"
-                        : "tutorial-bubble max-w-[90%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-sm text-neutral-900"
+                        ? "tutorial-bubble ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[var(--brand-primary)]/25 px-3 py-2 text-sm text-white"
+                        : "tutorial-bubble max-w-[90%] rounded-2xl rounded-tl-sm bg-[var(--brand-secondary)] px-3 py-2 text-sm text-[var(--brand-ink)]"
                     }
                   >
                     {message.text}
@@ -150,12 +150,12 @@ export function AssistantTutorial() {
                 ))}
               </div>
 
-              <div className="mt-5 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-neutral-400">
+              <div className="mt-5 flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-[#e7cfe2]">
                 <span>Escribí lo que querés hacer…</span>
                 <span className="ml-auto flex items-center gap-1">
-                  <span className="typing-dot h-1.5 w-1.5 rounded-full bg-white/60" />
-                  <span className="typing-dot h-1.5 w-1.5 rounded-full bg-white/60" />
-                  <span className="typing-dot h-1.5 w-1.5 rounded-full bg-white/60" />
+                  <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)]" />
+                  <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[var(--brand-secondary)]" />
+                  <span className="typing-dot h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)]" />
                 </span>
               </div>
             </div>
@@ -166,8 +166,8 @@ export function AssistantTutorial() {
                   key={item.title}
                   className={
                     index === active
-                      ? "h-1.5 flex-1 rounded-full bg-neutral-900 transition-all"
-                      : "h-1.5 flex-1 rounded-full bg-neutral-200 transition-all"
+                      ? "h-1.5 flex-1 rounded-full bg-[var(--brand-primary)] transition-all"
+                      : "h-1.5 flex-1 rounded-full bg-[var(--brand-border)] transition-all"
                   }
                 />
               ))}
@@ -187,7 +187,7 @@ export function AssistantTutorial() {
                   }}
                   className={
                     isActive
-                      ? "rounded-3xl border border-neutral-900/10 bg-neutral-50 p-5 shadow-sm transition"
+                      ? "rounded-3xl border border-[var(--brand-border)] bg-[var(--brand-surface)] p-5 shadow-sm transition"
                       : "rounded-3xl border border-transparent p-5 opacity-70 transition"
                   }
                 >
@@ -195,20 +195,20 @@ export function AssistantTutorial() {
                     <span
                       className={
                         isActive
-                          ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-neutral-900 text-white"
-                          : "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-neutral-200 text-neutral-700"
+                          ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-primary)] text-[var(--brand-ink)]"
+                          : "flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-secondary)] text-[var(--brand-ink)]"
                       }
                     >
                       <Icon className="h-5 w-5" />
                     </span>
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand-strong)]">
                         Paso {index + 1}
                       </p>
-                      <h3 className="mt-1 text-xl font-semibold tracking-tight">
+                      <h3 className="mt-1 text-xl font-semibold tracking-tight text-[var(--brand-ink)]">
                         {item.title}
                       </h3>
-                      <p className="mt-2 text-neutral-600">{item.text}</p>
+                      <p className="mt-2 text-[var(--brand-ink-soft)]">{item.text}</p>
                     </div>
                   </div>
                 </div>

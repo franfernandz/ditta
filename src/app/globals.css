@@ -9,6 +9,17 @@
   --color-on-secondary: #000000;
   --font-heading: Georgia, serif;
   --font-body: system-ui, sans-serif;
+
+  /* Paleta de marca de Ditta, usada por la landing pública. */
+  --brand-primary: #f887de;
+  --brand-primary-hover: #f56fd5;
+  --brand-secondary: #ddfff7;
+  --brand-ink: #2b0f27;
+  --brand-ink-soft: #6b5566;
+  --brand-strong: #a21c86;
+  --brand-surface: #fff8fd;
+  --brand-mint: #f3fffc;
+  --brand-border: #f3d6ee;
 }
 
 @layer base {
@@ -99,6 +110,98 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
+
+  /* --- Landing pública con la paleta de marca --- */
+
+  .landing {
+    background:
+      radial-gradient(
+        1100px 560px at 8% -12%,
+        rgba(248, 135, 222, 0.22),
+        transparent 62%
+      ),
+      radial-gradient(
+        900px 520px at 96% -4%,
+        rgba(221, 255, 247, 0.85),
+        transparent 58%
+      ),
+      linear-gradient(180deg, #fff8fd 0%, #ffffff 42%, #f4fffc 100%);
+    color: var(--brand-ink);
+  }
+
+  .landing .landing-kicker {
+    color: var(--brand-strong);
+  }
+
+  .landing .brand-card {
+    @apply rounded-3xl border bg-white shadow-sm;
+    border-color: var(--brand-border);
+  }
+
+  .landing .brand-chip {
+    @apply inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium;
+    border-color: var(--brand-border);
+    background-color: var(--brand-mint);
+    color: var(--brand-ink);
+  }
+
+  .landing .btn-brand {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    background-color: var(--brand-primary);
+    color: var(--brand-ink);
+    box-shadow: 0 14px 32px -16px rgba(248, 135, 222, 0.95);
+  }
+
+  .landing .btn-brand:hover {
+    background-color: var(--brand-primary-hover);
+  }
+
+  .landing .btn-mint {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    border-color: var(--brand-border);
+    background-color: var(--brand-secondary);
+    color: var(--brand-ink);
+  }
+
+  .landing .btn-mint:hover {
+    background-color: #cffcf2;
+  }
+
+  .landing .btn-outline-brand {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition;
+    border-color: var(--brand-primary);
+    background-color: rgba(255, 255, 255, 0.72);
+    color: var(--brand-ink);
+  }
+
+  .landing .btn-outline-brand:hover {
+    background-color: var(--brand-secondary);
+  }
+
+  .landing .landing-link {
+    color: var(--brand-strong);
+  }
+
+  .landing .landing-link:hover {
+    color: var(--brand-ink);
+  }
+
+  .landing .brand-icon {
+    @apply flex h-10 w-10 items-center justify-center rounded-xl;
+    background-color: var(--brand-secondary);
+    color: var(--brand-strong);
+  }
+}
+
+@layer utilities {
+  .landing .input {
+    border-color: var(--brand-border);
+  }
+
+  .landing .input:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(248, 135, 222, 0.25);
+  }
 }
 
 /* Assistant typing indicator */
@@ -141,9 +244,15 @@
   border: 1px solid transparent;
   background:
     linear-gradient(#ffffff, #ffffff) padding-box,
-    linear-gradient(110deg, #f9a8d4, #fde68a, #bae6fd, #f9a8d4) border-box;
+    linear-gradient(
+        110deg,
+        var(--brand-primary),
+        var(--brand-secondary),
+        var(--brand-primary)
+      )
+      border-box;
   background-size: auto, 300% 100%;
-  color: #18181b;
+  color: var(--brand-ink);
   animation: ditta-shimmer 6s linear infinite;
 }
 

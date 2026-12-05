@@ -118,6 +118,16 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
   implementado. Las tiendas existentes quedan grandfathered como `pro` al migrar.
 - `/admin/settings` muestra el plan y el uso actual (`productos/3`, `ventas/5`).
 
+### Paleta de marca
+
+- La landing pública usa la identidad de Ditta con `#F887DE` (rosa) y `#DDFFF7`
+  (menta) como colores principales, apoyados en tonos de tinta y superficies
+  derivados.
+- Los tokens `--brand-*` viven en `src/app/globals.css` y se aplican con clases
+  scoped bajo `.landing` (`brand-card`, `brand-chip`, `btn-brand`, `btn-mint`,
+  `brand-icon`, etc.). Las tiendas públicas y los paneles de administración
+  conservan su propio tema y no heredan esta paleta.
+
 ## Imágenes
 
 - Las imágenes nuevas se cargan solo desde el dispositivo: archivo o cámara. No se
