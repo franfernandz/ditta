@@ -473,7 +473,8 @@ Fecha: 2026-12-05 (UTC)
 
 ### Checkpoint
 
-Se registra al cierre de la etapa en `CHECKPOINTS.md`.
+`9a28df1` — Landing con directorio, mapa, precios, tutorial y trial
+(2026-12-05T06:50:51Z). Registrado también en `CHECKPOINTS.md`.
 
 ## Limitaciones conocidas
 
