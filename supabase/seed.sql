@@ -3,7 +3,7 @@
 -- Las contraseñas corresponden a la demo: ditta-admin / ditta-store.
 
 insert into public.stores
-  (id, slug, name, profile, address, contact, whatsapp, email, theme_id, transfer_alias, transfer_discount_percent, status, owner_email, delivery_notes)
+  (id, slug, name, profile, address, category, neighborhood, province, latitude, longitude, contact, whatsapp, email, theme_id, transfer_alias, transfer_discount_percent, status, plan, owner_email, delivery_notes)
 values
   (
     '11111111-1111-4111-8111-111111111111',
@@ -11,6 +11,11 @@ values
     'Ditta Demo',
     'Tienda de demostración con productos y servicios para probar el flujo completo de Ditta.',
     'Av. Corrientes 1234, CABA',
+    'Arte y diseño',
+    'Palermo',
+    'CABA',
+    -34.6037,
+    -58.3816,
     '+54 9 11 2345-6789',
     '5491123456789',
     'demo@ditta.app',
@@ -18,6 +23,7 @@ values
     'ditta.demo',
     10,
     'active',
+    'pro',
     'demo@ditta.app',
     'Retiro por el local o envío a coordinar por WhatsApp.'
   ),
@@ -27,6 +33,11 @@ values
     'Estudio Luna',
     'Objetos de cerámica y asesorías de marca para proyectos pequeños.',
     'Pasaje del Sol 88, Rosario',
+    'Cerámica y branding',
+    'Centro',
+    'Santa Fe',
+    -32.9468,
+    -60.6393,
     '+54 9 341 555-0199',
     '5493415550199',
     'hola@estudioluna.ar',
@@ -34,10 +45,30 @@ values
     'luna.taller',
     5,
     'active',
+    'trial',
     'hola@estudioluna.ar',
     'Envíos a todo el país por correo. Retiro sin cargo en el taller.'
   )
 on conflict (slug) do nothing;
+
+-- Completa los datos de ubicación en bases creadas antes del directorio público.
+update public.stores set
+  category = 'Arte y diseño',
+  neighborhood = 'Palermo',
+  province = 'CABA',
+  latitude = -34.6037,
+  longitude = -58.3816,
+  plan = 'pro'
+where slug = 'demo';
+
+update public.stores set
+  category = 'Cerámica y branding',
+  neighborhood = 'Centro',
+  province = 'Santa Fe',
+  latitude = -32.9468,
+  longitude = -60.6393,
+  plan = 'trial'
+where slug = 'estudio-luna';
 
 insert into public.products
   (id, store_id, name, description, price_cents, stock, type, calendar_enabled, duration_minutes, capacity_per_slot, status)

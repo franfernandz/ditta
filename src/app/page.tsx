@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   CalendarClock,
+  MapPin,
   MessageCircle,
   Palette,
   ShieldCheck,
@@ -9,24 +10,59 @@ import {
   Store,
 } from "lucide-react";
 import { THEMES, THEME_IDS } from "@/lib/themes";
+import { listProducts, listStores } from "@/lib/data/db";
+import { buildDirectoryItem, type StoreDirectoryItem } from "@/lib/store-directory";
+import { AssistantTutorial } from "@/components/landing/assistant-tutorial";
+import { FinalCta } from "@/components/landing/final-cta";
+import { Parallax } from "@/components/landing/parallax";
+import { Pricing } from "@/components/landing/pricing";
+import { StoreDirectory } from "@/components/landing/store-directory";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+async function loadDirectory(): Promise<StoreDirectoryItem[]> {
+  const stores = (await listStores()).filter(
+    (store) => store.status === "active",
+  );
+
+  return Promise.all(
+    stores.map(async (store) =>
+      buildDirectoryItem(store, await listProducts(store.id)),
+    ),
+  );
+}
+
+export default async function HomePage() {
+  const directory = await loadDirectory();
+
   return (
-    <main className="min-h-screen">
-      <header className="border-b border-neutral-200 bg-white/80 backdrop-blur">
-        <div className="container-page flex h-16 items-center justify-between">
+    <main className="relative min-h-screen overflow-x-hidden">
+      <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/85 backdrop-blur">
+        <div className="container-page flex h-16 items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-900 text-sm font-bold text-white">
               D
             </span>
             <span className="text-lg font-semibold tracking-tight">Ditta</span>
           </Link>
-          <nav className="flex items-center gap-2 text-sm">
+          <nav className="flex items-center gap-1 text-sm sm:gap-2">
             <Link
-              href="/demo"
+              href="#buscar"
+              className="hidden rounded-lg px-3 py-2 text-neutral-600 hover:text-neutral-900 md:block"
+            >
+              Buscar tiendas
+            </Link>
+            <Link
+              href="#tutorial"
+              className="hidden rounded-lg px-3 py-2 text-neutral-600 hover:text-neutral-900 md:block"
+            >
+              Cómo funciona
+            </Link>
+            <Link
+              href="#precios"
               className="hidden rounded-lg px-3 py-2 text-neutral-600 hover:text-neutral-900 sm:block"
             >
-              Tienda demo
+              Precios
             </Link>
             <Link
               href="/login"
@@ -44,7 +80,14 @@ export default function HomePage() {
         </div>
       </header>
 
-      <section className="container-page grid gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
+      <section className="relative container-page grid gap-12 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24">
+        <Parallax
+          speed={0.1}
+          className="pointer-events-none absolute -left-32 top-10 -z-10 h-80 w-80 opacity-70"
+        >
+          <div className="h-full w-full rounded-full bg-gradient-to-br from-amber-100 via-pink-100 to-transparent blur-3xl" />
+        </Parallax>
+
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-600">
             <Sparkles className="h-3.5 w-3.5" />
@@ -67,10 +110,11 @@ export default function HomePage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/demo"
+              href="#buscar"
               className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100"
             >
-              Ver tienda demo
+              <MapPin className="h-4 w-4" />
+              Buscar tiendas
             </Link>
           </div>
           <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 text-sm">
@@ -90,7 +134,12 @@ export default function HomePage() {
         </div>
 
         <div className="relative">
-          <div className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-pink-100 via-neutral-100 to-sky-100 blur-2xl" />
+          <Parallax
+            speed={0.16}
+            className="pointer-events-none absolute -inset-10 -z-10"
+          >
+            <div className="h-full w-full rounded-[2.5rem] bg-gradient-to-br from-pink-100 via-neutral-100 to-sky-100 blur-2xl" />
+          </Parallax>
           <div className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-soft">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-900 text-lg font-semibold text-white">
@@ -131,8 +180,20 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-y border-neutral-200 bg-white">
-        <div className="container-page grid gap-8 py-14 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="border-y border-neutral-200 bg-white">
+        <StoreDirectory items={directory} />
+      </div>
+
+      <section id="funciones" className="container-page scroll-mt-24 py-16">
+        <div className="max-w-2xl">
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
+            Todo incluido
+          </span>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight">
+            Lo que necesitás para vender, sin sumar herramientas
+          </h2>
+        </div>
+        <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
               icon: Store,
@@ -160,21 +221,25 @@ export default function HomePage() {
               text: "Colores y tipografías curadas, aplicadas por tokens y siempre responsive.",
             },
             {
-              icon: MessageCircle,
-              title: "Contacto directo por WhatsApp",
-              text: "Un botón de WhatsApp en toda la tienda y la opción de mostrar tu email.",
+              icon: MapPin,
+              title: "Directorio con mapa",
+              text: "Tus clientes encuentran tiendas por categoría, producto, barrio y provincia.",
             },
           ].map(({ icon: Icon, title, text }) => (
             <div key={title}>
               <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100">
                 <Icon className="h-5 w-5" />
               </div>
-              <h2 className="text-base font-semibold">{title}</h2>
+              <h3 className="text-base font-semibold">{title}</h3>
               <p className="mt-1 text-sm text-neutral-600">{text}</p>
             </div>
           ))}
         </div>
       </section>
+
+      <AssistantTutorial />
+
+      <Pricing />
 
       <section className="container-page py-16">
         <h2 className="text-2xl font-semibold tracking-tight">
@@ -209,10 +274,22 @@ export default function HomePage() {
         </div>
       </section>
 
+      <FinalCta />
+
       <footer className="border-t border-neutral-200 bg-white">
-        <div className="container-page flex flex-col gap-2 py-8 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-page flex flex-col gap-3 py-8 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Ditta. Precios en pesos argentinos.</p>
-          <p>Hecho para vender sin comisiones por venta.</p>
+          <div className="flex flex-wrap gap-4">
+            <Link href="#buscar" className="hover:text-neutral-900">
+              Buscar tiendas
+            </Link>
+            <Link href="#precios" className="hover:text-neutral-900">
+              Precios
+            </Link>
+            <Link href="/register" className="hover:text-neutral-900">
+              Crear mi tienda
+            </Link>
+          </div>
         </div>
       </footer>
     </main>

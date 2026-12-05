@@ -17,6 +17,7 @@ import { describeCouponDiscount } from "@/lib/coupons";
 import { formatCouponForMessage } from "@/lib/assistant";
 import { isThemeId, THEMES } from "@/lib/themes";
 import { normalizeAvailability } from "@/lib/availability";
+import { assertCanAddProduct, isTrialLimitError } from "@/lib/trial-server";
 import type { Coupon, Product } from "@/lib/types";
 
 interface Payload {
@@ -84,6 +85,8 @@ export async function POST(request: Request) {
         }
 
         const type = payload.type === "service" ? "service" : "product";
+
+        await assertCanAddProduct(session.storeId);
 
         const product = await createProduct({
           storeId: session.storeId,
@@ -239,6 +242,11 @@ export async function POST(request: Request) {
 
         const status: Product["status"] =
           payload.status === "draft" ? "draft" : "active";
+
+        if (product.status === "archived") {
+          await assertCanAddProduct(session.storeId);
+        }
+
         await updateProduct(product.id, { status });
         return NextResponse.json({
           message: `Listo. Restauré “${product.name}” en tu catálogo.`,
@@ -494,6 +502,10 @@ export async function POST(request: Request) {
         );
     }
   } catch (error) {
+    if (isTrialLimitError(error)) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+
     console.error("assistant apply error", error);
     return NextResponse.json(
       { error: "No pude aplicar el cambio." },

@@ -1,5 +1,37 @@
-import type { CartItem, Product, Reservation } from "@/lib/types";
+import type { CartItem, Product, Reservation, Store } from "@/lib/types";
 import { defaultAvailability } from "@/lib/availability";
+
+export function makeStore(overrides: Partial<Store> = {}): Store {
+  return {
+    id: "store-1",
+    slug: "demo",
+    name: "Tienda Demo",
+    profile: "Perfil",
+    photoUrl: null,
+    address: "Calle 123",
+    category: "Artesanías",
+    neighborhood: "Centro",
+    province: "CABA",
+    latitude: null,
+    longitude: null,
+    contact: "1155550000",
+    whatsapp: "5491155550000",
+    email: "demo@ditta.app",
+    themeId: "original",
+    instagramToken: null,
+    mpAccessToken: null,
+    transferAlias: null,
+    transferDiscountPercent: 0,
+    status: "active",
+    plan: "trial",
+    reserveOnHolidays: true,
+    ownerEmail: "demo@ditta.app",
+    deliveryNotes: null,
+    createdAt: "2026-11-01T12:00:00.000Z",
+    updatedAt: "2026-11-01T12:00:00.000Z",
+    ...overrides,
+  };
+}
 
 export function makeProduct(overrides: Partial<Product> = {}): Product {
   return {

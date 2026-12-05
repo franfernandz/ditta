@@ -1,4 +1,5 @@
 export type StoreStatus = "pending" | "active" | "suspended";
+export type StorePlan = "trial" | "pro";
 export type ProductType = "product" | "service";
 export type ProductStatus = "draft" | "active" | "archived";
 export type OrderStatus = "pending_payment" | "paid" | "failed" | "cancelled";
@@ -30,6 +31,11 @@ export interface Store {
   profile: string;
   photoUrl: string | null;
   address: string;
+  category: string;
+  neighborhood: string;
+  province: string;
+  latitude: number | null;
+  longitude: number | null;
   contact: string;
   whatsapp: string;
   email: string | null;
@@ -40,6 +46,7 @@ export interface Store {
   /** Descuento entero (0-100) aplicado al pagar con transferencia. */
   transferDiscountPercent: number;
   status: StoreStatus;
+  plan: StorePlan;
   reserveOnHolidays: boolean;
   ownerEmail: string | null;
   deliveryNotes: string | null;

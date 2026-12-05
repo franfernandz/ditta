@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { QUICK_PRODUCTS_HELP, parseQuickProducts } from "@/lib/product-input";
+import { PROVINCES, STORE_CATEGORIES } from "@/lib/locations";
 import { slugify } from "@/lib/utils";
 import { ImageUploader } from "@/components/admin/image-uploader";
 
@@ -14,6 +15,9 @@ interface FormState {
   slug: string;
   profile: string;
   address: string;
+  category: string;
+  neighborhood: string;
+  province: string;
   contact: string;
   whatsapp: string;
   contactEmail: string;
@@ -30,6 +34,9 @@ const initialState: FormState = {
   slug: "",
   profile: "",
   address: "",
+  category: "",
+  neighborhood: "",
+  province: "",
   contact: "",
   whatsapp: "",
   contactEmail: "",
@@ -259,6 +266,60 @@ export function RegisterForm() {
               onChange={(event) => update("contact", event.target.value)}
               placeholder="+54 9 11 5555-5555"
             />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="category" className="label">
+              Categoría
+            </label>
+            <select
+              id="category"
+              required
+              className="input"
+              value={form.category}
+              onChange={(event) => update("category", event.target.value)}
+            >
+              <option value="">Elegí una categoría</option>
+              {STORE_CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="neighborhood" className="label">
+              Barrio
+            </label>
+            <input
+              id="neighborhood"
+              required
+              className="input"
+              value={form.neighborhood}
+              onChange={(event) => update("neighborhood", event.target.value)}
+              placeholder="Palermo"
+            />
+          </div>
+          <div>
+            <label htmlFor="province" className="label">
+              Provincia
+            </label>
+            <select
+              id="province"
+              required
+              className="input"
+              value={form.province}
+              onChange={(event) => update("province", event.target.value)}
+            >
+              <option value="">Elegí una provincia</option>
+              {PROVINCES.map((province) => (
+                <option key={province.name} value={province.name}>
+                  {province.name}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 

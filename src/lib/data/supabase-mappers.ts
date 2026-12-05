@@ -18,6 +18,11 @@ export interface StoreRow {
   profile: string;
   photo_url: string | null;
   address: string;
+  category: string | null;
+  neighborhood: string | null;
+  province: string | null;
+  latitude: number | null;
+  longitude: number | null;
   contact: string;
   whatsapp: string;
   email: string | null;
@@ -27,6 +32,7 @@ export interface StoreRow {
   transfer_alias: string | null;
   transfer_discount_percent: number | null;
   status: string;
+  plan: string | null;
   reserve_on_holidays: boolean | null;
   owner_email: string | null;
   delivery_notes: string | null;
@@ -141,6 +147,11 @@ export function mapStore(row: StoreRow): Store {
     profile: row.profile,
     photoUrl: row.photo_url,
     address: row.address,
+    category: row.category ?? "Otros",
+    neighborhood: row.neighborhood ?? "",
+    province: row.province ?? "",
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
     contact: row.contact,
     whatsapp: row.whatsapp,
     email: row.email,
@@ -150,6 +161,7 @@ export function mapStore(row: StoreRow): Store {
     transferAlias: row.transfer_alias ?? null,
     transferDiscountPercent: row.transfer_discount_percent ?? 0,
     status: row.status as Store["status"],
+    plan: row.plan === "trial" ? "trial" : "pro",
     reserveOnHolidays: row.reserve_on_holidays ?? true,
     ownerEmail: row.owner_email,
     deliveryNotes: row.delivery_notes,
@@ -279,6 +291,11 @@ export function toStoreInsert(input: StoreInput) {
     profile: input.profile,
     photo_url: input.photoUrl,
     address: input.address,
+    category: input.category,
+    neighborhood: input.neighborhood,
+    province: input.province,
+    latitude: input.latitude ?? null,
+    longitude: input.longitude ?? null,
     contact: input.contact,
     whatsapp: input.whatsapp,
     email: input.email,
@@ -288,6 +305,7 @@ export function toStoreInsert(input: StoreInput) {
     transfer_alias: input.transferAlias ?? null,
     transfer_discount_percent: input.transferDiscountPercent ?? 0,
     status: input.status ?? "active",
+    plan: input.plan ?? "trial",
     reserve_on_holidays: input.reserveOnHolidays ?? true,
     owner_email: input.ownerEmail,
     delivery_notes: input.deliveryNotes,
@@ -304,6 +322,11 @@ export function toStorePatch(
   if ("profile" in patch) row.profile = patch.profile;
   if ("photoUrl" in patch) row.photo_url = patch.photoUrl ?? null;
   if ("address" in patch) row.address = patch.address;
+  if ("category" in patch) row.category = patch.category;
+  if ("neighborhood" in patch) row.neighborhood = patch.neighborhood;
+  if ("province" in patch) row.province = patch.province;
+  if ("latitude" in patch) row.latitude = patch.latitude ?? null;
+  if ("longitude" in patch) row.longitude = patch.longitude ?? null;
   if ("contact" in patch) row.contact = patch.contact;
   if ("whatsapp" in patch) row.whatsapp = patch.whatsapp;
   if ("email" in patch) row.email = patch.email ?? null;
@@ -315,6 +338,7 @@ export function toStorePatch(
     row.transfer_discount_percent = patch.transferDiscountPercent;
   }
   if ("status" in patch) row.status = patch.status;
+  if ("plan" in patch) row.plan = patch.plan;
   if ("reserveOnHolidays" in patch) row.reserve_on_holidays = patch.reserveOnHolidays;
   if ("ownerEmail" in patch) row.owner_email = patch.ownerEmail ?? null;
   if ("deliveryNotes" in patch) row.delivery_notes = patch.deliveryNotes ?? null;

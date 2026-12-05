@@ -6,9 +6,9 @@ export interface QuickProductInput {
   stock: number;
 }
 
-export const QUICK_PRODUCTS_LIMIT = 10;
+export const QUICK_PRODUCTS_LIMIT = 3;
 export const QUICK_PRODUCTS_HELP =
-  "Un ítem por línea con el formato: Nombre | Precio | Stock";
+  "Hasta 3 ítems, uno por línea con el formato: Nombre | Precio | Stock";
 
 /**
  * Convierte el textarea de "primeros productos" en una lista validada.

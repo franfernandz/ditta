@@ -1,9 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2, Loader2, Unplug } from "lucide-react";
+import { CheckCircle2, Loader2, Sparkles, Unplug } from "lucide-react";
 import { ImageUploader } from "@/components/admin/image-uploader";
+import { PROVINCES, STORE_CATEGORIES } from "@/lib/locations";
+import { TRIAL_PRODUCT_LIMIT, TRIAL_SALES_LIMIT } from "@/lib/plan";
 
 interface Props {
   initial: {
@@ -12,6 +15,9 @@ interface Props {
     profile: string;
     photoUrl: string;
     address: string;
+    category: string;
+    neighborhood: string;
+    province: string;
     contact: string;
     whatsapp: string;
     email: string;
@@ -20,6 +26,9 @@ interface Props {
     transferAlias: string;
     transferDiscountPercent: number;
     mpConnected: boolean;
+    plan: "trial" | "pro";
+    trialProducts: number;
+    trialSales: number;
   };
 }
 
@@ -71,6 +80,9 @@ export function SettingsForm({ initial }: Props) {
       profile: form.profile,
       photoUrl: form.photoUrl,
       address: form.address,
+      category: form.category,
+      neighborhood: form.neighborhood,
+      province: form.province,
       contact: form.contact,
       whatsapp: form.whatsapp,
       email: form.email,
@@ -100,6 +112,54 @@ export function SettingsForm({ initial }: Props) {
           Configurá la identidad, el contacto y las integraciones de tu tienda.
         </p>
       </div>
+
+      <section className={`card p-5 ${form.plan === "pro" ? "border-emerald-200" : ""}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Plan de la tienda</h2>
+          <span
+            className={
+              form.plan === "pro"
+                ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"
+                : "inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700"
+            }
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {form.plan === "pro" ? "Ditta Pro" : "Período de prueba"}
+          </span>
+        </div>
+        {form.plan === "pro" ? (
+          <p className="mt-2 text-sm text-neutral-600">
+            Tu tienda no tiene límite de productos ni de ventas.
+          </p>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-neutral-600">
+              El período de prueba permite hasta {TRIAL_PRODUCT_LIMIT} productos
+              y {TRIAL_SALES_LIMIT} ventas. Después podés pasar a Ditta Pro.
+            </p>
+            <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              <p className="rounded-xl bg-neutral-50 px-3 py-2">
+                Productos:{" "}
+                <strong>
+                  {form.trialProducts}/{TRIAL_PRODUCT_LIMIT}
+                </strong>
+              </p>
+              <p className="rounded-xl bg-neutral-50 px-3 py-2">
+                Ventas:{" "}
+                <strong>
+                  {form.trialSales}/{TRIAL_SALES_LIMIT}
+                </strong>
+              </p>
+            </div>
+            <Link
+              href="/#precios"
+              className="mt-3 inline-block text-sm font-medium underline"
+            >
+              Ver Ditta Pro
+            </Link>
+          </>
+        )}
+      </section>
 
       <section className="card p-5">
         <h2 className="text-base font-semibold">Identidad</h2>
@@ -172,6 +232,70 @@ export function SettingsForm({ initial }: Props) {
             }
           />
         </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="s-category" className="label">
+              Categoría
+            </label>
+            <select
+              id="s-category"
+              required
+              className="input"
+              value={form.category}
+              onChange={(event) =>
+                setForm({ ...form, category: event.target.value })
+              }
+            >
+              {STORE_CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="s-neighborhood" className="label">
+              Barrio
+            </label>
+            <input
+              id="s-neighborhood"
+              required
+              className="input"
+              value={form.neighborhood}
+              onChange={(event) =>
+                setForm({ ...form, neighborhood: event.target.value })
+              }
+              placeholder="Palermo"
+            />
+          </div>
+          <div>
+            <label htmlFor="s-province" className="label">
+              Provincia
+            </label>
+            <select
+              id="s-province"
+              required
+              className="input"
+              value={form.province}
+              onChange={(event) =>
+                setForm({ ...form, province: event.target.value })
+              }
+            >
+              <option value="">Elegí una provincia</option>
+              {PROVINCES.map((province) => (
+                <option key={province.name} value={province.name}>
+                  {province.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <p className="mt-2 text-xs text-neutral-500">
+          La categoría, el barrio y la provincia se usan para que los clientes
+          encuentren tu tienda en el directorio público.
+        </p>
       </section>
 
       <section className="card p-5">

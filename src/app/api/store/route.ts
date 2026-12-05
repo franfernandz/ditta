@@ -36,6 +36,15 @@ export async function PATCH(request: Request) {
     if (typeof body.address === "string") {
       patch.address = body.address.trim();
     }
+    if (typeof body.category === "string" && body.category.trim()) {
+      patch.category = body.category.trim();
+    }
+    if (typeof body.neighborhood === "string") {
+      patch.neighborhood = body.neighborhood.trim();
+    }
+    if (typeof body.province === "string") {
+      patch.province = body.province.trim();
+    }
     if (typeof body.contact === "string") {
       patch.contact = body.contact.trim();
     }

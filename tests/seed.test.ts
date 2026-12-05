@@ -6,6 +6,18 @@ describe("seedDatabase", () => {
     const db = seedDatabase();
     expect(db.stores.map((store) => store.slug)).toEqual(["demo", "estudio-luna"]);
     expect(db.stores.every((store) => store.status === "active")).toBe(true);
+    expect(db.stores[0]).toMatchObject({
+      category: "Arte y diseño",
+      neighborhood: "Palermo",
+      province: "CABA",
+      plan: "pro",
+    });
+    expect(db.stores[1]).toMatchObject({
+      category: "Cerámica y branding",
+      neighborhood: "Centro",
+      province: "Santa Fe",
+      plan: "trial",
+    });
   });
 
   it("incluye productos y servicios con calendario", () => {

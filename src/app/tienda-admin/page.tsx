@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Plus } from "lucide-react";
 import { listProducts, listStores } from "@/lib/data/db";
+import { countTrialProducts } from "@/lib/plan";
 import { StoreActions } from "@/components/tienda-admin/store-actions";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export default async function PlatformPage() {
   const counts = await Promise.all(
     stores.map(async (store) => ({
       storeId: store.id,
-      products: (await listProducts(store.id, true)).length,
+      products: countTrialProducts(await listProducts(store.id, true)),
     })),
   );
   const productCount = new Map(counts.map((entry) => [entry.storeId, entry.products]));
@@ -56,6 +57,7 @@ export default async function PlatformPage() {
               <th className="px-4 py-3">Tienda</th>
               <th className="px-4 py-3">Responsable</th>
               <th className="px-4 py-3">Ítems</th>
+              <th className="px-4 py-3">Plan</th>
               <th className="px-4 py-3">Estado</th>
               <th className="px-4 py-3">Acciones</th>
             </tr>
@@ -88,6 +90,17 @@ export default async function PlatformPage() {
                 <td className="px-4 py-3">
                   <span
                     className={
+                      store.plan === "pro"
+                        ? "rounded-full bg-neutral-900 px-2 py-0.5 text-xs font-medium text-white"
+                        : "rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
+                    }
+                  >
+                    {store.plan === "pro" ? "Pro" : "Trial"}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <span
+                    className={
                       store.status === "active"
                         ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
                         : store.status === "pending"
@@ -103,7 +116,11 @@ export default async function PlatformPage() {
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <StoreActions storeId={store.id} status={store.status} />
+                  <StoreActions
+                    storeId={store.id}
+                    status={store.status}
+                    plan={store.plan}
+                  />
                 </td>
               </tr>
             ))}

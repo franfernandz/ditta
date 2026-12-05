@@ -32,6 +32,11 @@ const storeRow: StoreRow = {
   profile: "Perfil",
   photo_url: null,
   address: "Calle 123",
+  category: "Arte y diseño",
+  neighborhood: "Palermo",
+  province: "CABA",
+  latitude: -34.6,
+  longitude: -58.4,
   contact: "1155550000",
   whatsapp: "5491155550000",
   email: "demo@ditta.app",
@@ -41,6 +46,7 @@ const storeRow: StoreRow = {
   transfer_alias: "ditta.demo",
   transfer_discount_percent: 10,
   status: "active",
+  plan: "trial",
   reserve_on_holidays: false,
   owner_email: "demo@ditta.app",
   delivery_notes: "Retiro",
@@ -155,6 +161,11 @@ describe("mapStore", () => {
       profile: "Perfil",
       photoUrl: null,
       address: "Calle 123",
+      category: "Arte y diseño",
+      neighborhood: "Palermo",
+      province: "CABA",
+      latitude: -34.6,
+      longitude: -58.4,
       contact: "1155550000",
       whatsapp: "5491155550000",
       email: "demo@ditta.app",
@@ -164,6 +175,7 @@ describe("mapStore", () => {
       transferAlias: "ditta.demo",
       transferDiscountPercent: 10,
       status: "active",
+      plan: "trial",
       reserveOnHolidays: false,
       ownerEmail: "demo@ditta.app",
       deliveryNotes: "Retiro",
@@ -312,6 +324,9 @@ describe("toStoreInsert", () => {
       profile: "Perfil",
       photoUrl: null,
       address: "Calle 1",
+      category: "Artesanías",
+      neighborhood: "Centro",
+      province: "CABA",
       contact: "1155550000",
       whatsapp: "5491155550000",
       email: null,
@@ -325,6 +340,10 @@ describe("toStoreInsert", () => {
     expect(row.theme_id).toBe("original");
     expect(row.reserve_on_holidays).toBe(true);
     expect(row.slug).toBe("nueva");
+    expect(row.plan).toBe("trial");
+    expect(row.category).toBe("Artesanías");
+    expect(row.neighborhood).toBe("Centro");
+    expect(row.province).toBe("CABA");
   });
 
   it("respeta status y tema explícitos", () => {
@@ -334,6 +353,9 @@ describe("toStoreInsert", () => {
       profile: "Perfil",
       photoUrl: null,
       address: "Calle 1",
+      category: "Artesanías",
+      neighborhood: "Centro",
+      province: "CABA",
       contact: "1155550000",
       whatsapp: "5491155550000",
       email: null,
@@ -356,6 +378,9 @@ describe("toStoreInsert", () => {
       profile: "Perfil",
       photoUrl: null,
       address: "Calle 1",
+      category: "Artesanías",
+      neighborhood: "Centro",
+      province: "CABA",
       contact: "1155550000",
       whatsapp: "5491155550000",
       email: null,

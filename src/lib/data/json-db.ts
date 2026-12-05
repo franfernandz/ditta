@@ -41,6 +41,12 @@ async function load(): Promise<Database> {
     cache = {
       stores: (parsed.stores ?? []).map((store) => ({
         ...store,
+        category: store.category ?? "Otros",
+        neighborhood: store.neighborhood ?? "",
+        province: store.province ?? "",
+        latitude: store.latitude ?? null,
+        longitude: store.longitude ?? null,
+        plan: store.plan ?? "pro",
         reserveOnHolidays: store.reserveOnHolidays ?? true,
         transferAlias: store.transferAlias ?? null,
         transferDiscountPercent: store.transferDiscountPercent ?? 0,
@@ -110,6 +116,9 @@ export async function createStore(input: StoreInput): Promise<Store> {
     ...input,
     id: randomUUID(),
     status: input.status ?? "active",
+    plan: input.plan ?? "trial",
+    latitude: input.latitude ?? null,
+    longitude: input.longitude ?? null,
     reserveOnHolidays: input.reserveOnHolidays ?? true,
     themeId: input.themeId ?? "original",
     transferAlias: input.transferAlias ?? null,

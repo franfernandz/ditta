@@ -3,7 +3,8 @@
 Este documento registra las verificaciones por etapa: TASK-DEV-001 (MVP base),
 TASK-DEV-002 (backend Supabase), CR-002 (ajustes de producto), CR-003
 (cupones, imágenes solo por dispositivo, foto asistida y pedidos gratuitos),
-transferencia bancaria y endurecimiento de autenticación y configuración.
+transferencia bancaria, endurecimiento de autenticación y configuración, y la
+landing con directorio, mapa, precios y período de prueba.
 
 Fecha: 2026-11-24 (UTC)
 Entorno: macOS, Node v22.18.0, npm 10.9.3
@@ -393,6 +394,86 @@ Fecha: 2026-12-04 (UTC)
 | Modo demo en producción sin variable | Desactivado |
 | Modo demo en producción con `true` | Activado |
 | Modo demo en desarrollo sin variable | Activado |
+
+## Etapa 9 — Landing con directorio, mapa, precios y período de prueba
+
+Fecha: 2026-12-05 (UTC)
+
+### Cambios
+
+- **Landing rediseñada:** `/` suma buscador de tiendas, directorio público, mapa,
+  tutorial sticky del asistente, tabla de precios de Ditta Pro, CTA final de
+  registro y navegación con efecto parallax. El parallax solo se aplica a la
+  landing pública y respeta `prefers-reduced-motion`.
+- **Directorio:** filtra por nombre de tienda, categoría, producto, barrio y
+  provincia, sin distinguir mayúsculas ni acentos. Al elegir una zona —o escribir
+  un barrio/provincia en el buscador— muestra los locales en el mapa.
+- **Mapa:** Leaflet + OpenStreetMap sin API key, con un marcador por tienda y
+  popup con enlace a la tienda. Si falta la ubicación exacta, usa el centro de la
+  provincia con un desplazamiento determinístico.
+- **Precios:** Ditta Pro a $10.000 ARS/mes o $100.000 ARS/año, con alternancia
+  mensual/anual y ahorro anual calculado. La aclaración del período de prueba
+  (3 productos y 5 ventas) usa un borde animado (`trial-accent`).
+- **Tutorial sticky:** cinco pasos con un panel del asistente que queda fijo
+  mientras se recorre el scroll y cambia sus mensajes según el paso visible.
+- **Período de prueba aplicado en el servidor:** las tiendas nuevas arrancan en
+  `trial`. Se bloquean el 4.º producto y la 6.ª venta con HTTP 403. Los productos
+  archivados no cuentan; las ventas pagadas y pendientes de pago sí.
+- **Modelo de tienda:** nuevas columnas `category`, `neighborhood`, `province`,
+  `latitude`, `longitude` y `plan` (`trial`/`pro`). Los formularios de registro,
+  ajustes y alta de plataforma piden categoría, barrio y provincia.
+- **Plataforma:** `/tienda-admin` muestra el plan y permite activar Pro o volver a
+  trial. `/admin/settings` muestra el plan y el uso actual del trial.
+- **Seed:** `demo` queda en Pro (tiene más de 3 productos) y `estudio-luna` en
+  trial. Al migrar una base existente, las tiendas previas quedan grandfathered
+  en `pro`; el default para tiendas nuevas pasa a `trial`.
+
+### Módulos nuevos
+
+- `src/lib/locations.ts`, `src/lib/plan.ts`, `src/lib/store-directory.ts`,
+  `src/lib/trial-server.ts`
+- `src/components/landing/store-directory.tsx`, `store-map.tsx`,
+  `assistant-tutorial.tsx`, `pricing.tsx`, `final-cta.tsx`, `parallax.tsx`
+
+### Persistencia
+
+- `supabase/schema.sql` agrega las columnas nuevas con `add column if not exists`,
+  el check de `plan`, el grant de lectura pública y el default `trial` para altas
+  nuevas.
+- `supabase/seed.sql` completa ubicación y plan de las tiendas demo.
+- El backend JSON normaliza los campos nuevos; los registros viejos sin `plan`
+  se interpretan como `pro`.
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 23 archivos, 293 tests, 0 fallos |
+| `npm run build` | Compilado, 38 rutas, sin errores |
+
+### Pruebas específicas
+
+| Verificación | Resultado |
+|---|---|
+| `/`, `/demo`, `/estudio-luna`, `/login`, `/register` | 200 |
+| `/tienda-admin` sin sesión | 307 hacia login |
+| Landing con Supabase | Muestra Palermo, Santa Fe, “Arte y diseño” y “Cerámica y branding” |
+| Buscador por nombre, categoría, producto, barrio y provincia | 5 casos unitarios + `queryMatchesLocation` |
+| Detección de zona escrita a mano | “palermo” y “santa fe” activan el mapa; “cerámica” no |
+| Trial: 3.er producto | 200 y producto creado |
+| Trial: 4.º producto | 403 con mensaje para pasar a Ditta Pro |
+| Trial: 5.ª venta | 200 con pedido por transferencia |
+| Trial: 6.ª venta | 403 con mensaje para pasar a Ditta Pro |
+| Trial: producto archivado | No consume la cuota |
+| `demo` (Pro) | Puede superar los límites y Ajustes muestra Ditta Pro |
+| `estudio-luna` (trial) | Ajustes muestra Período de prueba y el uso actual |
+| Migración Supabase en vivo | Columnas y planes aplicados; datos de prueba eliminados |
+| Datos locales de la prueba | `.data/db.json` restaurado tras el smoke test |
+
+### Checkpoint
+
+Se registra al cierre de la etapa en `CHECKPOINTS.md`.
 
 ## Limitaciones conocidas
 

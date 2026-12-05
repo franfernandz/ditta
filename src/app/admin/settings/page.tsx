@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireStore } from "@/lib/session";
-import { getStoreById } from "@/lib/data/db";
+import { getStoreById, listOrders, listProducts } from "@/lib/data/db";
+import { countTrialProducts, countTrialSales } from "@/lib/plan";
 import { SettingsForm } from "@/components/admin/settings-form";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,11 @@ export const metadata = { title: "Ajustes" };
 
 export default async function AdminSettingsPage() {
   const session = await requireStore();
-  const store = await getStoreById(session.storeId);
+  const [store, products, orders] = await Promise.all([
+    getStoreById(session.storeId),
+    listProducts(session.storeId, true),
+    listOrders(session.storeId),
+  ]);
 
   if (!store) redirect("/login");
 
@@ -21,6 +26,9 @@ export default async function AdminSettingsPage() {
           profile: store.profile,
           photoUrl: store.photoUrl ?? "",
           address: store.address,
+          category: store.category,
+          neighborhood: store.neighborhood,
+          province: store.province,
           contact: store.contact,
           whatsapp: store.whatsapp,
           email: store.email ?? "",
@@ -29,6 +37,9 @@ export default async function AdminSettingsPage() {
           transferAlias: store.transferAlias ?? "",
           transferDiscountPercent: store.transferDiscountPercent,
           mpConnected: Boolean(store.mpAccessToken),
+          plan: store.plan,
+          trialProducts: countTrialProducts(products),
+          trialSales: countTrialSales(orders),
         }}
       />
     </div>

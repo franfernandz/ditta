@@ -22,6 +22,11 @@ create table if not exists public.stores (
   profile text not null,
   photo_url text,
   address text not null,
+  category text not null default 'Otros',
+  neighborhood text not null default '',
+  province text not null default '',
+  latitude double precision,
+  longitude double precision,
   contact text not null,
   whatsapp text not null,
   email text,
@@ -32,6 +37,7 @@ create table if not exists public.stores (
   transfer_discount_percent integer not null default 0
     check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100),
   status text not null default 'active' check (status in ('pending', 'active', 'suspended')),
+  plan text not null default 'trial' check (plan in ('trial', 'pro')),
   reserve_on_holidays boolean not null default true,
   owner_email text,
   delivery_notes text,
@@ -41,10 +47,22 @@ create table if not exists public.stores (
 
 -- Migraciones incrementales para bases creadas con versiones anteriores.
 alter table public.stores
+  add column if not exists category text not null default 'Otros',
+  add column if not exists neighborhood text not null default '',
+  add column if not exists province text not null default '',
+  add column if not exists latitude double precision,
+  add column if not exists longitude double precision,
+  add column if not exists plan text not null default 'pro',
   add column if not exists reserve_on_holidays boolean not null default true,
   add column if not exists transfer_alias text,
   add column if not exists transfer_discount_percent integer not null default 0
     check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100);
+
+-- Las tiendas existentes quedan grandfathered en Pro; las nuevas arrancan en trial.
+alter table public.stores alter column plan set default 'trial';
+alter table public.stores drop constraint if exists stores_plan_check;
+alter table public.stores add constraint stores_plan_check
+  check (plan in ('trial', 'pro'));
 
 alter table public.stores alter column status set default 'active';
 
@@ -231,6 +249,11 @@ grant select (
   profile,
   photo_url,
   address,
+  category,
+  neighborhood,
+  province,
+  latitude,
+  longitude,
   contact,
   whatsapp,
   email,
@@ -238,6 +261,7 @@ grant select (
   transfer_alias,
   transfer_discount_percent,
   status,
+  plan,
   reserve_on_holidays,
   owner_email,
   delivery_notes,

@@ -20,6 +20,9 @@ export async function POST(request: Request) {
     const password = body.password ?? "";
     const profile = body.profile?.trim() ?? "";
     const address = body.address?.trim() ?? "";
+    const category = body.category?.trim() ?? "";
+    const neighborhood = body.neighborhood?.trim() ?? "";
+    const province = body.province?.trim() ?? "";
     const contact = body.contact?.trim() ?? "";
     const whatsapp = (body.whatsapp ?? "").replace(/[^\d]/g, "");
     const contactEmail = body.contactEmail?.trim() || null;
@@ -37,6 +40,13 @@ export async function POST(request: Request) {
     if (!address || !contact) {
       return NextResponse.json(
         { error: "El domicilio y el teléfono de contacto son obligatorios." },
+        { status: 400 },
+      );
+    }
+
+    if (!category || !neighborhood || !province) {
+      return NextResponse.json(
+        { error: "Completá la categoría, el barrio y la provincia de la tienda." },
         { status: 400 },
       );
     }
@@ -118,6 +128,9 @@ export async function POST(request: Request) {
       profile,
       photoUrl,
       address,
+      category,
+      neighborhood,
+      province,
       contact,
       whatsapp,
       email: contactEmail ?? email,

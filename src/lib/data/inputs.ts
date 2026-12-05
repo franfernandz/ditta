@@ -17,12 +17,18 @@ export type StoreInput = Omit<
   | "reserveOnHolidays"
   | "transferAlias"
   | "transferDiscountPercent"
+  | "plan"
+  | "latitude"
+  | "longitude"
 > & {
   status?: Store["status"];
   themeId?: string;
   reserveOnHolidays?: boolean;
   transferAlias?: string | null;
   transferDiscountPercent?: number;
+  plan?: Store["plan"];
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type ProductInput = Omit<

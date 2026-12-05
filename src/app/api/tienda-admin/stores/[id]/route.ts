@@ -22,7 +22,20 @@ export async function PATCH(
   }
 
   try {
-    const body = (await request.json()) as { status?: string };
+    const body = (await request.json()) as { status?: string; plan?: string };
+
+    if (body.plan) {
+      if (body.plan !== "trial" && body.plan !== "pro") {
+        return NextResponse.json(
+          { error: "Plan inválido. Solo se permite trial o pro." },
+          { status: 400 },
+        );
+      }
+
+      const updated = await updateStore(id, { plan: body.plan });
+      return NextResponse.json({ ok: true, plan: updated.plan });
+    }
+
     const status = body.status;
 
     if (status !== "active" && status !== "suspended") {

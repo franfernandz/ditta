@@ -126,3 +126,54 @@
 .typing-dot:nth-child(3) {
   animation-delay: 0.4s;
 }
+
+/* Acento animado para la aclaración del período de prueba */
+@keyframes ditta-shimmer {
+  0% {
+    background-position: 0% 50%, 0% 50%;
+  }
+  100% {
+    background-position: 0% 50%, 300% 50%;
+  }
+}
+
+.trial-accent {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(110deg, #f9a8d4, #fde68a, #bae6fd, #f9a8d4) border-box;
+  background-size: auto, 300% 100%;
+  color: #18181b;
+  animation: ditta-shimmer 6s linear infinite;
+}
+
+/* Entrada de los mensajes del tutorial sticky */
+@keyframes ditta-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tutorial-bubble {
+  animation: ditta-bubble-in 0.35s ease-out both;
+}
+
+.tutorial-bubble:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trial-accent,
+  .tutorial-bubble {
+    animation: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

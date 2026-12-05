@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { THEMES, THEME_IDS, type ThemeId } from "@/lib/themes";
+import { PROVINCES, STORE_CATEGORIES } from "@/lib/locations";
 import { slugify } from "@/lib/utils";
 import { ImageUploader } from "@/components/admin/image-uploader";
 
@@ -14,6 +15,9 @@ export function PlatformNewStoreForm() {
     slug: "",
     profile: "",
     address: "",
+    category: "",
+    neighborhood: "",
+    province: "",
     contact: "",
     whatsapp: "",
     email: "",
@@ -149,6 +153,66 @@ export function PlatformNewStoreForm() {
                 setForm({ ...form, contact: event.target.value })
               }
             />
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="n-category" className="label">
+              Categoría
+            </label>
+            <select
+              id="n-category"
+              required
+              className="input"
+              value={form.category}
+              onChange={(event) =>
+                setForm({ ...form, category: event.target.value })
+              }
+            >
+              <option value="">Elegí una categoría</option>
+              {STORE_CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="n-neighborhood" className="label">
+              Barrio
+            </label>
+            <input
+              id="n-neighborhood"
+              required
+              className="input"
+              value={form.neighborhood}
+              onChange={(event) =>
+                setForm({ ...form, neighborhood: event.target.value })
+              }
+              placeholder="Palermo"
+            />
+          </div>
+          <div>
+            <label htmlFor="n-province" className="label">
+              Provincia
+            </label>
+            <select
+              id="n-province"
+              required
+              className="input"
+              value={form.province}
+              onChange={(event) =>
+                setForm({ ...form, province: event.target.value })
+              }
+            >
+              <option value="">Elegí una provincia</option>
+              {PROVINCES.map((province) => (
+                <option key={province.name} value={province.name}>
+                  {province.name}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 

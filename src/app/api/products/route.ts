@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { createProduct } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
 import { normalizeAvailability } from "@/lib/availability";
+import {
+  assertCanAddProduct,
+  isTrialLimitError,
+} from "@/lib/trial-server";
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -32,6 +36,8 @@ export async function POST(request: Request) {
       ? (body.status as "draft" | "active" | "archived")
       : "active";
 
+    await assertCanAddProduct(session.storeId);
+
     const product = await createProduct({
       storeId: session.storeId,
       name,
@@ -55,6 +61,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ product });
   } catch (error) {
+    if (isTrialLimitError(error)) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+
     console.error("create product error", error);
     return NextResponse.json(
       { error: "No pudimos crear el producto." },

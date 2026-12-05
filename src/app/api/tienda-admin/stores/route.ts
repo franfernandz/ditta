@@ -22,6 +22,9 @@ export async function POST(request: Request) {
     const slug = slugify(body.slug?.trim() || name);
     const profile = body.profile?.trim() ?? "";
     const address = body.address?.trim() ?? "";
+    const category = body.category?.trim() ?? "";
+    const neighborhood = body.neighborhood?.trim() ?? "";
+    const province = body.province?.trim() ?? "";
     const contact = body.contact?.trim() ?? "";
     const whatsapp = (body.whatsapp ?? "").replace(/[^\d]/g, "");
     const email = body.email?.trim() || null;
@@ -34,6 +37,13 @@ export async function POST(request: Request) {
     if (!name || !profile || !address || !contact) {
       return NextResponse.json(
         { error: "Completá nombre, perfil, domicilio y teléfono." },
+        { status: 400 },
+      );
+    }
+
+    if (!category || !neighborhood || !province) {
+      return NextResponse.json(
+        { error: "Completá categoría, barrio y provincia." },
         { status: 400 },
       );
     }
@@ -77,6 +87,9 @@ export async function POST(request: Request) {
       profile,
       photoUrl,
       address,
+      category,
+      neighborhood,
+      province,
       contact,
       whatsapp,
       email: email ?? ownerEmail ?? null,

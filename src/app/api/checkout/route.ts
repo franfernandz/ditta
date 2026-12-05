@@ -8,6 +8,7 @@ import {
 import { isDemoMode } from "@/lib/demo";
 import { createMercadoPagoPreference } from "@/lib/mercadopago";
 import { absoluteUrl } from "@/lib/utils";
+import { assertCanSell, isTrialLimitError } from "@/lib/trial-server";
 
 interface Body {
   storeSlug?: string;
@@ -87,6 +88,8 @@ export async function POST(request: Request) {
       );
     }
 
+    await assertCanSell(store.id);
+
     const order = await createOrder(
       store.id,
       {
@@ -153,6 +156,10 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   } catch (error) {
+    if (isTrialLimitError(error)) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+
     const message =
       error instanceof Error ? error.message : "No pudimos crear el pedido.";
     console.error("checkout error", error);

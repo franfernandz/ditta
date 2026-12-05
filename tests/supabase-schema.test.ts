@@ -100,6 +100,22 @@ describe("supabase/schema.sql", () => {
     expect(schema).toContain("add column if not exists availability jsonb not null default");
   });
 
+  it("incluye categoría, ubicación y plan para el directorio", () => {
+    expect(schema).toContain("category text not null default 'Otros'");
+    expect(schema).toContain("neighborhood text not null default ''");
+    expect(schema).toContain("province text not null default ''");
+    expect(schema).toContain("latitude double precision");
+    expect(schema).toContain("longitude double precision");
+    expect(schema).toContain("plan text not null default 'trial'");
+    expect(schema).toContain(
+      "add column if not exists plan text not null default 'pro'",
+    );
+    expect(schema).toContain("check (plan in ('trial', 'pro'))");
+    expect(seed).toContain("'Palermo'");
+    expect(seed).toContain("'CABA'");
+    expect(seed).toContain("'trial'");
+  });
+
   it("configura el bucket público de imágenes", () => {
     expect(schema).toContain("insert into storage.buckets (id, name, public)");
     expect(schema).toContain("values ('ditta-images', 'ditta-images', true)");

@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import {
+  ALL_OPTION,
+  buildDirectoryItem,
+  filterStores,
+  hasLocationFilter,
+  listCategories,
+  listNeighborhoods,
+  listProvinces,
+  queryMatchesLocation,
+} from "@/lib/store-directory";
+import { makeProduct, makeStore } from "./helpers";
+
+const demo = buildDirectoryItem(
+  makeStore({
+    id: "store-demo",
+    slug: "demo",
+    name: "Ditta Demo",
+    category: "Arte y diseño",
+    neighborhood: "Palermo",
+    province: "CABA",
+  }),
+  [
+    makeProduct({ id: "p1", name: "Taza artesanal" }),
+    makeProduct({ id: "p2", name: "Cuaderno A5" }),
+  ],
+);
+
+const luna = buildDirectoryItem(
+  makeStore({
+    id: "store-luna",
+    slug: "estudio-luna",
+    name: "Estudio Luna",
+    category: "Cerámica y branding",
+    neighborhood: "Centro",
+    province: "Santa Fe",
+  }),
+  [makeProduct({ id: "p3", name: "Vela de soja" })],
+);
+
+const items = [demo, luna];
+
+describe("directorio de tiendas", () => {
+  it("construye un DTO público sin tokens ni datos sensibles", () => {
+    expect(demo).toMatchObject({
+      id: "store-demo",
+      slug: "demo",
+      name: "Ditta Demo",
+      category: "Arte y diseño",
+      neighborhood: "Palermo",
+      province: "CABA",
+    });
+    expect(demo.products).toEqual(["Taza artesanal", "Cuaderno A5"]);
+    expect(demo).not.toHaveProperty("mpAccessToken");
+    expect(demo).not.toHaveProperty("instagramToken");
+  });
+
+  it("filtra por nombre, categoría, producto, barrio y provincia", () => {
+    expect(filterStores(items, { query: "luna" })).toEqual([luna]);
+    expect(filterStores(items, { query: "taza" })).toEqual([demo]);
+    expect(filterStores(items, { query: "cerámica" })).toEqual([luna]);
+    expect(filterStores(items, { category: "Arte y diseño" })).toEqual([demo]);
+    expect(filterStores(items, { neighborhood: "palermo" })).toEqual([demo]);
+    expect(filterStores(items, { province: "Santa Fe" })).toEqual([luna]);
+  });
+
+  it("combina filtros y devuelve vacío cuando no hay coincidencias", () => {
+    expect(
+      filterStores(items, { province: "CABA", category: "Cerámica" }),
+    ).toEqual([]);
+    expect(filterStores(items, { query: "inexistente" })).toEqual([]);
+  });
+
+  it("lista categorías, provincias y barrios ordenados", () => {
+    expect(listCategories(items)).toEqual([
+      "Arte y diseño",
+      "Cerámica y branding",
+    ]);
+    expect(listProvinces(items)).toEqual(["CABA", "Santa Fe"]);
+    expect(listNeighborhoods(items)).toEqual(["Centro", "Palermo"]);
+    expect(listNeighborhoods(items, "CABA")).toEqual(["Palermo"]);
+  });
+
+  it("detecta si hay un filtro de ubicación activo", () => {
+    expect(hasLocationFilter({})).toBe(false);
+    expect(hasLocationFilter({ province: ALL_OPTION })).toBe(false);
+    expect(hasLocationFilter({ province: "CABA" })).toBe(true);
+    expect(hasLocationFilter({ neighborhood: "Palermo" })).toBe(true);
+  });
+
+  it("detecta búsquedas libres por barrio o provincia", () => {
+    expect(queryMatchesLocation(items, "palermo")).toBe(true);
+    expect(queryMatchesLocation(items, "santa fe")).toBe(true);
+    expect(queryMatchesLocation(items, "cerámica")).toBe(false);
+    expect(queryMatchesLocation(items, "ta")).toBe(false);
+  });
+});

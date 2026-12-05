@@ -5,6 +5,12 @@ por completo (catálogo, servicios con turnos, disponibilidad semanal, feriados,
 cupones, tema, WhatsApp, imágenes y su propia cuenta de Mercado Pago) y se
 administra mediante un asistente, sin panel clásico.
 
+La landing pública incluye un directorio con buscador por nombre, categoría,
+producto, barrio y provincia, mapa de locales con Leaflet + OpenStreetMap,
+precios de Ditta Pro, un tutorial sticky del asistente y un CTA final de registro.
+Las tiendas nuevas arrancan con un período de prueba de 3 productos y 5 ventas;
+Ditta Pro se activa manualmente desde `/tienda-admin`.
+
 Implementado según `PC-002` (Product Contract) y `DC-001` (Design Contract) del
 proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002`, `TASK-DEV-003`
 (CR-002) y `TASK-DEV-004` (CR-003).
@@ -16,6 +22,7 @@ proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002`, `TASK-DEV-003`
 - Supabase para producción (esquema, seed, RLS, Storage y RPC de pago en `supabase/`)
 - Persistencia local con JSON para demo (`DITTA_DATA_BACKEND=json`)
 - Mercado Pago Checkout Pro (por tienda)
+- Leaflet + OpenStreetMap para el mapa del directorio (sin API key)
 - Vitest para tests unitarios
 
 ## Inicio rápido
@@ -46,6 +53,8 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 
 ## Recorrido funcional
 
+- **Landing:** `/` con buscador de tiendas, mapa por barrio/provincia, tutorial
+  sticky, tabla de precios de Ditta Pro y CTA final de registro.
 - **Tienda:** `/demo` y `/estudio-luna` (perfil, catálogo, WhatsApp y email opcional).
 - **Producto:** `/demo/p/prod-taza`.
 - **Servicio con turnos:** `/demo/p/prod-consultoria` (fecha y hora en GMT-3, con
@@ -78,6 +87,36 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 - Los feriados nacionales argentinos se calculan con fechas fijas y móviles
   (Carnaval y Viernes Santo). Cada tienda decide si toma reservas en feriados; el
   valor inicial es sí, para conservar el comportamiento anterior.
+
+## Directorio, mapa y planes
+
+### Directorio público
+
+- Cada tienda guarda `category`, `neighborhood`, `province`, `latitude` y
+  `longitude` (estas dos últimas opcionales).
+- La landing (`/`) lista solo tiendas activas. El buscador filtra por nombre,
+  categoría, producto, barrio y provincia, sin distinguir mayúsculas ni acentos.
+- Al elegir una provincia o un barrio —o al escribir una zona en el buscador— se
+  muestra un mapa Leaflet con OpenStreetMap y un marcador por local.
+- Si una tienda no cargó coordenadas, el mapa usa el centro de su provincia con un
+  desplazamiento determinístico para que los marcadores no se superpongan.
+- El DTO público del directorio solo expone datos de vidriera: nunca tokens de
+  Mercado Pago o Instagram.
+
+### Período de prueba y Ditta Pro
+
+- Las tiendas nuevas arrancan en `plan = trial`: hasta **3 productos** (los
+  archivados no cuentan) y **5 ventas** (pagadas o pendientes de pago).
+- El servidor aplica el límite en `POST /api/products`, en las altas/restauraciones
+  del asistente y en `POST /api/checkout`. Al superarlo responde `403` con un
+  mensaje que invita a pasar a Ditta Pro.
+- El alta de tienda también limita la carga inicial a 3 productos.
+- Ditta Pro cuesta **$10.000 ARS/mes** o **$100.000 ARS/año** y quita los límites.
+- La landing comunica el trial con un acento animado (respeta
+  `prefers-reduced-motion`) y la tabla de precios permite alternar mensual/anual.
+- La activación de Pro es manual desde `/tienda-admin`; no hay cobro real
+  implementado. Las tiendas existentes quedan grandfathered como `pro` al migrar.
+- `/admin/settings` muestra el plan y el uso actual (`productos/3`, `ventas/5`).
 
 ## Imágenes
 
@@ -157,7 +196,7 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 272 tests unitarios (Vitest)
+npm test          # 293 tests unitarios (Vitest)
 npm run build     # build de producción (38 rutas)
 ```
 
@@ -167,7 +206,8 @@ estados), temas y contraste WCAG, asistente (incluida baja lógica, disponibilid
 feriados, cupones y productos gratis), sesiones firmadas, hashing scrypt con
 migración de hashes anteriores, modo demo fail-closed, slugs reservados, datos
 semilla, productos iniciales del alta de tienda, mapeo de entidades Supabase,
-selección de backend y validación del esquema SQL. El esquema,
+selección de backend, validación del esquema SQL, límites del período de prueba,
+ubicaciones/provincias y filtros del directorio de tiendas. El esquema,
 las políticas RLS, el seed, Storage y las RPC de pago también se probaron contra un
 proyecto Supabase real (`docs/verification.md`, Etapa 5).
 
@@ -220,7 +260,8 @@ Notas de implementación:
   lectura pública únicamente de tiendas y productos activos.
 - El esquema incluye `add column if not exists` para actualizar instalaciones
   previas con `availability`, `reserve_on_holidays`, `subtotal_cents`,
-  `discount_cents`, `coupon_id` y `coupon_code`.
+  `discount_cents`, `coupon_id`, `coupon_code`, `category`, `neighborhood`,
+  `province`, `latitude`, `longitude` y `plan`.
 - Forzar `DITTA_DATA_BACKEND=supabase` sin credenciales falla rápido con un mensaje
   claro en lugar de caer al JSON local.
 - `resetDemoData()` solo existe en el backend JSON; en Supabase lanza un error
@@ -243,6 +284,10 @@ Otras decisiones de producto:
   el desarrollo; nunca en producción.
 - Las contraseñas se guardan con scrypt y salt aleatorio. Los hashes SHA-256 del
   esquema anterior se migran automáticamente al iniciar sesión.
+- El período de prueba se aplica en el servidor, no solo en la landing. Las tiendas
+  existentes quedan en Pro para no cortar ventas al actualizar.
+- Ditta Pro se activa manualmente desde `/tienda-admin`; el cobro real queda fuera
+  de esta etapa.
 
 ## Checkpoints de seguridad
 
@@ -258,10 +303,11 @@ Para restaurar una etapa: `git checkout <hash> -- .`
 ## Estructura
 
 ```
-src/app/            rutas y páginas (tienda, admin, tienda-admin, auth, API)
-src/components/     componentes de cliente y UI
+src/app/            rutas y páginas (landing, tienda, admin, tienda-admin, auth, API)
+src/components/     componentes de cliente y UI (incluye src/components/landing/)
 src/lib/            lógica de dominio (carrito, fechas, disponibilidad, feriados,
-                    temas, asistente, imágenes, almacenamiento, datos)
+                    temas, asistente, imágenes, almacenamiento, plan, ubicaciones,
+                    directorio y datos)
 supabase/           esquema y seed para producción
 tests/              suite de Vitest
 scripts/            utilidades (checkpoint)

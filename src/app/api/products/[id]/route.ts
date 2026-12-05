@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { archiveProduct, getProduct, updateProduct } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
 import { normalizeAvailability } from "@/lib/availability";
+import {
+  assertCanAddProduct,
+  isTrialLimitError,
+} from "@/lib/trial-server";
 import type { Product } from "@/lib/types";
 
 export async function PATCH(
@@ -75,9 +79,21 @@ export async function PATCH(
       patch.status = body.status;
     }
 
+    if (
+      product.status === "archived" &&
+      patch.status &&
+      patch.status !== "archived"
+    ) {
+      await assertCanAddProduct(session.storeId);
+    }
+
     const updated = await updateProduct(id, patch);
     return NextResponse.json({ product: updated });
   } catch (error) {
+    if (isTrialLimitError(error)) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+
     console.error("update product error", error);
     return NextResponse.json(
       { error: "No pudimos actualizar el producto." },
