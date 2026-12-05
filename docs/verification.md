@@ -578,6 +578,11 @@ Fecha: 2026-12-05 (UTC)
 | `/tienda-admin` con sesión de plataforma | Renderiza “Activar Premium”, “Premium activo” y la nota |
 | `PATCH /api/tienda-admin/stores/[id]` con `plan` | Ya soportado; el interruptor lo usa |
 
+### Checkpoint
+
+`aae3613` — Filtros independientes y Premium manual (2026-12-05T07:18:43Z).
+Registrado también en `CHECKPOINTS.md`.
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);
