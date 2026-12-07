@@ -55,6 +55,8 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 
 - **Landing:** `/` con buscador de tiendas, mapa por barrio/provincia, tutorial
   sticky, tabla de precios de Ditta Pro y CTA final de registro.
+- **Directorio completo:** `/tiendas` con todas las tiendas activas, filtros
+  compartibles por URL (`q`, `categoria`, `provincia`, `barrio`) y mapa.
 - **Tienda:** `/demo` y `/estudio-luna` (perfil, catálogo, WhatsApp y email opcional).
 - **Producto:** `/demo/p/prod-taza`.
 - **Servicio con turnos:** `/demo/p/prod-consultoria` (fecha y hora en GMT-3, con
@@ -99,6 +101,10 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 - Cada criterio funciona por separado: se puede filtrar solo por categoría, solo
   por provincia o solo por barrio, y combinarlos si se quiere. El comodín “Todos”
   no cuenta como filtro.
+- La landing muestra hasta 6 tarjetas y, si hay más tiendas activas, ofrece “Ver
+  todas las Dittas” hacia `/tiendas`, conservando los filtros vigentes.
+- `/tiendas` lista el directorio completo y lee los filtros iniciales desde
+  `?q=`, `?categoria=`, `?provincia=` y `?barrio=`.
 - Al elegir una provincia o un barrio —o al escribir una zona en el buscador— se
   muestra un mapa Leaflet con OpenStreetMap y un marcador por local.
 - Si una tienda no cargó coordenadas, el mapa usa el centro de su provincia con un

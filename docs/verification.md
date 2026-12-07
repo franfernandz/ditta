@@ -583,6 +583,54 @@ Fecha: 2026-12-05 (UTC)
 `aae3613` — Filtros independientes y Premium manual (2026-12-05T07:18:43Z).
 Registrado también en `CHECKPOINTS.md`.
 
+## Etapa 12 — Directorio completo en `/tiendas`
+
+Fecha: 2026-12-07 (UTC)
+
+### Cambios
+
+- **Ruta `/tiendas`:** nueva página pública que lista todas las tiendas activas
+  con el mismo buscador y mapa de la landing, sin límite de tarjetas.
+- **Filtros desde la URL:** la página lee `q`, `categoria`, `provincia` y
+  `barrio` desde `searchParams` y los aplica como estado inicial del buscador.
+- **CTA desde la landing:** el directorio de `/` muestra hasta 6 tarjetas; si hay
+  más tiendas activas, aparece “Ver todas las Dittas” y la URL de destino
+  conserva los filtros vigentes.
+- **Carga compartida:** `loadStoreDirectory()` se movió a
+  `src/lib/store-directory-server.ts` para reutilizarlo entre `/` y `/tiendas`.
+- **Helpers testeables:** `parseStoreDirectoryFilters` y `limitDirectoryItems`
+  concentran la lectura de parámetros y el recorte de tarjetas.
+
+### Archivos
+
+- `src/app/tiendas/page.tsx` (nueva), `src/app/page.tsx`
+- `src/components/landing/store-directory.tsx`
+- `src/lib/store-directory.ts`, `src/lib/store-directory-server.ts` (nuevo)
+- `tests/store-directory.test.ts`
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 23 archivos, 296 tests, 0 fallos |
+| `npm run build` | Compilado, 39 rutas, sin errores |
+
+### Pruebas específicas
+
+| Verificación | Resultado |
+|---|---|
+| `GET /tiendas` | 200 |
+| `GET /tiendas?categoria=Arte y diseño&q=taza` | 200, filtra a 1 tienda |
+| Lectura de parámetros, valores vacíos y arrays | Cubierto por tests unitarios |
+| Recorte por `limit` y listas sin límite | Cubierto por tests unitarios |
+| Landing con 6 tarjetas y CTA solo si hay más | Lógica cubierta por `limitDirectoryItems` y `hasMore` |
+
+### Checkpoint
+
+`fff4d5a` — Directorio completo en `/tiendas` (2026-12-07T01:59:05Z).
+Registrado también en `CHECKPOINTS.md`.
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);
