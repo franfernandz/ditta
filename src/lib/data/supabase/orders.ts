@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Order, PaymentMethod, Product } from "@/lib/types";
-import type { CheckoutItemInput, CustomerInput } from "../inputs";
+import type { Order, OrderShipping, PaymentMethod, Product } from "@/lib/types";
+import type { CheckoutItemInput, CustomerInput, ShippingSelection } from "../inputs";
 import { buildOrderDraft, reservationSlotKey } from "@/lib/order-draft";
 import {
   mapOrder,
@@ -80,6 +80,7 @@ export async function createOrder(
   items: CheckoutItemInput[],
   couponCode?: string | null,
   paymentMethod: PaymentMethod = "mercadopago",
+  shipping?: ShippingSelection | null,
 ): Promise<Order> {
   if (items.length === 0) throw new Error("El carrito está vacío");
 
@@ -130,6 +131,7 @@ export async function createOrder(
     paymentMethod,
     transferAlias: storeSettings?.transfer_alias,
     transferDiscountPercent: storeSettings?.transfer_discount_percent ?? 0,
+    shipping: shipping ?? null,
     takenBySlot,
   });
 
@@ -153,6 +155,7 @@ export async function createOrder(
       mp_preference_id: null,
       mp_payment_id: null,
       delivery_notes: customer.deliveryNotes ?? null,
+      shipping: draft.shipping,
       paid_at: null,
     })
     .select("*")
@@ -235,6 +238,22 @@ export async function markOrderFailed(id: string): Promise<Order> {
   });
 
   ensure(error, "No pudimos marcar el pedido como fallido.");
+
+  const order = await getOrder(id);
+  if (!order) throw new Error("Pedido no encontrado");
+  return order;
+}
+
+export async function updateOrderShipping(
+  id: string,
+  shipping: OrderShipping,
+): Promise<Order> {
+  const { error } = await getClient()
+    .from("orders")
+    .update({ shipping })
+    .eq("id", id);
+
+  ensure(error, "No pudimos guardar el envío.");
 
   const order = await getOrder(id);
   if (!order) throw new Error("Pedido no encontrado");

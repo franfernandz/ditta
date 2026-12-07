@@ -76,6 +76,11 @@ export function validateCouponDraft(draft: CouponDraft): string | null {
   return null;
 }
 
+/** Un cupón es de uso único cuando admite una sola compra en total. */
+export function isSingleUseCoupon(coupon: Coupon): boolean {
+  return coupon.maxUses === 1;
+}
+
 export function couponStatus(coupon: Coupon, now: Date = new Date()): CouponStatus {
   if (!coupon.active) return "inactive";
   if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() <= now.getTime()) {
@@ -85,6 +90,15 @@ export function couponStatus(coupon: Coupon, now: Date = new Date()): CouponStat
     return "exhausted";
   }
   return "active";
+}
+
+export function describeCouponUses(coupon: Coupon): string {
+  if (coupon.maxUses === 1) {
+    return coupon.usedCount >= 1 ? "Uso único agotado" : "Uso único";
+  }
+  return coupon.maxUses !== null
+    ? `${coupon.usedCount}/${coupon.maxUses} usos`
+    : `${coupon.usedCount} usos`;
 }
 
 export function describeCouponDiscount(coupon: Coupon): string {
@@ -143,7 +157,9 @@ export function evaluateCoupon(
       ok: false,
       discountCents: 0,
       eligibleSubtotalCents: 0,
-      message: "El cupón alcanzó su límite de usos.",
+      message: isSingleUseCoupon(coupon)
+        ? "El cupón es de uso único y ya fue utilizado."
+        : "El cupón alcanzó su límite de usos.",
     };
   }
 

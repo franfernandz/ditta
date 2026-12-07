@@ -15,7 +15,7 @@ import { Parallax } from "./parallax";
 const proFeatures = [
   "Productos y ventas sin límite",
   "Directorio público con mapa",
-  "Asistente para administrar la tienda",
+  "Ditta para administrar la tienda",
   "9 temas y catálogo ilimitado",
   "Turnos, cupones y transferencias",
   "Analítica de ventas y visitas",
@@ -24,7 +24,7 @@ const proFeatures = [
 const trialFeatures = [
   `Hasta ${TRIAL_PRODUCT_LIMIT} productos`,
   `Hasta ${TRIAL_SALES_LIMIT} ventas`,
-  "Asistente y catálogo",
+  "Ditta y catálogo",
   "Checkout con Mercado Pago o transferencia",
 ];
 

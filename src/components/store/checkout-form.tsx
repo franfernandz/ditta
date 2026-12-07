@@ -8,13 +8,23 @@ import {
   Landmark,
   Loader2,
   Lock,
+  MapPin,
   ShoppingBag,
   Tag,
+  Truck,
   Wallet,
 } from "lucide-react";
 import { useCart } from "@/components/store/cart-context";
 import { formatARS } from "@/lib/currency";
-import type { PaymentMethod } from "@/lib/types";
+import { PROVINCES } from "@/lib/locations";
+import {
+  describeDeliveryTime,
+  isValidPostalCode,
+  validateShippingAddress,
+  type ShippingAgency,
+  type ShippingQuote,
+} from "@/lib/shipping";
+import type { PaymentMethod, ShippingDeliveryType } from "@/lib/types";
 
 interface Props {
   storeSlug: string;
@@ -24,6 +34,20 @@ interface Props {
   transferAlias: string | null;
   transferDiscountPercent: number;
   demoMode: boolean;
+  miCorreoEnabled: boolean;
+  defaultProvince: string;
+}
+
+interface ShippingAddressForm {
+  postalCode: string;
+  province: string;
+  city: string;
+  streetName: string;
+  streetNumber: string;
+  floor: string;
+  apartment: string;
+  agencyCode: string;
+  agencyName: string;
 }
 
 export function CheckoutForm({
@@ -34,6 +58,8 @@ export function CheckoutForm({
   transferAlias,
   transferDiscountPercent,
   demoMode,
+  miCorreoEnabled,
+  defaultProvince,
 }: Props) {
   const router = useRouter();
   const { items, totalCents, ready, clear } = useCart();
@@ -57,6 +83,31 @@ export function CheckoutForm({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(() =>
     transferAvailable && !mpAvailable ? "transfer" : "mercadopago",
   );
+  const [deliveredType, setDeliveredType] =
+    useState<ShippingDeliveryType>("D");
+  const [address, setAddress] = useState<ShippingAddressForm>(() => ({
+    postalCode: "",
+    province: defaultProvince ?? "",
+    city: "",
+    streetName: "",
+    streetNumber: "",
+    floor: "",
+    apartment: "",
+    agencyCode: "",
+    agencyName: "",
+  }));
+  const [quotes, setQuotes] = useState<ShippingQuote[]>([]);
+  const [selectedProductType, setSelectedProductType] = useState("");
+  const [agencies, setAgencies] = useState<ShippingAgency[]>([]);
+  const [shippingLoading, setShippingLoading] = useState(false);
+  const [agenciesLoading, setAgenciesLoading] = useState(false);
+  const [shippingError, setShippingError] = useState<string | null>(null);
+
+  function updateAddress(patch: Partial<ShippingAddressForm>) {
+    setAddress((current) => ({ ...current, ...patch }));
+  }
+
+  const shippingUnits = items.reduce((sum, item) => sum + item.quantity, 0);
 
   const subtotalCents = totalCents;
   const couponDiscountCents = Math.min(
@@ -72,9 +123,142 @@ export function CheckoutForm({
             100,
         )
       : 0;
-  const payableCents = Math.max(0, afterCouponCents - transferDiscountCents);
+
+  const selectedQuote =
+    quotes.find((quote) => quote.productType === selectedProductType) ??
+    quotes[0] ??
+    null;
+  const shippingCents = miCorreoEnabled ? (selectedQuote?.costCents ?? 0) : 0;
+  const payableCents =
+    Math.max(0, afterCouponCents - transferDiscountCents) + shippingCents;
   const requiresPayment = payableCents > 0;
   const hasAmountBeforePayment = afterCouponCents > 0;
+
+  const postalCodeReady = isValidPostalCode(address.postalCode);
+
+  useEffect(() => {
+    if (!miCorreoEnabled) return;
+
+    if (!postalCodeReady || !address.province.trim() || shippingUnits === 0) {
+      setQuotes([]);
+      setShippingError(null);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setShippingLoading(true);
+      setShippingError(null);
+
+      try {
+        const response = await fetch("/api/shipping/quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            storeSlug,
+            postalCode: address.postalCode,
+            province: address.province,
+            deliveredType,
+            units: shippingUnits,
+          }),
+        });
+        const data = (await response.json()) as {
+          quotes?: ShippingQuote[];
+          error?: string;
+        };
+
+        if (cancelled) return;
+
+        if (!response.ok) {
+          setQuotes([]);
+          setShippingError(data.error ?? "No pudimos cotizar el envío.");
+          return;
+        }
+
+        setQuotes(data.quotes ?? []);
+        setShippingError(
+          (data.quotes ?? []).length === 0
+            ? "No hay envíos disponibles para ese código postal."
+            : null,
+        );
+      } catch {
+        if (!cancelled) {
+          setQuotes([]);
+          setShippingError("Error de red al cotizar el envío.");
+        }
+      } finally {
+        if (!cancelled) setShippingLoading(false);
+      }
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    address.postalCode,
+    address.province,
+    deliveredType,
+    postalCodeReady,
+    shippingUnits,
+    storeSlug,
+    miCorreoEnabled,
+  ]);
+
+  useEffect(() => {
+    if (!miCorreoEnabled || deliveredType !== "S" || !address.province.trim()) {
+      setAgencies([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadAgencies() {
+      setAgenciesLoading(true);
+
+      try {
+        const query = new URLSearchParams({
+          storeSlug,
+          province: address.province,
+        });
+        const response = await fetch(`/api/shipping/agencies?${query}`);
+        const data = (await response.json()) as {
+          agencies?: ShippingAgency[];
+          error?: string;
+        };
+
+        if (!cancelled) {
+          setAgencies(data.agencies ?? []);
+          if (!response.ok) {
+            setShippingError(
+              data.error ?? "No pudimos leer las sucursales.",
+            );
+          }
+        }
+      } catch {
+        if (!cancelled) setAgencies([]);
+      } finally {
+        if (!cancelled) setAgenciesLoading(false);
+      }
+    }
+
+    void loadAgencies();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [address.province, deliveredType, storeSlug, miCorreoEnabled]);
+
+  useEffect(() => {
+    if (quotes.length === 0) {
+      setSelectedProductType("");
+      return;
+    }
+
+    if (!quotes.some((quote) => quote.productType === selectedProductType)) {
+      setSelectedProductType(quotes[0].productType);
+    }
+  }, [quotes, selectedProductType]);
 
   useEffect(() => {
     if (paymentMethod === "transfer" && !transferAvailable) {
@@ -161,6 +345,51 @@ export function CheckoutForm({
       return;
     }
 
+    let shippingPayload:
+      | {
+          deliveredType: ShippingDeliveryType;
+          productType: string;
+          address: {
+            postalCode: string;
+            province: string;
+            city: string;
+            streetName: string;
+            streetNumber: string;
+            floor: string | null;
+            apartment: string | null;
+            agencyCode: string | null;
+            agencyName: string | null;
+          };
+        }
+      | undefined;
+
+    if (miCorreoEnabled) {
+      const addressError = validateShippingAddress(address, deliveredType);
+      if (addressError) {
+        setError(addressError);
+        return;
+      }
+
+      if (!selectedQuote) {
+        setError("Esperá la cotización del envío o revisá el código postal.");
+        return;
+      }
+
+      shippingPayload = {
+        deliveredType,
+        productType: selectedQuote.productType,
+        address: {
+          ...address,
+          floor: address.floor.trim() || null,
+          apartment: address.apartment.trim() || null,
+          agencyCode:
+            deliveredType === "S" ? address.agencyCode || null : null,
+          agencyName:
+            deliveredType === "S" ? address.agencyName || null : null,
+        },
+      };
+    }
+
     setLoading(true);
 
     try {
@@ -179,6 +408,7 @@ export function CheckoutForm({
           })),
           couponCode: coupon?.code ?? undefined,
           paymentMethod,
+          shipping: shippingPayload,
         }),
       });
 
@@ -301,6 +531,291 @@ export function CheckoutForm({
             />
           </div>
         </div>
+
+        {miCorreoEnabled ? (
+          <div className="mt-6 rounded-xl border border-neutral-200 p-4">
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <Truck className="h-4 w-4" />
+              Envío con Correo Argentino
+            </p>
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm ${
+                  deliveredType === "D"
+                    ? "border-neutral-900 bg-neutral-50"
+                    : "border-neutral-200 bg-white"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="delivery-type"
+                  value="D"
+                  checked={deliveredType === "D"}
+                  onChange={() => {
+                    setDeliveredType("D");
+                    updateAddress({ agencyCode: "", agencyName: "" });
+                  }}
+                  className="mt-0.5 h-4 w-4"
+                />
+                <span>
+                  <span className="font-medium">A domicilio</span>
+                  <span className="mt-0.5 block text-xs text-neutral-500">
+                    Llega a la dirección que indiques.
+                  </span>
+                </span>
+              </label>
+              <label
+                className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm ${
+                  deliveredType === "S"
+                    ? "border-neutral-900 bg-neutral-50"
+                    : "border-neutral-200 bg-white"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="delivery-type"
+                  value="S"
+                  checked={deliveredType === "S"}
+                  onChange={() => setDeliveredType("S")}
+                  className="mt-0.5 h-4 w-4"
+                />
+                <span>
+                  <span className="font-medium">Retiro en sucursal</span>
+                  <span className="mt-0.5 block text-xs text-neutral-500">
+                    Elegís la sucursal de Correo Argentino.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="province" className="label">
+                  Provincia
+                </label>
+                <select
+                  id="province"
+                  required
+                  className="input"
+                  value={address.province}
+                  onChange={(event) =>
+                    updateAddress({
+                      province: event.target.value,
+                      agencyCode: "",
+                      agencyName: "",
+                    })
+                  }
+                >
+                  <option value="">Elegí una provincia</option>
+                  {PROVINCES.map((province) => (
+                    <option key={province.name} value={province.name}>
+                      {province.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="postal-code" className="label">
+                  Código postal
+                </label>
+                <input
+                  id="postal-code"
+                  required
+                  className="input"
+                  value={address.postalCode}
+                  onChange={(event) =>
+                    updateAddress({ postalCode: event.target.value })
+                  }
+                  placeholder="Ej. 1425 o C1425ABC"
+                  autoComplete="postal-code"
+                />
+              </div>
+            </div>
+
+            {deliveredType === "D" ? (
+              <>
+                <div className="mt-3 grid gap-3 sm:grid-cols-[1.4fr_0.6fr]">
+                  <div>
+                    <label htmlFor="street-name" className="label">
+                      Calle
+                    </label>
+                    <input
+                      id="street-name"
+                      required
+                      className="input"
+                      value={address.streetName}
+                      onChange={(event) =>
+                        updateAddress({ streetName: event.target.value })
+                      }
+                      autoComplete="address-line1"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="street-number" className="label">
+                      Número
+                    </label>
+                    <input
+                      id="street-number"
+                      required
+                      className="input"
+                      value={address.streetNumber}
+                      onChange={(event) =>
+                        updateAddress({ streetNumber: event.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-[0.7fr_0.7fr_1.6fr]">
+                  <div>
+                    <label htmlFor="floor" className="label">
+                      Piso (opc.)
+                    </label>
+                    <input
+                      id="floor"
+                      className="input"
+                      value={address.floor}
+                      onChange={(event) =>
+                        updateAddress({ floor: event.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="apartment" className="label">
+                      Depto (opc.)
+                    </label>
+                    <input
+                      id="apartment"
+                      className="input"
+                      value={address.apartment}
+                      onChange={(event) =>
+                        updateAddress({ apartment: event.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="city" className="label">
+                      Ciudad / localidad
+                    </label>
+                    <input
+                      id="city"
+                      required
+                      className="input"
+                      value={address.city}
+                      onChange={(event) =>
+                        updateAddress({ city: event.target.value })
+                      }
+                      autoComplete="address-level2"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="mt-3">
+                <label htmlFor="agency" className="label">
+                  Sucursal de retiro
+                </label>
+                {agenciesLoading ? (
+                  <p className="flex items-center gap-2 text-sm text-neutral-500">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Buscando sucursales…
+                  </p>
+                ) : agencies.length === 0 ? (
+                  <p className="text-sm text-neutral-500">
+                    No encontramos sucursales en esa provincia.
+                  </p>
+                ) : (
+                  <select
+                    id="agency"
+                    required
+                    className="input"
+                    value={address.agencyCode}
+                    onChange={(event) => {
+                      const agency = agencies.find(
+                        (item) => item.code === event.target.value,
+                      );
+                      updateAddress({
+                        agencyCode: event.target.value,
+                        agencyName: agency?.name ?? "",
+                      });
+                    }}
+                  >
+                    <option value="">Elegí una sucursal</option>
+                    {agencies.map((agency) => (
+                      <option key={agency.code} value={agency.code}>
+                        {agency.name}
+                        {agency.address ? ` — ${agency.address}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+
+            {postalCodeReady && address.province.trim() ? (
+              <div className="mt-4">
+                <p className="text-xs font-medium text-neutral-700">
+                  Opciones de envío
+                </p>
+                {shippingLoading ? (
+                  <p className="mt-1 flex items-center gap-2 text-sm text-neutral-500">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Cotizando…
+                  </p>
+                ) : quotes.length === 0 ? (
+                  <p className="mt-1 text-sm text-neutral-500">
+                    Completá los datos para ver el costo.
+                  </p>
+                ) : (
+                  <div className="mt-2 space-y-2">
+                    {quotes.map((quote) => (
+                      <label
+                        key={`${quote.productType}-${quote.costCents}`}
+                        className={`flex cursor-pointer items-start justify-between gap-3 rounded-lg border p-3 text-sm ${
+                          selectedQuote?.productType === quote.productType
+                            ? "border-neutral-900 bg-neutral-50"
+                            : "border-neutral-200 bg-white"
+                        }`}
+                      >
+                        <span className="flex items-start gap-2">
+                          <input
+                            type="radio"
+                            name="shipping-quote"
+                            checked={
+                              selectedQuote?.productType === quote.productType
+                            }
+                            onChange={() =>
+                              setSelectedProductType(quote.productType)
+                            }
+                            className="mt-0.5 h-4 w-4"
+                          />
+                          <span>
+                            <span className="font-medium">
+                              {quote.productName}
+                            </span>
+                            <span className="mt-0.5 flex items-center gap-1 text-xs text-neutral-500">
+                              <MapPin className="h-3 w-3" />
+                              {describeDeliveryTime(quote)}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-semibold">
+                          {formatARS(quote.costCents)}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {shippingError ? (
+              <p role="alert" className="mt-2 text-xs text-red-600">
+                {shippingError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {deliveryNotes ? (
           <div className="mt-5 rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
@@ -490,6 +1005,17 @@ export function CheckoutForm({
                   : ""}
               </span>
               <span>- {formatARS(transferDiscountCents)}</span>
+            </div>
+          ) : null}
+          {miCorreoEnabled ? (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-neutral-600">
+                Envío
+                {selectedQuote ? ` (${selectedQuote.productName})` : ""}
+              </span>
+              <span>
+                {selectedQuote ? formatARS(shippingCents) : "A cotizar"}
+              </span>
             </div>
           ) : null}
           <div className="flex items-center justify-between pt-1">

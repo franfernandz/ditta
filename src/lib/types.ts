@@ -8,6 +8,32 @@ export type ReservationStatus = "selected" | "confirmed" | "cancelled" | "expire
 export type CouponDiscountType = "percent" | "fixed";
 export type CouponScope = "store" | "items";
 export type CouponStatus = "active" | "inactive" | "expired" | "exhausted";
+export type MiCorreoEnvironment = "test" | "production";
+export type ShippingDeliveryType = "D" | "S";
+
+export interface ShippingAddress {
+  streetName: string;
+  streetNumber: string;
+  floor: string | null;
+  apartment: string | null;
+  city: string;
+  province: string;
+  provinceCode: string;
+  postalCode: string;
+}
+
+export interface OrderShipping {
+  deliveredType: ShippingDeliveryType;
+  productType: string;
+  productName: string;
+  costCents: number;
+  address: ShippingAddress;
+  agencyCode: string | null;
+  agencyName: string | null;
+  reference: string | null;
+  trackingNumber: string | null;
+  importedAt: string | null;
+}
 
 export const WEEKDAYS = [
   "monday",
@@ -50,6 +76,18 @@ export interface Store {
   reserveOnHolidays: boolean;
   ownerEmail: string | null;
   deliveryNotes: string | null;
+  /** Integración con Correo Argentino (API MiCorreo). */
+  miCorreoEnabled: boolean;
+  miCorreoEnvironment: MiCorreoEnvironment;
+  miCorreoCustomerId: string | null;
+  miCorreoUser: string | null;
+  miCorreoPassword: string | null;
+  miCorreoOriginPostalCode: string | null;
+  /** Paquete por defecto para cotizar y despachar envíos. */
+  packageWeightGrams: number;
+  packageHeightCm: number;
+  packageWidthCm: number;
+  packageLengthCm: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -116,6 +154,8 @@ export interface Order {
   mpPreferenceId: string | null;
   mpPaymentId: string | null;
   deliveryNotes: string | null;
+  /** Envío por Correo Argentino; null si la entrega se coordina con la tienda. */
+  shipping: OrderShipping | null;
   createdAt: string;
   paidAt: string | null;
   items: OrderItem[];

@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import type {
   Coupon,
   OrderItem,
+  OrderShipping,
   PaymentMethod,
   Product,
   Reservation,
 } from "@/lib/types";
 import { evaluateCoupon } from "@/lib/coupons";
 import { isValidReservationSlot } from "@/lib/slots";
-import type { CheckoutItemInput } from "./data/inputs";
+import type { CheckoutItemInput, ShippingSelection } from "./data/inputs";
 
 /**
  * Reglas puras de armado de un pedido.
@@ -27,6 +28,8 @@ export interface OrderDraftInput {
   paymentMethod?: PaymentMethod;
   transferAlias?: string | null;
   transferDiscountPercent?: number;
+  /** Envío cotizado por el servidor; el costo se suma al total. */
+  shipping?: ShippingSelection | null;
   /** Cantidad de turnos tomados por producto+franja. */
   takenBySlot: Map<string, number>;
   now?: string;
@@ -42,6 +45,7 @@ export interface OrderDraft {
   transferDiscountCents: number;
   transferDiscountPercent: number;
   transferAlias: string | null;
+  shipping: OrderShipping | null;
   totalCents: number;
   paymentMethod: PaymentMethod;
   coupon: Coupon | null;
@@ -171,7 +175,34 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
     paymentMethod === "transfer"
       ? Math.round((afterCouponCents * transferDiscountPercent) / 100)
       : 0;
-  const totalCents = Math.max(0, afterCouponCents - transferDiscountCents);
+
+  let shipping: OrderShipping | null = null;
+
+  if (input.shipping) {
+    if (
+      !Number.isInteger(input.shipping.costCents) ||
+      input.shipping.costCents < 0
+    ) {
+      throw new Error("El costo de envío no es válido.");
+    }
+
+    shipping = {
+      deliveredType: input.shipping.deliveredType,
+      productType: input.shipping.productType,
+      productName: input.shipping.productName,
+      costCents: input.shipping.costCents,
+      address: input.shipping.address,
+      agencyCode: input.shipping.agencyCode ?? null,
+      agencyName: input.shipping.agencyName ?? null,
+      reference: null,
+      trackingNumber: null,
+      importedAt: null,
+    };
+  }
+
+  const totalCents =
+    Math.max(0, afterCouponCents - transferDiscountCents) +
+    (shipping?.costCents ?? 0);
 
   return {
     orderId,
@@ -184,6 +215,7 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
     transferDiscountPercent:
       paymentMethod === "transfer" ? transferDiscountPercent : 0,
     transferAlias: paymentMethod === "transfer" ? transferAlias : null,
+    shipping,
     totalCents,
     paymentMethod,
     coupon,

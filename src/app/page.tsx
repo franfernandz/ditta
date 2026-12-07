@@ -86,7 +86,7 @@ export default async function HomePage() {
           <p className="mt-5 max-w-xl text-lg text-[var(--brand-ink-soft)]">
             Ditta le da a emprendedores, comercios y profesionales una tienda
             completa con catálogo, turnos, carrito y cobros en Mercado Pago.
-            Administrala conversando con un asistente.
+            Administrala conversando con Ditta.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/register" className="btn-brand">
@@ -160,7 +160,7 @@ export default async function HomePage() {
               ))}
             </div>
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-[var(--brand-ink)] px-4 py-3 text-white">
-              <span className="text-sm">Asistente Ditta</span>
+              <span className="text-sm">Ditta</span>
               <span className="text-xs text-[#ddfff7]">
                 “Cambiar precio de Taza a 9.200”
               </span>
@@ -191,7 +191,7 @@ export default async function HomePage() {
             },
             {
               icon: MessageCircle,
-              title: "Asistente en lugar de panel",
+              title: "Ditta en lugar de panel",
               text: "Creá productos, cambiá precios y stock o consultá ventas conversando.",
             },
             {

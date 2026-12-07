@@ -3,6 +3,8 @@ import type {
   CouponDiscountType,
   CouponScope,
   Product,
+  ShippingAddress,
+  ShippingDeliveryType,
   Store,
   WeeklyAvailability,
 } from "@/lib/types";
@@ -20,6 +22,16 @@ export type StoreInput = Omit<
   | "plan"
   | "latitude"
   | "longitude"
+  | "miCorreoEnabled"
+  | "miCorreoEnvironment"
+  | "miCorreoCustomerId"
+  | "miCorreoUser"
+  | "miCorreoPassword"
+  | "miCorreoOriginPostalCode"
+  | "packageWeightGrams"
+  | "packageHeightCm"
+  | "packageWidthCm"
+  | "packageLengthCm"
 > & {
   status?: Store["status"];
   themeId?: string;
@@ -29,6 +41,16 @@ export type StoreInput = Omit<
   plan?: Store["plan"];
   latitude?: number | null;
   longitude?: number | null;
+  miCorreoEnabled?: boolean;
+  miCorreoEnvironment?: Store["miCorreoEnvironment"];
+  miCorreoCustomerId?: string | null;
+  miCorreoUser?: string | null;
+  miCorreoPassword?: string | null;
+  miCorreoOriginPostalCode?: string | null;
+  packageWeightGrams?: number;
+  packageHeightCm?: number;
+  packageWidthCm?: number;
+  packageLengthCm?: number;
 };
 
 export type ProductInput = Omit<
@@ -51,6 +73,17 @@ export interface CheckoutItemInput {
   slotStart?: string;
   slotEnd?: string;
   slotLabel?: string;
+}
+
+/** Envío ya cotizado y validado en el servidor. */
+export interface ShippingSelection {
+  deliveredType: ShippingDeliveryType;
+  productType: string;
+  productName: string;
+  costCents: number;
+  address: ShippingAddress;
+  agencyCode?: string | null;
+  agencyName?: string | null;
 }
 
 export interface CouponInput {

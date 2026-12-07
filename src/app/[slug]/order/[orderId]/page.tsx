@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Truck, XCircle } from "lucide-react";
 import { getOrder, getStoreBySlug } from "@/lib/data/db";
 import { formatARS } from "@/lib/currency";
 import { formatStoreDateTime } from "@/lib/dates";
 import { isDemoMode } from "@/lib/demo";
+import { SHIPPING_DELIVERY_LABELS } from "@/lib/shipping";
 import { OrderActions } from "@/components/store/order-actions";
 
 export const dynamic = "force-dynamic";
@@ -183,6 +184,14 @@ export default async function OrderPage({
               ) : null}
             </>
           ) : null}
+          {order.shipping ? (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-neutral-600">
+                Envío ({order.shipping.productName})
+              </span>
+              <span>{formatARS(order.shipping.costCents)}</span>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between">
             <span className="text-sm text-neutral-600">Total</span>
             <span className="text-xl font-semibold">
@@ -210,14 +219,65 @@ export default async function OrderPage({
           </div>
           <div>
             <p className="font-medium text-neutral-800">Entrega</p>
-            <p className="mt-1 text-neutral-600">
-              {order.deliveryNotes ||
-                store.deliveryNotes ||
-                "La tienda coordina la entrega con vos."}
-            </p>
-            <p className="mt-2 text-xs text-neutral-500">
-              Creado el {formatStoreDateTime(order.createdAt)} (GMT-3)
-            </p>
+            {order.shipping ? (
+              <>
+                <p className="mt-1 flex items-center gap-1.5 font-medium text-neutral-700">
+                  <Truck className="h-4 w-4" />
+                  {SHIPPING_DELIVERY_LABELS[order.shipping.deliveredType]}
+                </p>
+                {order.shipping.deliveredType === "S" &&
+                order.shipping.agencyName ? (
+                  <p className="mt-1 text-neutral-600">
+                    Sucursal: {order.shipping.agencyName}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-neutral-600">
+                    {[
+                      order.shipping.address.streetName,
+                      order.shipping.address.streetNumber,
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    {order.shipping.address.floor
+                      ? `, piso ${order.shipping.address.floor}`
+                      : ""}
+                    {order.shipping.address.apartment
+                      ? `, depto ${order.shipping.address.apartment}`
+                      : ""}
+                  </p>
+                )}
+                <p className="text-neutral-600">
+                  {order.shipping.address.city
+                    ? `${order.shipping.address.city}, `
+                    : ""}
+                  {order.shipping.address.province}{" "}
+                  {order.shipping.address.postalCode}
+                </p>
+                <p className="mt-2 text-xs text-neutral-500">
+                  {order.shipping.importedAt
+                    ? "Envío importado en MiCorreo."
+                    : order.status === "paid"
+                      ? "Estamos importando el envío en MiCorreo."
+                      : "El envío se importa a MiCorreo cuando se confirma el pago."}
+                </p>
+                {order.shipping.reference ? (
+                  <p className="text-xs text-neutral-500">
+                    Orden de envío: {order.shipping.reference}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-neutral-600">
+                  {order.deliveryNotes ||
+                    store.deliveryNotes ||
+                    "La tienda coordina la entrega con vos."}
+                </p>
+                <p className="mt-2 text-xs text-neutral-500">
+                  Creado el {formatStoreDateTime(order.createdAt)} (GMT-3)
+                </p>
+              </>
+            )}
           </div>
         </div>
 

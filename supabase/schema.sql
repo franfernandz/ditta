@@ -41,6 +41,18 @@ create table if not exists public.stores (
   reserve_on_holidays boolean not null default true,
   owner_email text,
   delivery_notes text,
+  mi_correo_enabled boolean not null default false,
+  mi_correo_environment text not null default 'test'
+    check (mi_correo_environment in ('test', 'production')),
+  mi_correo_customer_id text,
+  mi_correo_user text,
+  mi_correo_password text,
+  mi_correo_origin_postal_code text,
+  package_weight_grams integer not null default 1000
+    check (package_weight_grams > 0),
+  package_height_cm integer not null default 20 check (package_height_cm > 0),
+  package_width_cm integer not null default 20 check (package_width_cm > 0),
+  package_length_cm integer not null default 20 check (package_length_cm > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -56,7 +68,23 @@ alter table public.stores
   add column if not exists reserve_on_holidays boolean not null default true,
   add column if not exists transfer_alias text,
   add column if not exists transfer_discount_percent integer not null default 0
-    check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100);
+    check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100),
+  add column if not exists mi_correo_enabled boolean not null default false,
+  add column if not exists mi_correo_environment text not null default 'test',
+  add column if not exists mi_correo_customer_id text,
+  add column if not exists mi_correo_user text,
+  add column if not exists mi_correo_password text,
+  add column if not exists mi_correo_origin_postal_code text,
+  add column if not exists package_weight_grams integer not null default 1000,
+  add column if not exists package_height_cm integer not null default 20,
+  add column if not exists package_width_cm integer not null default 20,
+  add column if not exists package_length_cm integer not null default 20;
+
+alter table public.stores
+  drop constraint if exists stores_mi_correo_environment_check;
+alter table public.stores
+  add constraint stores_mi_correo_environment_check
+  check (mi_correo_environment in ('test', 'production'));
 
 -- Las tiendas existentes quedan grandfathered en Pro; las nuevas arrancan en trial.
 alter table public.stores alter column plan set default 'trial';
@@ -152,6 +180,7 @@ create table if not exists public.orders (
   mp_preference_id text,
   mp_payment_id text,
   delivery_notes text,
+  shipping jsonb,
   created_at timestamptz not null default now(),
   paid_at timestamptz
 );
@@ -169,7 +198,8 @@ alter table public.orders
     check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100),
   add column if not exists transfer_alias text,
   add column if not exists payment_method text not null default 'mercadopago'
-    check (payment_method in ('mercadopago', 'transfer'));
+    check (payment_method in ('mercadopago', 'transfer')),
+  add column if not exists shipping jsonb;
 
 update public.orders
   set subtotal_cents = total_cents

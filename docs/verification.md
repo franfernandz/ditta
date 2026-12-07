@@ -631,6 +631,72 @@ Fecha: 2026-12-07 (UTC)
 `fff4d5a` — Directorio completo en `/tiendas` (2026-12-07T01:59:05Z).
 Registrado también en `CHECKPOINTS.md`.
 
+## Etapa 13 — Ditta, cupones de uso único y MiCorreo
+
+Fecha: 2026-12-07 (UTC)
+
+### Cambios
+
+- **Asistente renombrado a Ditta:** landing, tutorial, precio, admin, chat,
+  formularios, mensajes de API y metadatos usan “Ditta” en lugar de “asistente”.
+- **Cupones de uso único:** se representan con `maxUses = 1`. Se pueden crear
+  pidiéndolo a Ditta (“de un solo uso”, “una sola compra”) o alternar desde
+  `/admin/coupons`; el estado muestra “Uso único” / “Uso único agotado” y el
+  checkout rechaza el cupón después de la primera compra pagada.
+- **Integración MiCorreo:** configuración por tienda (credenciales, ambiente,
+  código postal de origen y paquete), cotización desde el checkout, elección de
+  sucursal, re-cotización en el servidor e importación del envío al confirmar el
+  pago.
+- **Modelo de datos:** nuevas columnas `mi_correo_*`, `package_*` en `stores` y
+  `shipping jsonb` en `orders`, con migraciones incrementales. Las columnas con
+  credenciales no se agregan al grant público de `stores`.
+- **Checkout:** el costo del envío se suma después de cupón y descuento por
+  transferencia. El navegador no define el precio: el servidor vuelve a cotizar y
+  si la tarifa elegida cambió responde `409` para que el comprador actualice.
+- **Post-pago:** pagos de Mercado Pago, webhook, transferencia confirmada y pago
+  simulado importan el envío a MiCorreo sin revertir el pago si la importación
+  falla.
+
+### Archivos principales
+
+- `src/lib/micorreo.ts`, `src/lib/micorreo-server.ts`, `src/lib/shipping.ts`
+- `src/app/api/shipping/quote/route.ts`, `src/app/api/shipping/agencies/route.ts`
+- `src/app/api/checkout/route.ts`, `src/components/store/checkout-form.tsx`
+- `src/app/api/orders/[id]/*`, `src/app/api/webhooks/mercadopago/route.ts`
+- `src/app/admin/settings/*`, `src/components/admin/settings-form.tsx`
+- `src/lib/data/*`, `supabase/schema.sql`
+- `tests/shipping.test.ts`, `tests/order-draft.test.ts`, `tests/coupons.test.ts`,
+  `tests/assistant.test.ts`, `tests/supabase-schema.test.ts`
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 24 archivos, 311 tests, 0 fallos |
+| `npm run build` | Compilado, 40 rutas, sin errores |
+
+### Pruebas específicas
+
+| Verificación | Resultado |
+|---|---|
+| Build aislado en copia temporal con `DITTA_DATA_BACKEND=json` | `next build` y `next start` OK |
+| `/`, `/demo`, `/demo/checkout`, `/demo/order/order-demo-1`, `/login`, `/tiendas` | 200 |
+| `POST /api/shipping/quote` con tienda sin MiCorreo | `400` con mensaje de configuración |
+| `GET /api/shipping/agencies` con tienda sin MiCorreo | `400` con mensaje de configuración |
+| Landing | Muestra “Ditta en lugar de panel” y “Hablá con Ditta” |
+| Cupón de uso único | Creación, estado y rechazo tras el primer uso cubiertos por tests |
+| Cálculo de envío en el total | Cubierto por `tests/order-draft.test.ts` |
+
+### Limitaciones de esta etapa
+
+- La API real de MiCorreo no se ejecutó contra Correo Argentino porque requiere
+  credenciales de comercio. Los endpoints, cuerpos y respuestas se implementaron
+  según el PDF provisto; la cotización y la importación deben probarse con las
+  credenciales de una tienda real en ambiente `test`.
+- La importación de envíos no tiene reintento automático; si falla, queda el log
+  del servidor y el pedido sigue pagado.
+
 ## Limitaciones conocidas
 
 - El pago real de Mercado Pago no se ejecutó (requiere cuenta y token de la tienda);

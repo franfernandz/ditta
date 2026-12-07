@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCoupon, setCouponActive } from "@/lib/data/db";
+import { getCoupon, setCouponActive, updateCoupon } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
 
 export async function PATCH(
@@ -22,16 +22,31 @@ export async function PATCH(
   }
 
   try {
-    const body = (await request.json()) as { active?: unknown };
+    const body = (await request.json()) as {
+      active?: unknown;
+      singleUse?: unknown;
+    };
 
-    if (typeof body.active !== "boolean") {
+    let updated = coupon;
+
+    if (typeof body.active === "boolean") {
+      updated = await setCouponActive(coupon.id, body.active);
+    } else if (typeof body.singleUse !== "boolean") {
       return NextResponse.json(
-        { error: "Indicá si el cupón queda activo o inactivo." },
+        {
+          error:
+            "Indicá si el cupón queda activo o si pasa a ser de uso único.",
+        },
         { status: 400 },
       );
     }
 
-    const updated = await setCouponActive(coupon.id, body.active);
+    if (typeof body.singleUse === "boolean") {
+      updated = await updateCoupon(coupon.id, {
+        maxUses: body.singleUse ? 1 : null,
+      });
+    }
+
     return NextResponse.json({ coupon: updated });
   } catch (error) {
     console.error("update coupon error", error);

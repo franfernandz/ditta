@@ -36,6 +36,16 @@ export interface StoreRow {
   reserve_on_holidays: boolean | null;
   owner_email: string | null;
   delivery_notes: string | null;
+  mi_correo_enabled: boolean | null;
+  mi_correo_environment: string | null;
+  mi_correo_customer_id: string | null;
+  mi_correo_user: string | null;
+  mi_correo_password: string | null;
+  mi_correo_origin_postal_code: string | null;
+  package_weight_grams: number | null;
+  package_height_cm: number | null;
+  package_width_cm: number | null;
+  package_length_cm: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -88,6 +98,7 @@ export interface OrderRow {
   mp_preference_id: string | null;
   mp_payment_id: string | null;
   delivery_notes: string | null;
+  shipping: Order["shipping"];
   created_at: string;
   paid_at: string | null;
   order_items?: OrderItemRow[] | null;
@@ -165,6 +176,17 @@ export function mapStore(row: StoreRow): Store {
     reserveOnHolidays: row.reserve_on_holidays ?? true,
     ownerEmail: row.owner_email,
     deliveryNotes: row.delivery_notes,
+    miCorreoEnabled: row.mi_correo_enabled ?? false,
+    miCorreoEnvironment:
+      row.mi_correo_environment === "production" ? "production" : "test",
+    miCorreoCustomerId: row.mi_correo_customer_id ?? null,
+    miCorreoUser: row.mi_correo_user ?? null,
+    miCorreoPassword: row.mi_correo_password ?? null,
+    miCorreoOriginPostalCode: row.mi_correo_origin_postal_code ?? null,
+    packageWeightGrams: row.package_weight_grams ?? 1000,
+    packageHeightCm: row.package_height_cm ?? 20,
+    packageWidthCm: row.package_width_cm ?? 20,
+    packageLengthCm: row.package_length_cm ?? 20,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -224,6 +246,7 @@ export function mapOrder(row: OrderRow): Order {
     mpPreferenceId: row.mp_preference_id,
     mpPaymentId: row.mp_payment_id,
     deliveryNotes: row.delivery_notes,
+    shipping: row.shipping ?? null,
     createdAt: row.created_at,
     paidAt: row.paid_at,
     items: (row.order_items ?? []).map(mapOrderItem),
@@ -309,6 +332,16 @@ export function toStoreInsert(input: StoreInput) {
     reserve_on_holidays: input.reserveOnHolidays ?? true,
     owner_email: input.ownerEmail,
     delivery_notes: input.deliveryNotes,
+    mi_correo_enabled: input.miCorreoEnabled ?? false,
+    mi_correo_environment: input.miCorreoEnvironment ?? "test",
+    mi_correo_customer_id: input.miCorreoCustomerId ?? null,
+    mi_correo_user: input.miCorreoUser ?? null,
+    mi_correo_password: input.miCorreoPassword ?? null,
+    mi_correo_origin_postal_code: input.miCorreoOriginPostalCode ?? null,
+    package_weight_grams: input.packageWeightGrams ?? 1000,
+    package_height_cm: input.packageHeightCm ?? 20,
+    package_width_cm: input.packageWidthCm ?? 20,
+    package_length_cm: input.packageLengthCm ?? 20,
   };
 }
 
@@ -342,6 +375,36 @@ export function toStorePatch(
   if ("reserveOnHolidays" in patch) row.reserve_on_holidays = patch.reserveOnHolidays;
   if ("ownerEmail" in patch) row.owner_email = patch.ownerEmail ?? null;
   if ("deliveryNotes" in patch) row.delivery_notes = patch.deliveryNotes ?? null;
+  if ("miCorreoEnabled" in patch) {
+    row.mi_correo_enabled = patch.miCorreoEnabled ?? false;
+  }
+  if ("miCorreoEnvironment" in patch) {
+    row.mi_correo_environment = patch.miCorreoEnvironment;
+  }
+  if ("miCorreoCustomerId" in patch) {
+    row.mi_correo_customer_id = patch.miCorreoCustomerId ?? null;
+  }
+  if ("miCorreoUser" in patch) {
+    row.mi_correo_user = patch.miCorreoUser ?? null;
+  }
+  if ("miCorreoPassword" in patch) {
+    row.mi_correo_password = patch.miCorreoPassword ?? null;
+  }
+  if ("miCorreoOriginPostalCode" in patch) {
+    row.mi_correo_origin_postal_code = patch.miCorreoOriginPostalCode ?? null;
+  }
+  if ("packageWeightGrams" in patch) {
+    row.package_weight_grams = patch.packageWeightGrams;
+  }
+  if ("packageHeightCm" in patch) {
+    row.package_height_cm = patch.packageHeightCm;
+  }
+  if ("packageWidthCm" in patch) {
+    row.package_width_cm = patch.packageWidthCm;
+  }
+  if ("packageLengthCm" in patch) {
+    row.package_length_cm = patch.packageLengthCm;
+  }
 
   return row;
 }

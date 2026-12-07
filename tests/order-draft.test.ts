@@ -103,6 +103,48 @@ describe("buildOrderDraft", () => {
     expect(draft.paymentMethod).toBe("transfer");
   });
 
+  it("suma el costo de envío después de los descuentos", () => {
+    const products = new Map([
+      ["prod-1", makeProduct({ id: "prod-1", priceCents: 10000 })],
+    ]);
+
+    const draft = buildOrderDraft({
+      storeId: "store-1",
+      reserveOnHolidays: true,
+      products,
+      items: [{ productId: "prod-1", quantity: 1 }],
+      coupon: makeCoupon(),
+      couponCode: "BIENVENIDA10",
+      paymentMethod: "transfer",
+      transferAlias: "ditta.demo",
+      transferDiscountPercent: 5,
+      shipping: {
+        deliveredType: "D",
+        productType: "CP",
+        productName: "Correo Argentino Clásico",
+        costCents: 120000,
+        address: {
+          streetName: "Av. Corrientes",
+          streetNumber: "1234",
+          floor: null,
+          apartment: null,
+          city: "CABA",
+          province: "CABA",
+          provinceCode: "C",
+          postalCode: "C1425ABC",
+        },
+      },
+      takenBySlot: new Map(),
+    });
+
+    expect(draft.totalCents).toBe(8550 + 120000);
+    expect(draft.shipping).toMatchObject({
+      deliveredType: "D",
+      productType: "CP",
+      costCents: 120000,
+    });
+  });
+
   it("rechaza transferencia si la tienda no tiene alias", () => {
     const products = new Map([
       ["prod-1", makeProduct({ id: "prod-1", priceCents: 10000 })],

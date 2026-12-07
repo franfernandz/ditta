@@ -40,6 +40,7 @@ export const supabaseRepository: DataRepository = {
   setOrderPreference: orders.setOrderPreference,
   markOrderPaid: orders.markOrderPaid,
   markOrderFailed: orders.markOrderFailed,
+  updateOrderShipping: orders.updateOrderShipping,
 
   listReservations: reservations.listReservations,
   recordVisit: analytics.recordVisit,

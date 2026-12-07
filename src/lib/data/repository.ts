@@ -2,6 +2,7 @@ import type {
   Analytics,
   Coupon,
   Order,
+  OrderShipping,
   PaymentMethod,
   Product,
   Reservation,
@@ -15,6 +16,7 @@ import type {
   CouponPatch,
   CustomerInput,
   ProductInput,
+  ShippingSelection,
   StoreInput,
 } from "./inputs";
 
@@ -59,10 +61,12 @@ export interface DataRepository {
     items: CheckoutItemInput[],
     couponCode?: string | null,
     paymentMethod?: PaymentMethod,
+    shipping?: ShippingSelection | null,
   ): Promise<Order>;
   setOrderPreference(id: string, preferenceId: string): Promise<Order>;
   markOrderPaid(id: string): Promise<Order>;
   markOrderFailed(id: string): Promise<Order>;
+  updateOrderShipping(id: string, shipping: OrderShipping): Promise<Order>;
 
   listReservations(
     storeId: string,

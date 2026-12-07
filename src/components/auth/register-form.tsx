@@ -390,7 +390,7 @@ export function RegisterForm() {
             placeholder={"Taza artesanal | 8500 | 12\nCuaderno A5 | 6200 | 30"}
           />
           <p className="mt-1 text-xs text-neutral-500">
-            {QUICK_PRODUCTS_HELP}. Después podés sumar más desde el asistente.
+            {QUICK_PRODUCTS_HELP}. Después podés sumar más desde Ditta.
           </p>
         </div>
       </fieldset>

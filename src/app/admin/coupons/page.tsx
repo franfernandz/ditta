@@ -21,9 +21,9 @@ export default async function AdminCouponsPage() {
       <div className="mb-5">
         <h1 className="text-2xl font-semibold tracking-tight">Cupones</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Los cupones se crean desde el asistente. Podés definir código,
-          descuento porcentual o monto fijo, alcance, vencimiento y límite de
-          usos. Acá podés revisarlos y desactivarlos.
+          Los cupones se crean desde Ditta. Podés definir código, descuento
+          porcentual o monto fijo, alcance, vencimiento, límite de usos y uso
+          único. Acá podés revisarlos, activarlos y desactivarlos.
         </p>
       </div>
 

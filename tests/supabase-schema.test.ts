@@ -91,6 +91,28 @@ describe("supabase/schema.sql", () => {
     expect(schema).toContain("transfer_discount_percent,");
   });
 
+  it("incluye la integración con Correo Argentino", () => {
+    expect(schema).toContain("mi_correo_enabled boolean not null default false");
+    expect(schema).toContain("mi_correo_environment text not null default 'test'");
+    expect(schema).toContain("mi_correo_customer_id text");
+    expect(schema).toContain("mi_correo_user text");
+    expect(schema).toContain("mi_correo_password text");
+    expect(schema).toContain("mi_correo_origin_postal_code text");
+    expect(schema).toContain("package_weight_grams integer not null default 1000");
+    expect(schema).toContain("package_height_cm integer not null default 20");
+    expect(schema).toContain("package_width_cm integer not null default 20");
+    expect(schema).toContain("package_length_cm integer not null default 20");
+    expect(schema).toContain("add column if not exists mi_correo_enabled");
+    expect(schema).toContain("add column if not exists package_weight_grams");
+    expect(schema).toContain("shipping jsonb");
+    expect(schema).toContain("add column if not exists shipping jsonb");
+  });
+
+  it("no expone las credenciales de MiCorreo en el catálogo público", () => {
+    expect(schema).not.toMatch(/grant select \([\s\S]*mi_correo_password/);
+    expect(schema).not.toMatch(/grant select \([\s\S]*mi_correo_user/);
+  });
+
   it("incluye disponibilidad semanal y feriados con migraciones", () => {
     expect(schema).toContain("reserve_on_holidays boolean not null default true");
     expect(schema).toContain("availability jsonb not null default");

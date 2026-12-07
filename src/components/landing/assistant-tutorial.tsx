@@ -23,8 +23,8 @@ const steps = [
   },
   {
     icon: Bot,
-    title: "Hablá con el asistente",
-    text: "No tenés que aprender un panel: pedile lo que necesitás en lenguaje natural y el asistente lo ejecuta.",
+    title: "Hablá con Ditta",
+    text: "No tenés que aprender un panel: pedile lo que necesitás en lenguaje natural y Ditta lo ejecuta.",
     messages: [
       { from: "user", text: "Cambiá el precio de la taza a $9.200" },
       { from: "bot", text: "Hecho. La Taza artesanal ahora cuesta $ 9.200. ¿Querés que avise en el catálogo?" },
@@ -33,7 +33,7 @@ const steps = [
   {
     icon: CalendarClock,
     title: "Sumá productos y turnos",
-    text: "Productos, servicios, stock, disponibilidad semanal y feriados. El asistente arma el calendario por vos.",
+    text: "Productos, servicios, stock, disponibilidad semanal y feriados. Ditta arma el calendario por vos.",
     messages: [
       { from: "user", text: "Agregá una clase de cerámica los sábados" },
       { from: "bot", text: "Creé la Clase de cerámica con turnos de 90 minutos los sábados por la mañana." },
@@ -51,7 +51,7 @@ const steps = [
   {
     icon: BarChart3,
     title: "Medí y crecé",
-    text: "Ventas, visitas y productos más pedidos en un resumen simple. El asistente te cuenta qué está funcionando.",
+    text: "Ventas, visitas y productos más pedidos en un resumen simple. Ditta te cuenta qué está funcionando.",
     messages: [
       { from: "user", text: "¿Cómo viene la semana?" },
       { from: "bot", text: "Esta semana tuviste 24 visitas y 5 ventas. La Taza artesanal fue el producto más pedido." },
@@ -108,11 +108,11 @@ export function AssistantTutorial() {
             Cómo funciona
           </span>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--brand-ink)] sm:text-4xl">
-            Ditta y su asistente, paso a paso
+            Ditta, paso a paso
           </h2>
           <p className="mt-3 text-[var(--brand-ink-soft)]">
             Una tienda completa sin pelear con configuraciones. Deslizá y mirá
-            cómo el asistente resuelve cada tarea.
+            cómo Ditta resuelve cada tarea.
           </p>
         </div>
 
@@ -124,7 +124,7 @@ export function AssistantTutorial() {
                   <Sparkles className="h-4 w-4" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold">Asistente Ditta</p>
+                  <p className="text-sm font-semibold">Ditta</p>
                   <p className="text-xs text-[#e7cfe2]">
                     {step.title}
                   </p>

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2, Loader2, Sparkles, Unplug } from "lucide-react";
+import { CheckCircle2, Loader2, Sparkles, Truck, Unplug } from "lucide-react";
 import { ImageUploader } from "@/components/admin/image-uploader";
 import { PROVINCES, STORE_CATEGORIES } from "@/lib/locations";
 import { TRIAL_PRODUCT_LIMIT, TRIAL_SALES_LIMIT } from "@/lib/plan";
@@ -29,6 +29,16 @@ interface Props {
     plan: "trial" | "pro";
     trialProducts: number;
     trialSales: number;
+    miCorreoEnabled: boolean;
+    miCorreoEnvironment: "test" | "production";
+    miCorreoCustomerId: string;
+    miCorreoUser: string;
+    miCorreoHasPassword: boolean;
+    miCorreoOriginPostalCode: string;
+    packageWeightGrams: number;
+    packageHeightCm: number;
+    packageWidthCm: number;
+    packageLengthCm: number;
   };
 }
 
@@ -36,6 +46,7 @@ export function SettingsForm({ initial }: Props) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
   const [mpToken, setMpToken] = useState("");
+  const [miCorreoPassword, setMiCorreoPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,9 +101,19 @@ export function SettingsForm({ initial }: Props) {
       reserveOnHolidays: form.reserveOnHolidays,
       transferAlias: form.transferAlias,
       transferDiscountPercent: form.transferDiscountPercent,
+      miCorreoEnabled: form.miCorreoEnabled,
+      miCorreoEnvironment: form.miCorreoEnvironment,
+      miCorreoCustomerId: form.miCorreoCustomerId,
+      miCorreoUser: form.miCorreoUser,
+      miCorreoOriginPostalCode: form.miCorreoOriginPostalCode,
+      packageWeightGrams: form.packageWeightGrams,
+      packageHeightCm: form.packageHeightCm,
+      packageWidthCm: form.packageWidthCm,
+      packageLengthCm: form.packageLengthCm,
     };
 
     if (mpToken.trim()) body.mpAccessToken = mpToken.trim();
+    if (miCorreoPassword.trim()) body.miCorreoPassword = miCorreoPassword.trim();
 
     const ok = await patch(body, "Cambios guardados.");
     if (ok) {
@@ -100,7 +121,10 @@ export function SettingsForm({ initial }: Props) {
       setForm((current) => ({
         ...current,
         mpConnected: current.mpConnected || Boolean(mpToken.trim()),
+        miCorreoHasPassword:
+          current.miCorreoHasPassword || Boolean(miCorreoPassword.trim()),
       }));
+      setMiCorreoPassword("");
     }
   }
 
@@ -436,6 +460,200 @@ export function SettingsForm({ initial }: Props) {
           Dejá el descuento en 0 si no querés ofrecer uno. Sin alias, la opción
           de transferencia no se muestra en el checkout.
         </p>
+      </section>
+
+      <section className="card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold">
+            <Truck className="h-4 w-4" />
+            Correo Argentino (MiCorreo)
+          </h2>
+          <span
+            className={
+              form.miCorreoEnabled
+                ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"
+                : "rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600"
+            }
+          >
+            {form.miCorreoEnabled ? "Habilitado" : "Deshabilitado"}
+          </span>
+        </div>
+        <p className="mt-2 text-sm text-neutral-600">
+          Cotizá envíos a domicilio o retiro en sucursal directo desde el
+          checkout. Los envíos de pedidos pagados se importan a MiCorreo
+          automáticamente.
+        </p>
+
+        <label className="mt-4 flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={form.miCorreoEnabled}
+            onChange={(event) =>
+              setForm({ ...form, miCorreoEnabled: event.target.checked })
+            }
+            className="mt-0.5 h-4 w-4 rounded border-neutral-300"
+          />
+          <span>
+            <span className="font-medium">Ofrecer envíos con MiCorreo</span>
+            <span className="mt-0.5 block text-neutral-600">
+              Necesitás credenciales de la API, el código postal de origen y las
+              medidas del paquete.
+            </span>
+          </span>
+        </label>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="s-micorreo-env" className="label">
+              Ambiente
+            </label>
+            <select
+              id="s-micorreo-env"
+              className="input"
+              value={form.miCorreoEnvironment}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  miCorreoEnvironment: event.target.value as
+                    | "test"
+                    | "production",
+                })
+              }
+            >
+              <option value="test">Pruebas (test)</option>
+              <option value="production">Producción</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="s-micorreo-origin" className="label">
+              Código postal de origen
+            </label>
+            <input
+              id="s-micorreo-origin"
+              className="input"
+              value={form.miCorreoOriginPostalCode}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  miCorreoOriginPostalCode: event.target.value.toUpperCase(),
+                })
+              }
+              placeholder="Ej. 1425 o C1425ABC"
+            />
+          </div>
+          <div>
+            <label htmlFor="s-micorreo-customer" className="label">
+              Customer ID
+            </label>
+            <input
+              id="s-micorreo-customer"
+              className="input"
+              value={form.miCorreoCustomerId}
+              onChange={(event) =>
+                setForm({ ...form, miCorreoCustomerId: event.target.value })
+              }
+              autoComplete="off"
+            />
+          </div>
+          <div>
+            <label htmlFor="s-micorreo-user" className="label">
+              Usuario de la API
+            </label>
+            <input
+              id="s-micorreo-user"
+              className="input"
+              value={form.miCorreoUser}
+              onChange={(event) =>
+                setForm({ ...form, miCorreoUser: event.target.value })
+              }
+              autoComplete="off"
+            />
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label htmlFor="s-micorreo-password" className="label">
+            Contraseña de la API
+          </label>
+          <input
+            id="s-micorreo-password"
+            type="password"
+            className="input"
+            value={miCorreoPassword}
+            onChange={(event) => setMiCorreoPassword(event.target.value)}
+            placeholder={
+              form.miCorreoHasPassword
+                ? "Ya guardada. Ingresá una nueva para reemplazarla."
+                : "Contraseña provista por Correo Argentino"
+            }
+            autoComplete="off"
+          />
+        </div>
+
+        <div className="mt-4">
+          <p className="label">Paquete por defecto</p>
+          <div className="grid gap-3 sm:grid-cols-4">
+            {(
+              [
+                ["packageWeightGrams", "Peso (g)", 1],
+                ["packageHeightCm", "Alto (cm)", 1],
+                ["packageWidthCm", "Ancho (cm)", 1],
+                ["packageLengthCm", "Largo (cm)", 1],
+              ] as const
+            ).map(([field, label, min]) => (
+              <div key={field}>
+                <label htmlFor={`s-${field}`} className="label">
+                  {label}
+                </label>
+                <input
+                  id={`s-${field}`}
+                  type="number"
+                  min={min}
+                  step={1}
+                  className="input"
+                  value={form[field]}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      [field]: Math.max(
+                        min,
+                        Math.round(Number(event.target.value) || min),
+                      ),
+                    })
+                  }
+                />
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-neutral-500">
+            Se usan para cotizar cada envío. Si el pedido lleva varias unidades,
+            el peso se multiplica por la cantidad.
+          </p>
+        </div>
+
+        {form.miCorreoHasPassword ? (
+          <button
+            type="button"
+            onClick={() =>
+              patch(
+                { clearMiCorreoPassword: true, miCorreoEnabled: false },
+                "Contraseña de MiCorreo eliminada.",
+              ).then((ok) => {
+                if (ok) {
+                  setForm((current) => ({
+                    ...current,
+                    miCorreoHasPassword: false,
+                    miCorreoEnabled: false,
+                  }));
+                }
+              })
+            }
+            className="mt-3 inline-flex items-center gap-1.5 text-sm text-red-600 underline"
+          >
+            <Unplug className="h-4 w-4" />
+            Borrar contraseña y deshabilitar
+          </button>
+        ) : null}
       </section>
 
       <section className="card p-5">

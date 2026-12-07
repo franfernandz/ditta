@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getOrder, markOrderPaid } from "@/lib/data/db";
 import { isDemoMode } from "@/lib/demo";
+import { afterOrderPaid } from "@/lib/micorreo-server";
 
 export async function POST(
   _request: Request,
@@ -21,9 +22,11 @@ export async function POST(
   }
 
   if (order.status === "paid") {
+    await afterOrderPaid(order.id);
     return NextResponse.json({ status: "paid" });
   }
 
   await markOrderPaid(order.id);
+  await afterOrderPaid(order.id);
   return NextResponse.json({ status: "paid" });
 }

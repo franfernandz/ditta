@@ -40,6 +40,16 @@ export default async function AdminSettingsPage() {
           plan: store.plan,
           trialProducts: countTrialProducts(products),
           trialSales: countTrialSales(orders),
+          miCorreoEnabled: store.miCorreoEnabled,
+          miCorreoEnvironment: store.miCorreoEnvironment,
+          miCorreoCustomerId: store.miCorreoCustomerId ?? "",
+          miCorreoUser: store.miCorreoUser ?? "",
+          miCorreoHasPassword: Boolean(store.miCorreoPassword),
+          miCorreoOriginPostalCode: store.miCorreoOriginPostalCode ?? "",
+          packageWeightGrams: store.packageWeightGrams,
+          packageHeightCm: store.packageHeightCm,
+          packageWidthCm: store.packageWidthCm,
+          packageLengthCm: store.packageLengthCm,
         }}
       />
     </div>

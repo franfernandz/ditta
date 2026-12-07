@@ -25,8 +25,8 @@ export function FinalCta() {
           Creá tu tienda en Ditta y empezá a vender hoy.
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-[#e7cfe2]">
-          Catálogo, turnos, cobros y un asistente que te ayuda a administrar
-          todo. Sin comisiones por venta.
+          Catálogo, turnos, cobros y Ditta, que te ayuda a administrar todo.
+          Sin comisiones por venta.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/register" className="btn-brand">

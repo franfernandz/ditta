@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getStoreBySlug } from "@/lib/data/db";
 import { isDemoMode } from "@/lib/demo";
+import { isMiCorreoConfigured } from "@/lib/shipping";
 import { CheckoutForm } from "@/components/store/checkout-form";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ export default async function CheckoutPage({
           transferAlias={store.transferAlias}
           transferDiscountPercent={store.transferDiscountPercent}
           demoMode={isDemoMode()}
+          miCorreoEnabled={isMiCorreoConfigured(store)}
+          defaultProvince={store.province}
         />
       </div>
     </main>

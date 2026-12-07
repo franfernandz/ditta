@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Loader2, Power, Tag } from "lucide-react";
+import { Loader2, Power, Tag, Ticket } from "lucide-react";
 import {
   couponStatus,
   describeCouponDiscount,
+  describeCouponUses,
+  isSingleUseCoupon,
 } from "@/lib/coupons";
 import { formatStoreDate } from "@/lib/dates";
 import type { Coupon } from "@/lib/types";
@@ -28,7 +30,11 @@ export function CouponManager({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function toggle(coupon: Coupon) {
+  async function patchCoupon(
+    coupon: Coupon,
+    body: Record<string, unknown>,
+    fallback: string,
+  ) {
     setBusyId(coupon.id);
     setError(null);
 
@@ -36,12 +42,12 @@ export function CouponManager({
       const response = await fetch(`/api/coupons/${coupon.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active: !coupon.active }),
+        body: JSON.stringify(body),
       });
       const data = (await response.json()) as { error?: string };
 
       if (!response.ok) {
-        setError(data.error ?? "No pudimos actualizar el cupón.");
+        setError(data.error ?? fallback);
         return;
       }
 
@@ -53,14 +59,30 @@ export function CouponManager({
     }
   }
 
+  function toggleActive(coupon: Coupon) {
+    return patchCoupon(
+      coupon,
+      { active: !coupon.active },
+      "No pudimos actualizar el cupón.",
+    );
+  }
+
+  function toggleSingleUse(coupon: Coupon) {
+    return patchCoupon(
+      coupon,
+      { singleUse: !isSingleUseCoupon(coupon) },
+      "No pudimos cambiar el modo de uso del cupón.",
+    );
+  }
+
   if (coupons.length === 0) {
     return (
       <div className="card p-8 text-center">
         <Tag className="mx-auto h-10 w-10 text-neutral-300" />
         <h2 className="mt-3 text-lg font-semibold">Todavía no hay cupones</h2>
         <p className="mt-1 text-sm text-neutral-600">
-          Pedile al asistente que cree uno. Por ejemplo: “Crear cupón BIENVENIDA
-          15% toda la tienda”.
+          Pedile a Ditta que cree uno. Por ejemplo: “Crear cupón BIENVENIDA 15%
+          toda la tienda de un solo uso”.
         </p>
       </div>
     );
@@ -104,32 +126,54 @@ export function CouponManager({
                   <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">
                     {describeCouponDiscount(coupon)}
                   </span>
+                  {isSingleUseCoupon(coupon) ? (
+                    <span className="rounded-full bg-fuchsia-50 px-2 py-0.5 text-xs font-medium text-fuchsia-700">
+                      Uso único
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-1 truncate text-sm text-neutral-600">{scope}</p>
                 <p className="mt-0.5 text-xs text-neutral-500">
                   {coupon.expiresAt
                     ? `Vence el ${formatStoreDate(coupon.expiresAt)}`
                     : "Sin vencimiento"}{" "}
-                  ·{" "}
-                  {coupon.maxUses !== null
-                    ? `${coupon.usedCount}/${coupon.maxUses} usos`
-                    : `${coupon.usedCount} usos`}
+                  · {describeCouponUses(coupon)}
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => toggle(coupon)}
-                disabled={busyId === coupon.id}
-                className="btn-ghost shrink-0 text-xs"
-              >
-                {busyId === coupon.id ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Power className="h-4 w-4" />
-                )}
-                {coupon.active ? "Desactivar" : "Reactivar"}
-              </button>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleSingleUse(coupon)}
+                  disabled={busyId === coupon.id}
+                  className="btn-ghost text-xs"
+                  title={
+                    isSingleUseCoupon(coupon)
+                      ? "Permitir más de un uso"
+                      : "Habilitar un solo uso"
+                  }
+                >
+                  {busyId === coupon.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Ticket className="h-4 w-4" />
+                  )}
+                  {isSingleUseCoupon(coupon) ? "Quitar uso único" : "Uso único"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleActive(coupon)}
+                  disabled={busyId === coupon.id}
+                  className="btn-ghost text-xs"
+                >
+                  {busyId === coupon.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Power className="h-4 w-4" />
+                  )}
+                  {coupon.active ? "Desactivar" : "Reactivar"}
+                </button>
+              </div>
             </div>
           );
         })}

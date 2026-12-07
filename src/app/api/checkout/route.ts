@@ -7,6 +7,9 @@ import {
 } from "@/lib/data/db";
 import { isDemoMode } from "@/lib/demo";
 import { createMercadoPagoPreference } from "@/lib/mercadopago";
+import { MiCorreoError } from "@/lib/micorreo";
+import { revalidateShipping, shippingUnits } from "@/lib/micorreo-server";
+import { isMiCorreoConfigured } from "@/lib/shipping";
 import { absoluteUrl } from "@/lib/utils";
 import { assertCanSell, isTrialLimitError } from "@/lib/trial-server";
 
@@ -27,6 +30,21 @@ interface Body {
   }>;
   couponCode?: string;
   paymentMethod?: string;
+  shipping?: {
+    deliveredType?: string;
+    productType?: string;
+    address?: {
+      streetName?: string;
+      streetNumber?: string;
+      floor?: string | null;
+      apartment?: string | null;
+      city?: string;
+      province?: string;
+      postalCode?: string;
+      agencyCode?: string | null;
+      agencyName?: string | null;
+    };
+  };
 }
 
 export async function POST(request: Request) {
@@ -90,6 +108,24 @@ export async function POST(request: Request) {
 
     await assertCanSell(store.id);
 
+    const normalizedItems = items.map((item) => ({
+      productId: item.productId ?? "",
+      quantity: Number(item.quantity ?? 1),
+      slotStart: item.slotStart,
+      slotEnd: item.slotEnd,
+      slotLabel: item.slotLabel,
+    }));
+
+    let shipping = null;
+
+    if (isMiCorreoConfigured(store)) {
+      shipping = await revalidateShipping(
+        store,
+        body.shipping ?? {},
+        shippingUnits(normalizedItems),
+      );
+    }
+
     const order = await createOrder(
       store.id,
       {
@@ -98,15 +134,10 @@ export async function POST(request: Request) {
         phone,
         deliveryNotes: customer.deliveryNotes?.trim() || undefined,
       },
-      items.map((item) => ({
-        productId: item.productId ?? "",
-        quantity: Number(item.quantity ?? 1),
-        slotStart: item.slotStart,
-        slotEnd: item.slotEnd,
-        slotLabel: item.slotLabel,
-      })),
+      normalizedItems,
       body.couponCode?.trim() || null,
       paymentMethod,
+      shipping,
     );
     orderId = order.id;
 
@@ -158,6 +189,13 @@ export async function POST(request: Request) {
   } catch (error) {
     if (isTrialLimitError(error)) {
       return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+
+    if (error instanceof MiCorreoError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
 
     const message =

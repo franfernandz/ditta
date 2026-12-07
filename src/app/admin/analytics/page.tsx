@@ -132,6 +132,13 @@ export default async function AdminAnalyticsPage() {
                         <span className="ml-2 text-xs font-normal text-neutral-500">
                           {order.items.length} ítems
                         </span>
+                        {order.shipping ? (
+                          <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700">
+                            {order.shipping.importedAt
+                              ? "Envío importado"
+                              : "Envío MiCorreo"}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3">
                         <p>{order.customerName}</p>
@@ -221,7 +228,7 @@ export default async function AdminAnalyticsPage() {
       <p className="mt-6 text-sm text-neutral-500">
         ¿Querés un resumen conversacional?{" "}
         <Link href="/admin" className="font-medium text-neutral-900 underline">
-          Pedíselo al asistente
+          Pedíselo a Ditta
         </Link>
         .
       </p>

@@ -480,7 +480,7 @@ export async function POST(request: Request) {
         return NextResponse.json({
           message:
             coupons.length === 0
-              ? "Todavía no tenés cupones. Podés crear uno desde el asistente."
+              ? "Todavía no tenés cupones. Podés crear uno desde Ditta."
               : "Estos son tus cupones.",
           coupons,
           couponSummary: coupons.map(formatCouponForMessage),

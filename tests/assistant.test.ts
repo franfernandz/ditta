@@ -332,6 +332,24 @@ describe("parseAssistantCommand con cupones", () => {
     expect(result.message).toContain("15%");
   });
 
+  it("crea un cupón de uso único", () => {
+    const result = parseAssistantCommand(
+      "Crear cupón LANZAMIENTO 10% toda la tienda de un solo uso",
+      products,
+      coupons,
+    );
+
+    expect(result.type).toBe("create_coupon");
+    expect(result.payload).toMatchObject({
+      code: "LANZAMIENTO",
+      discountType: "percent",
+      discountValue: 10,
+      scope: "store",
+      maxUses: 1,
+    });
+    expect(result.message).toContain("Un solo uso");
+  });
+
   it("crea un cupón fijo para ítems específicos con vencimiento", () => {
     const result = parseAssistantCommand(
       "Crear cupón OTOÑO descuento 2000 para Taza artesanal vence el 31/12/2026",

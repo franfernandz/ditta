@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
     if (!message) {
       return NextResponse.json(
-        { error: "Escribí un pedido para el asistente." },
+        { error: "Escribí un pedido para Ditta." },
         { status: 400 },
       );
     }

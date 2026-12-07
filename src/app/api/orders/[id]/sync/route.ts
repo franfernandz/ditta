@@ -5,6 +5,7 @@ import {
   markOrderFailed,
   markOrderPaid,
 } from "@/lib/data/db";
+import { afterOrderPaid } from "@/lib/micorreo-server";
 
 export async function POST(
   _request: Request,
@@ -46,6 +47,7 @@ export async function POST(
     const statuses = (data.results ?? []).map((payment) => payment.status);
     if (statuses.includes("approved")) {
       await markOrderPaid(order.id);
+      await afterOrderPaid(order.id);
       return NextResponse.json({ status: "paid" });
     }
 

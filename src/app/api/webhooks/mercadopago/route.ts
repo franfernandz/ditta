@@ -4,6 +4,7 @@ import {
   markOrderFailed,
   markOrderPaid,
 } from "@/lib/data/db";
+import { afterOrderPaid } from "@/lib/micorreo-server";
 
 interface PaymentPayload {
   id?: string | number;
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
 
     if (payment.status === "approved") {
       await markOrderPaid(payment.external_reference);
+      await afterOrderPaid(payment.external_reference);
     } else if (payment.status === "rejected" || payment.status === "cancelled") {
       await markOrderFailed(payment.external_reference);
     }

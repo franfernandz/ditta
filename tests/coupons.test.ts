@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   couponStatus,
   describeCouponDiscount,
+  describeCouponUses,
   evaluateCoupon,
+  isSingleUseCoupon,
   normalizeCouponCode,
   validateCouponCode,
   validateCouponDraft,
@@ -126,7 +128,7 @@ describe("evaluateCoupon", () => {
     ).toContain("venció");
     expect(
       evaluateCoupon(
-        makeCoupon({ maxUses: 1, usedCount: 1 }),
+        makeCoupon({ maxUses: 2, usedCount: 2 }),
         lines,
         now,
       ).message,
@@ -140,6 +142,23 @@ describe("evaluateCoupon", () => {
         makeCoupon({ discountType: "fixed", discountValue: 200000 }),
       ),
     ).toContain("2.000");
+  });
+
+  it("identifica y distingue los cupones de uso único", () => {
+    const single = makeCoupon({ maxUses: 1 });
+    expect(isSingleUseCoupon(single)).toBe(true);
+    expect(isSingleUseCoupon(makeCoupon({ maxUses: 10 }))).toBe(false);
+    expect(describeCouponUses(single)).toBe("Uso único");
+    expect(
+      describeCouponUses({ ...single, usedCount: 1 }),
+    ).toBe("Uso único agotado");
+    expect(describeCouponUses(makeCoupon({ maxUses: 10, usedCount: 2 }))).toBe(
+      "2/10 usos",
+    );
+
+    const exhausted = evaluateCoupon({ ...single, usedCount: 1 }, lines);
+    expect(exhausted.ok).toBe(false);
+    expect(exhausted.message).toContain("uso único");
   });
 });
 

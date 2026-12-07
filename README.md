@@ -3,11 +3,11 @@
 Tiendas online para emprendedores y pequeños comercios. Cada tienda se configura
 por completo (catálogo, servicios con turnos, disponibilidad semanal, feriados,
 cupones, tema, WhatsApp, imágenes y su propia cuenta de Mercado Pago) y se
-administra mediante un asistente, sin panel clásico.
+administra conversando con Ditta, sin panel clásico.
 
 La landing pública incluye un directorio con buscador por nombre, categoría,
 producto, barrio y provincia, mapa de locales con Leaflet + OpenStreetMap,
-precios de Ditta Pro, un tutorial sticky del asistente y un CTA final de registro.
+precios de Ditta Pro, un tutorial sticky de Ditta y un CTA final de registro.
 Las tiendas nuevas arrancan con un período de prueba de 3 productos y 5 ventas;
 Ditta Pro se activa manualmente desde `/tienda-admin`.
 
@@ -65,15 +65,15 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
   confirmación directa si el total queda en $0.
 - **Resultado del pedido:** `/demo/order/[orderId]` con subtotal, descuento y total.
 - **Admin de tienda:** `/admin` (productos, cupones, tema, configuración, analítica,
-  asistente).
-- **Asistente:** crea productos y servicios (incluso a $0), edita precio, stock,
+  Ditta).
+- **Ditta:** crea productos y servicios (incluso a $0), edita precio, stock,
   descripción, disponibilidad y calendario, archiva ítems con deshacer, crea y
   desactiva cupones, habilita o deshabilita reservas en feriados, aplica temas y
   reporta visitas y ventas. Al crear un ítem pregunta si se quiere cargar una foto
   y ofrece tomarla con la cámara o elegirla del dispositivo.
 - **Cupones:** `/admin/coupons` lista código, descuento, alcance, vencimiento, usos
-  y estado; permite desactivarlos o reactivarlos. La creación se hace desde el
-  asistente.
+  y estado; permite desactivarlos o reactivarlos. La creación se hace desde
+  Ditta. Admite cupones de uso único (una sola compra).
 - **Plataforma:** `/tienda-admin` (supervisión y suspensión de tiendas). La ruta
   anterior `/platform` redirige a `/tienda-admin`.
 - **Registro de tienda:** `/register`, con foto de perfil opcional y carga de los
@@ -117,7 +117,7 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 - Las tiendas nuevas arrancan en `plan = trial`: hasta **3 productos** (los
   archivados no cuentan) y **5 ventas** (pagadas o pendientes de pago).
 - El servidor aplica el límite en `POST /api/products`, en las altas/restauraciones
-  del asistente y en `POST /api/checkout`. Al superarlo responde `403` con un
+  de Ditta y en `POST /api/checkout`. Al superarlo responde `403` con un
   mensaje que invita a pasar a Ditta Pro.
 - El alta de tienda también limita la carga inicial a 3 productos.
 - Ditta Pro cuesta **$10.000 ARS/mes** o **$100.000 ARS/año** y quita los límites.
@@ -158,7 +158,11 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 
 - Cada tienda define cupones con código único, descuento porcentual o monto fijo en
   ARS, alcance a toda la tienda o a ítems específicos, vencimiento y límite de usos.
-- Se crean desde el asistente; se listan y desactivan en `/admin/coupons`.
+- Un cupón puede marcarse como **de uso único**: se habilita desde `/admin/coupons`
+  o pidiéndoselo a Ditta (“de un solo uso”, “una sola compra”). Se agota después de
+  la primera compra pagada.
+- Se crean desde Ditta; se listan, activan, desactivan y cambian a uso único en
+  `/admin/coupons`.
 - El checkout valida el cupón en el servidor, muestra subtotal, descuento y total, y
   rechaza cupones inexistentes, inactivos, vencidos, agotados o fuera de alcance.
 - Un pedido admite un solo cupón. El uso se incrementa solo cuando el pedido queda
@@ -178,17 +182,40 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 - La confirmación es exclusiva del dueño de la tienda y usa el mismo flujo atómico
   de pago que Mercado Pago.
 
+## Envíos con Correo Argentino (MiCorreo)
+
+- Cada tienda puede conectar su cuenta de MiCorreo desde `/admin/settings` con
+  `customerId`, usuario, contraseña, ambiente (test o producción), código postal de
+  origen y las medidas/peso del paquete por defecto.
+- Las credenciales se guardan en la base y solo las usa el servidor; nunca se
+  incluyen en el catálogo público ni en el HTML del checkout.
+- Si la integración está habilitada, el checkout pide provincia, código postal,
+  dirección o sucursal y cotiza en vivo con `POST /api/shipping/quote`. El costo del
+  envío elegido se suma al total después de cupón y descuento por transferencia.
+- Al confirmar el pedido, el servidor vuelve a cotizar y usa **su** importe, no el
+  que envió el navegador.
+- Para retiro en sucursal se eligen las agencias de la provincia con
+  `GET /api/shipping/agencies`.
+- Cuando el pago queda confirmado (Mercado Pago, webhook, transferencia o pago
+  simulado en demo), el servidor importa el envío a MiCorreo con
+  `POST /shipping/import`. El pedido muestra la dirección, la sucursal y el estado
+  de importación.
+- Si la importación falla, el pago no se revierte: queda registrado en logs para
+  reintentar.
+
 ## API principal
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/slots?productId=&date=` | Franjas disponibles en GMT-3, feriados y días deshabilitados |
 | `POST` | `/api/visits` | Registro de visita por tienda |
-| `POST` | `/api/checkout` | Crea el pedido, valida el cupón, aplica el descuento por transferencia o inicia Mercado Pago |
+| `POST` | `/api/checkout` | Crea el pedido, valida cupón y envío, aplica descuentos o inicia Mercado Pago |
+| `POST` | `/api/shipping/quote` | Cotiza envíos de MiCorreo a domicilio o sucursal |
+| `GET` | `/api/shipping/agencies` | Lista sucursales de Correo Argentino por provincia |
 | `POST` | `/api/orders/[id]/confirm-transfer` | Confirma una transferencia recibida y marca el pedido como pagado |
 | `POST` | `/api/coupons/validate` | Previsualiza el descuento de un cupón sobre el carrito |
 | `PATCH` | `/api/coupons/[id]` | Activa o desactiva un cupón de la tienda |
-| `POST` | `/api/assistant` | Interpreta el pedido al asistente (productos, cupones, métricas) |
+| `POST` | `/api/assistant` | Interpreta el pedido a Ditta (productos, cupones, métricas) |
 | `POST` | `/api/assistant/apply` | Aplica la acción confirmada y devuelve el undo |
 | `PATCH` | `/api/store` | Configuración de la tienda y feriados |
 | `POST/PATCH` | `/api/products`, `/api/products/[id]` | Catálogo, disponibilidad e imagen del ítem |
@@ -218,18 +245,19 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 293 tests unitarios (Vitest)
-npm run build     # build de producción (38 rutas)
+npm test          # 311 tests unitarios (Vitest)
+npm run build     # build de producción (40 rutas)
 ```
 
 Cobertura actual de la lógica pura: carrito y totales, moneda ARS, fechas y franjas
 GMT-3, disponibilidad semanal, feriados, cupones (vigencia, alcance, descuento y
-estados), temas y contraste WCAG, asistente (incluida baja lógica, disponibilidad,
+estados), temas y contraste WCAG, Ditta (incluida baja lógica, disponibilidad,
 feriados, cupones y productos gratis), sesiones firmadas, hashing scrypt con
 migración de hashes anteriores, modo demo fail-closed, slugs reservados, datos
 semilla, productos iniciales del alta de tienda, mapeo de entidades Supabase,
 selección de backend, validación del esquema SQL, límites del período de prueba,
-ubicaciones/provincias y filtros del directorio de tiendas. El esquema,
+ubicaciones/provincias, envíos de MiCorreo (provincias, códigos postales, paquete,
+direcciones y configuración) y filtros del directorio de tiendas. El esquema,
 las políticas RLS, el seed, Storage y las RPC de pago también se probaron contra un
 proyecto Supabase real (`docs/verification.md`, Etapa 5).
 
@@ -283,7 +311,8 @@ Notas de implementación:
 - El esquema incluye `add column if not exists` para actualizar instalaciones
   previas con `availability`, `reserve_on_holidays`, `subtotal_cents`,
   `discount_cents`, `coupon_id`, `coupon_code`, `category`, `neighborhood`,
-  `province`, `latitude`, `longitude` y `plan`.
+  `province`, `latitude`, `longitude`, `plan`, `shipping`, `mi_correo_*` y las
+  medidas del paquete (`package_*`).
 - Forzar `DITTA_DATA_BACKEND=supabase` sin credenciales falla rápido con un mensaje
   claro en lugar de caer al JSON local.
 - `resetDemoData()` solo existe en el backend JSON; en Supabase lanza un error
@@ -298,6 +327,10 @@ Otras decisiones de producto:
 - Instagram quedó oculto en todo el sistema. El dato histórico se conserva en la
   base, pero no se muestra ni se configura desde la interfaz.
 - Los cupones son por tienda, con un solo cupón por pedido y sin acumulación.
+- Un cupón de uso único se agota con la primera compra pagada; el resto usa el
+  límite de usos configurado.
+- Los envíos usan la cuenta de MiCorreo de cada tienda. Ditta no intermedia el
+  costo ni el seguimiento.
 - Los pedidos con total $0 se confirman sin Mercado Pago y quedan pagados.
 - `DITTA_DEMO_MODE=true` simula el pago para probar el MVP sin Mercado Pago. En
   producción el modo demo es fail-closed: sin la variable explícita, el checkout
@@ -328,7 +361,7 @@ Para restaurar una etapa: `git checkout <hash> -- .`
 src/app/            rutas y páginas (landing, tienda, admin, tienda-admin, auth, API)
 src/components/     componentes de cliente y UI (incluye src/components/landing/)
 src/lib/            lógica de dominio (carrito, fechas, disponibilidad, feriados,
-                    temas, asistente, imágenes, almacenamiento, plan, ubicaciones,
+                    temas, Ditta, imágenes, almacenamiento, plan, ubicaciones,
                     directorio y datos)
 supabase/           esquema y seed para producción
 tests/              suite de Vitest

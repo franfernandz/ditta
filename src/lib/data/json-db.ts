@@ -6,6 +6,7 @@ import type {
   Coupon,
   Database,
   Order,
+  OrderShipping,
   PaymentMethod,
   Product,
   Reservation,
@@ -23,6 +24,7 @@ import type {
   CouponPatch,
   CustomerInput,
   ProductInput,
+  ShippingSelection,
   StoreInput,
 } from "./inputs";
 import type { DataRepository } from "./repository";
@@ -50,6 +52,16 @@ async function load(): Promise<Database> {
         reserveOnHolidays: store.reserveOnHolidays ?? true,
         transferAlias: store.transferAlias ?? null,
         transferDiscountPercent: store.transferDiscountPercent ?? 0,
+        miCorreoEnabled: store.miCorreoEnabled ?? false,
+        miCorreoEnvironment: store.miCorreoEnvironment ?? "test",
+        miCorreoCustomerId: store.miCorreoCustomerId ?? null,
+        miCorreoUser: store.miCorreoUser ?? null,
+        miCorreoPassword: store.miCorreoPassword ?? null,
+        miCorreoOriginPostalCode: store.miCorreoOriginPostalCode ?? null,
+        packageWeightGrams: store.packageWeightGrams ?? 1000,
+        packageHeightCm: store.packageHeightCm ?? 20,
+        packageWidthCm: store.packageWidthCm ?? 20,
+        packageLengthCm: store.packageLengthCm ?? 20,
       })),
       products: (parsed.products ?? []).map((product) => ({
         ...product,
@@ -65,6 +77,7 @@ async function load(): Promise<Database> {
         paymentMethod: order.paymentMethod ?? "mercadopago",
         couponId: order.couponId ?? null,
         couponCode: order.couponCode ?? null,
+        shipping: order.shipping ?? null,
       })),
       coupons: parsed.coupons ?? [],
       reservations: parsed.reservations ?? [],
@@ -123,6 +136,16 @@ export async function createStore(input: StoreInput): Promise<Store> {
     themeId: input.themeId ?? "original",
     transferAlias: input.transferAlias ?? null,
     transferDiscountPercent: input.transferDiscountPercent ?? 0,
+    miCorreoEnabled: input.miCorreoEnabled ?? false,
+    miCorreoEnvironment: input.miCorreoEnvironment ?? "test",
+    miCorreoCustomerId: input.miCorreoCustomerId ?? null,
+    miCorreoUser: input.miCorreoUser ?? null,
+    miCorreoPassword: input.miCorreoPassword ?? null,
+    miCorreoOriginPostalCode: input.miCorreoOriginPostalCode ?? null,
+    packageWeightGrams: input.packageWeightGrams ?? 1000,
+    packageHeightCm: input.packageHeightCm ?? 20,
+    packageWidthCm: input.packageWidthCm ?? 20,
+    packageLengthCm: input.packageLengthCm ?? 20,
     createdAt: timestamp,
     updatedAt: timestamp,
   };
@@ -352,6 +375,7 @@ export async function createOrder(
   items: CheckoutItemInput[],
   couponCode?: string | null,
   paymentMethod: PaymentMethod = "mercadopago",
+  shipping?: ShippingSelection | null,
 ): Promise<Order> {
   const db = await load();
 
@@ -402,6 +426,7 @@ export async function createOrder(
     paymentMethod,
     transferAlias: store?.transferAlias,
     transferDiscountPercent: store?.transferDiscountPercent ?? 0,
+    shipping: shipping ?? null,
     takenBySlot,
     now: now(),
   });
@@ -425,6 +450,7 @@ export async function createOrder(
     mpPreferenceId: null,
     mpPaymentId: null,
     deliveryNotes: customer.deliveryNotes ?? null,
+    shipping: draft.shipping,
     createdAt: draft.createdAt,
     paidAt: null,
     items: draft.items,
@@ -502,6 +528,20 @@ export async function markOrderFailed(id: string): Promise<Order> {
     if (reservation.orderId === id) reservation.status = "cancelled";
   }
 
+  await save(db);
+  return order;
+}
+
+export async function updateOrderShipping(
+  id: string,
+  shipping: OrderShipping,
+): Promise<Order> {
+  const db = await load();
+  const order = db.orders.find((item) => item.id === id);
+
+  if (!order) throw new Error("Pedido no encontrado");
+
+  order.shipping = shipping;
   await save(db);
   return order;
 }
@@ -646,6 +686,7 @@ export const jsonRepository: DataRepository = {
   setOrderPreference,
   markOrderPaid,
   markOrderFailed,
+  updateOrderShipping,
 
   listReservations,
   recordVisit,

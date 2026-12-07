@@ -3,6 +3,10 @@ import { getStoreById, updateStore } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
 import { isReservedSlug } from "@/lib/auth";
 import { isThemeId } from "@/lib/themes";
+import {
+  isValidPostalCode,
+  validatePackageDimensions,
+} from "@/lib/shipping";
 import { slugify } from "@/lib/utils";
 import type { Store } from "@/lib/types";
 
@@ -107,6 +111,105 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
+
+    if (typeof body.miCorreoEnabled === "boolean") {
+      patch.miCorreoEnabled = body.miCorreoEnabled;
+    }
+    if (body.miCorreoEnvironment === "test" || body.miCorreoEnvironment === "production") {
+      patch.miCorreoEnvironment = body.miCorreoEnvironment;
+    }
+    for (const field of [
+      "miCorreoCustomerId",
+      "miCorreoUser",
+      "miCorreoOriginPostalCode",
+    ] as const) {
+      const value = body[field];
+      if (typeof value === "string") {
+        patch[field] = value.trim() || null;
+      } else if (value === null) {
+        patch[field] = null;
+      }
+    }
+    if (typeof body.miCorreoPassword === "string" && body.miCorreoPassword.trim()) {
+      patch.miCorreoPassword = body.miCorreoPassword.trim();
+    }
+    if (body.clearMiCorreoPassword === true) {
+      patch.miCorreoPassword = null;
+    }
+
+    for (const field of [
+      "packageWeightGrams",
+      "packageHeightCm",
+      "packageWidthCm",
+      "packageLengthCm",
+    ] as const) {
+      if (body[field] === undefined) continue;
+      const value = Number(body[field]);
+      if (!Number.isInteger(value) || value < 1) {
+        return NextResponse.json(
+          { error: "Las medidas del paquete deben ser enteros mayores a 0." },
+          { status: 400 },
+        );
+      }
+      patch[field] = value;
+    }
+
+    const nextPackage = {
+      weightGrams: patch.packageWeightGrams ?? store.packageWeightGrams,
+      heightCm: patch.packageHeightCm ?? store.packageHeightCm,
+      widthCm: patch.packageWidthCm ?? store.packageWidthCm,
+      lengthCm: patch.packageLengthCm ?? store.packageLengthCm,
+    };
+    const packageError = validatePackageDimensions(nextPackage);
+    if (packageError) {
+      return NextResponse.json({ error: packageError }, { status: 400 });
+    }
+
+    const nextMiCorreoEnabled =
+      "miCorreoEnabled" in patch
+        ? patch.miCorreoEnabled
+        : store.miCorreoEnabled;
+
+    if (nextMiCorreoEnabled) {
+      const nextCustomerId =
+        "miCorreoCustomerId" in patch
+          ? patch.miCorreoCustomerId
+          : store.miCorreoCustomerId;
+      const nextUser =
+        "miCorreoUser" in patch ? patch.miCorreoUser : store.miCorreoUser;
+      const nextPassword =
+        "miCorreoPassword" in patch
+          ? patch.miCorreoPassword
+          : store.miCorreoPassword;
+      const nextOrigin =
+        "miCorreoOriginPostalCode" in patch
+          ? patch.miCorreoOriginPostalCode
+          : store.miCorreoOriginPostalCode;
+
+      if (
+        !nextCustomerId?.trim() ||
+        !nextUser?.trim() ||
+        !nextPassword?.trim()
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Para activar Correo Argentino completá customer ID, usuario y contraseña.",
+          },
+          { status: 400 },
+        );
+      }
+
+      if (!isValidPostalCode(nextOrigin ?? "")) {
+        return NextResponse.json(
+          {
+            error:
+              "Ingresá el código postal de origen con 4 dígitos o formato CPA.",
+          },
+          { status: 400 },
+        );
+      }
+    }
     if (typeof body.instagramToken === "string") {
       patch.instagramToken = body.instagramToken.trim() || null;
     }
@@ -146,6 +249,7 @@ export async function PATCH(request: Request) {
         ...updated,
         mpAccessToken: updated.mpAccessToken ? "connected" : null,
         instagramToken: updated.instagramToken ? "connected" : null,
+        miCorreoPassword: updated.miCorreoPassword ? "saved" : null,
       },
     });
   } catch (error) {

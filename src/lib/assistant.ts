@@ -38,6 +38,7 @@ export const assistantExamples = [
   "Crear producto Taza azul precio 8500 stock 12",
   "Crear servicio Consultoría precio 15000 stock 10",
   "Crear cupón BIENVENIDA 15% toda la tienda",
+  "Crear cupón LANZAMIENTO 10% toda la tienda de un solo uso",
   "Lunes a viernes mañana y tarde para Consultoría",
   "Dar de baja Cuaderno A5",
   "Cambiar precio de Taza azul a 9200",
@@ -205,10 +206,18 @@ function createCouponProposal(
 
   const scope = wholeStore || scopedProducts.length === 0 ? "store" : "items";
   const expiresAt = parseCouponExpiry(rest);
+  const singleUse =
+    /\b(?:de\s+)?(?:un|una)\s+(?:solo|sola|[uú]nic[oa])\s+(?:uso|compra|vez)\b/i.test(
+      rest,
+    ) || /\b(?:solo|solamente)\s+(?:se\s+)?(?:puede\s+)?usar\s+una\s+vez\b/i.test(rest);
   const maxUsesMatch = rest.match(
     /(?:hasta|m[aá]ximo(?:\s+de)?)\s+(\d+)\s+usos/i,
   );
-  const maxUses = maxUsesMatch ? Number.parseInt(maxUsesMatch[1], 10) : null;
+  const maxUses = singleUse
+    ? 1
+    : maxUsesMatch
+      ? Number.parseInt(maxUsesMatch[1], 10)
+      : null;
 
   const missing: string[] = [];
   if (!rawCode) missing.push("código");
@@ -245,7 +254,11 @@ function createCouponProposal(
     ? ` Vence el ${new Date(expiresAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}.`
     : "";
   const usesLabel =
-    maxUses !== null ? ` Hasta ${maxUses} usos.` : " Sin límite de usos.";
+    maxUses === 1
+      ? " Un solo uso."
+      : maxUses !== null
+        ? ` Hasta ${maxUses} usos.`
+        : " Sin límite de usos.";
 
   return {
     type: "create_coupon",
@@ -269,9 +282,13 @@ export function formatCouponForMessage(coupon: Coupon): string {
       ? "toda la tienda"
       : `${coupon.productIds.length} ítem(s)`;
   const uses =
-    coupon.maxUses !== null
-      ? `${coupon.usedCount}/${coupon.maxUses} usos`
-      : `${coupon.usedCount} usos`;
+    coupon.maxUses === 1
+      ? coupon.usedCount >= 1
+        ? "uso único agotado"
+        : "uso único"
+      : coupon.maxUses !== null
+        ? `${coupon.usedCount}/${coupon.maxUses} usos`
+        : `${coupon.usedCount} usos`;
   return `${coupon.code}: ${describeCouponDiscount(coupon)} en ${scope}, ${uses}`;
 }
 

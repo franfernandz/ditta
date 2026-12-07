@@ -14,7 +14,7 @@ import { requireStore } from "@/lib/session";
 import { LogoutButton } from "@/components/admin/logout-button";
 
 const NAV = [
-  { href: "/admin", label: "Asistente", icon: Sparkles },
+  { href: "/admin", label: "Ditta", icon: Sparkles },
   { href: "/admin/products", label: "Catálogo", icon: ShoppingBag },
   { href: "/admin/coupons", label: "Cupones", icon: Tag },
   { href: "/admin/theme", label: "Tema", icon: Palette },

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     template: "%s · Ditta",
   },
   description:
-    "Ditta es la plataforma para crear tu tienda online sin comisiones por venta, con asistente de administración y checkout en Mercado Pago.",
+    "Ditta es la plataforma para crear tu tienda online sin comisiones por venta, con Ditta para administrarla y checkout en Mercado Pago.",
 };
 
 export default function RootLayout({

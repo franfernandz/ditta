@@ -198,7 +198,7 @@ export function AssistantChat({
     {
       id: uid(),
       role: "assistant",
-      text: "¡Hola! Soy tu asistente. Contame qué querés hacer con tu tienda.",
+      text: "¡Hola! Soy Ditta. Contame qué querés hacer con tu tienda.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -426,7 +426,7 @@ export function AssistantChat({
           <Sparkles className="h-4 w-4" />
         </span>
         <div>
-          <p className="text-sm font-semibold">Asistente Ditta</p>
+          <p className="text-sm font-semibold">Ditta</p>
           <p className="text-xs text-neutral-500">
             {productNames.length} productos en tu catálogo
           </p>
@@ -601,7 +601,7 @@ export function AssistantChat({
             onChange={(event) => setInput(event.target.value)}
             placeholder="Escribí un pedido…"
             className="input"
-            aria-label="Mensaje para el asistente"
+            aria-label="Mensaje para Ditta"
             disabled={busy}
           />
           <button

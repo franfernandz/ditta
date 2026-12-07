@@ -172,7 +172,7 @@ export function ProductManager({ products }: { products: Product[] }) {
         <div className="card p-8 text-center">
           <p className="font-medium">Todavía no cargaste productos</p>
           <p className="mt-1 text-sm text-neutral-600">
-            Creá el primero o pedíselo al asistente.
+            Creá el primero o pedíselo a Ditta.
           </p>
           <button type="button" onClick={startCreate} className="btn-primary mt-4">
             <Plus className="h-4 w-4" />
