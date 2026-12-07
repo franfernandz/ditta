@@ -3,16 +3,18 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { MapPin, Search, Store, X } from "lucide-react";
+import { ArrowRight, MapPin, Search, Store, X } from "lucide-react";
 import { resolveStoreCoordinates } from "@/lib/locations";
 import {
   ALL_OPTION,
   filterStores,
   hasLocationFilter,
+  limitDirectoryItems,
   listCategories,
   listNeighborhoods,
   listProvinces,
   queryMatchesLocation,
+  type StoreDirectoryFilters,
   type StoreDirectoryItem,
 } from "@/lib/store-directory";
 
@@ -28,11 +30,35 @@ const StoreMap = dynamic(
   },
 );
 
-export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState(ALL_OPTION);
-  const [province, setProvince] = useState(ALL_OPTION);
-  const [neighborhood, setNeighborhood] = useState(ALL_OPTION);
+export function StoreDirectory({
+  items,
+  limit,
+  seeAllHref,
+  initialFilters,
+  kicker = "Directorio",
+  title = "Encontrá tiendas cerca tuyo",
+  description = "Buscá por nombre, categoría, producto, barrio o provincia. Cada criterio funciona por separado. Si elegís una zona, también te mostramos los locales en el mapa.",
+}: {
+  items: StoreDirectoryItem[];
+  /** Máximo de tarjetas visibles en la landing. */
+  limit?: number;
+  /** Destino del CTA “Ver todas las Dittas”. */
+  seeAllHref?: string;
+  initialFilters?: StoreDirectoryFilters;
+  kicker?: string;
+  title?: string;
+  description?: string;
+}) {
+  const [query, setQuery] = useState(initialFilters?.query ?? "");
+  const [category, setCategory] = useState(
+    initialFilters?.category ?? ALL_OPTION,
+  );
+  const [province, setProvince] = useState(
+    initialFilters?.province ?? ALL_OPTION,
+  );
+  const [neighborhood, setNeighborhood] = useState(
+    initialFilters?.neighborhood ?? ALL_OPTION,
+  );
 
   const categories = useMemo(() => listCategories(items), [items]);
   const provinces = useMemo(() => listProvinces(items), [items]);
@@ -51,6 +77,23 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
       }),
     [items, query, category, province, neighborhood],
   );
+
+  const visible = useMemo(
+    () => limitDirectoryItems(filtered, limit),
+    [filtered, limit],
+  );
+  const hasMore = visible.length < filtered.length;
+
+  function buildSeeAllHref() {
+    const base = seeAllHref ?? "/tiendas";
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (category !== ALL_OPTION) params.set("categoria", category);
+    if (province !== ALL_OPTION) params.set("provincia", province);
+    if (neighborhood !== ALL_OPTION) params.set("barrio", neighborhood);
+    const queryString = params.toString();
+    return queryString ? `${base}?${queryString}` : base;
+  }
 
   const mapStores = useMemo(() => {
     return filtered.flatMap((item) => {
@@ -94,19 +137,19 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <span className="landing-kicker text-xs font-semibold uppercase tracking-[0.2em]">
-            Directorio
+            {kicker}
           </span>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--brand-ink)]">
-            Encontrá tiendas cerca tuyo
+            {title}
           </h2>
           <p className="mt-2 max-w-2xl text-[var(--brand-ink-soft)]">
-            Buscá por nombre, categoría, producto, barrio o provincia. Cada
-            criterio funciona por separado. Si elegís una zona, también te
-            mostramos los locales en el mapa.
+            {description}
           </p>
         </div>
         <p className="text-sm font-medium text-[var(--brand-strong)]">
-          {filtered.length} {filtered.length === 1 ? "tienda" : "tiendas"}
+          {hasMore
+            ? `Mostrando ${visible.length} de ${filtered.length} tiendas`
+            : `${filtered.length} ${filtered.length === 1 ? "tienda" : "tiendas"}`}
         </p>
       </div>
 
@@ -211,7 +254,7 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
         </div>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((item) => (
+          {visible.map((item) => (
             <Link
               key={item.id}
               href={`/${item.slug}`}
@@ -266,6 +309,15 @@ export function StoreDirectory({ items }: { items: StoreDirectoryItem[] }) {
           ))}
         </div>
       )}
+
+      {hasMore ? (
+        <div className="mt-8 flex justify-center">
+          <Link href={buildSeeAllHref()} className="btn-brand">
+            Ver todas las Dittas
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      ) : null}
 
       {!showMap && filtered.length > 0 ? (
         <p className="mt-4 text-sm text-[var(--brand-ink-soft)]">

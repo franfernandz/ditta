@@ -10,8 +10,7 @@ import {
   Store,
 } from "lucide-react";
 import { THEMES, THEME_IDS } from "@/lib/themes";
-import { listProducts, listStores } from "@/lib/data/db";
-import { buildDirectoryItem, type StoreDirectoryItem } from "@/lib/store-directory";
+import { loadStoreDirectory } from "@/lib/store-directory-server";
 import { AssistantTutorial } from "@/components/landing/assistant-tutorial";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Parallax } from "@/components/landing/parallax";
@@ -20,20 +19,8 @@ import { StoreDirectory } from "@/components/landing/store-directory";
 
 export const dynamic = "force-dynamic";
 
-async function loadDirectory(): Promise<StoreDirectoryItem[]> {
-  const stores = (await listStores()).filter(
-    (store) => store.status === "active",
-  );
-
-  return Promise.all(
-    stores.map(async (store) =>
-      buildDirectoryItem(store, await listProducts(store.id)),
-    ),
-  );
-}
-
 export default async function HomePage() {
-  const directory = await loadDirectory();
+  const directory = await loadStoreDirectory();
 
   return (
     <main className="landing relative min-h-screen overflow-x-hidden">
@@ -183,7 +170,7 @@ export default async function HomePage() {
       </section>
 
       <div className="border-y border-[var(--brand-border)] bg-white/70">
-        <StoreDirectory items={directory} />
+        <StoreDirectory items={directory} limit={6} seeAllHref="/tiendas" />
       </div>
 
       <section id="funciones" className="container-page scroll-mt-24 py-16">

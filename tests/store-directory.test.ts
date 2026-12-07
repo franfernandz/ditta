@@ -4,9 +4,11 @@ import {
   buildDirectoryItem,
   filterStores,
   hasLocationFilter,
+  limitDirectoryItems,
   listCategories,
   listNeighborhoods,
   listProvinces,
+  parseStoreDirectoryFilters,
   queryMatchesLocation,
 } from "@/lib/store-directory";
 import { makeProduct, makeStore } from "./helpers";
@@ -117,5 +119,37 @@ describe("directorio de tiendas", () => {
     expect(queryMatchesLocation(items, "santa fe")).toBe(true);
     expect(queryMatchesLocation(items, "cerámica")).toBe(false);
     expect(queryMatchesLocation(items, "ta")).toBe(false);
+  });
+
+  it("recorta la cantidad de tarjetas visibles", () => {
+    expect(limitDirectoryItems(items, 1)).toEqual([demo]);
+    expect(limitDirectoryItems(items, 6)).toEqual(items);
+    expect(limitDirectoryItems(items)).toEqual(items);
+    expect(limitDirectoryItems(items, 0)).toEqual(items);
+  });
+
+  it("lee los filtros desde los parámetros de la URL", () => {
+    expect(
+      parseStoreDirectoryFilters({
+        q: " luna ",
+        categoria: "Arte y diseño",
+        provincia: "CABA",
+        barrio: "Palermo",
+      }),
+    ).toEqual({
+      query: "luna",
+      category: "Arte y diseño",
+      province: "CABA",
+      neighborhood: "Palermo",
+    });
+
+    expect(
+      parseStoreDirectoryFilters({
+        q: ["taza", "cuaderno"],
+        categoria: "   ",
+      }),
+    ).toEqual({ query: "taza" });
+
+    expect(parseStoreDirectoryFilters({})).toEqual({});
   });
 });

@@ -24,7 +24,39 @@ export interface StoreDirectoryFilters {
   neighborhood?: string;
 }
 
+/** Parámetros de búsqueda de Next (`searchParams`) para la página de tiendas. */
+export type StoreDirectorySearchParams = Record<
+  string,
+  string | string[] | undefined
+>;
+
 export const ALL_OPTION = "Todos";
+
+function firstSearchParam(
+  value: string | string[] | undefined,
+): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const trimmed = (raw ?? "").trim();
+  return trimmed ? trimmed : undefined;
+}
+
+/** Traduce `?q=...&categoria=...` a filtros del directorio. */
+export function parseStoreDirectoryFilters(
+  params: StoreDirectorySearchParams,
+): StoreDirectoryFilters {
+  return {
+    query: firstSearchParam(params.q),
+    category: firstSearchParam(params.categoria),
+    province: firstSearchParam(params.provincia),
+    neighborhood: firstSearchParam(params.barrio),
+  };
+}
+
+/** Recorta la lista a la cantidad de tarjetas visibles. */
+export function limitDirectoryItems<T>(items: T[], limit?: number): T[] {
+  if (!limit || limit <= 0) return items;
+  return items.slice(0, limit);
+}
 
 export function buildDirectoryItem(
   store: Store,
