@@ -367,6 +367,57 @@ describe("toStoreInsert", () => {
     expect(row.province).toBe("CABA");
   });
 
+  it("no envía columnas de MiCorreo si el alta no las define", () => {
+    const row = toStoreInsert({
+      slug: "nueva",
+      name: "Nueva",
+      profile: "Perfil",
+      photoUrl: null,
+      address: "Calle 1",
+      category: "Artesanías",
+      neighborhood: "Centro",
+      province: "CABA",
+      contact: "1155550000",
+      whatsapp: "5491155550000",
+      email: null,
+      instagramToken: null,
+      mpAccessToken: null,
+      ownerEmail: "nueva@ditta.app",
+      deliveryNotes: null,
+    });
+
+    expect("mi_correo_enabled" in row).toBe(false);
+    expect("mi_correo_password" in row).toBe(false);
+    expect("package_weight_grams" in row).toBe(false);
+  });
+
+  it("incluye columnas de MiCorreo cuando se definen", () => {
+    const row = toStoreInsert({
+      slug: "nueva",
+      name: "Nueva",
+      profile: "Perfil",
+      photoUrl: null,
+      address: "Calle 1",
+      category: "Artesanías",
+      neighborhood: "Centro",
+      province: "CABA",
+      contact: "1155550000",
+      whatsapp: "5491155550000",
+      email: null,
+      instagramToken: null,
+      mpAccessToken: null,
+      ownerEmail: "nueva@ditta.app",
+      deliveryNotes: null,
+      miCorreoEnabled: true,
+      miCorreoCustomerId: "customer-1",
+      packageWeightGrams: 1500,
+    });
+
+    expect(row.mi_correo_enabled).toBe(true);
+    expect(row.mi_correo_customer_id).toBe("customer-1");
+    expect(row.package_weight_grams).toBe(1500);
+  });
+
   it("respeta status y tema explícitos", () => {
     const row = toStoreInsert({
       slug: "demo",

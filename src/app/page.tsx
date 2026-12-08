@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { THEMES, THEME_IDS } from "@/lib/themes";
 import { loadStoreDirectory } from "@/lib/store-directory-server";
+import { APP_VERSION_LABEL } from "@/lib/version";
 import { AssistantTutorial } from "@/components/landing/assistant-tutorial";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Parallax } from "@/components/landing/parallax";
@@ -269,7 +270,10 @@ export default async function HomePage() {
 
       <footer className="border-t border-[var(--brand-border)] bg-white/80">
         <div className="container-page flex flex-col gap-3 py-8 text-sm text-[var(--brand-ink-soft)] sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Ditta. Precios en pesos argentinos.</p>
+          <p>
+            © {new Date().getFullYear()} Ditta · {APP_VERSION_LABEL}. Precios en
+            pesos argentinos.
+          </p>
           <div className="flex flex-wrap gap-4">
             <Link href="#buscar" className="hover:text-[var(--brand-strong)]">
               Buscar tiendas

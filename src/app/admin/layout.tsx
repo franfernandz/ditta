@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { getStoreById } from "@/lib/data/db";
 import { requireStore } from "@/lib/session";
+import { APP_VERSION_LABEL } from "@/lib/version";
 import { LogoutButton } from "@/components/admin/logout-button";
 
 const NAV = [
@@ -88,6 +89,9 @@ export default async function AdminLayout({
               {session.email}
             </p>
             <LogoutButton />
+            <p className="px-3 pt-2 text-[11px] text-neutral-400">
+              Ditta {APP_VERSION_LABEL}
+            </p>
           </div>
         </aside>
 

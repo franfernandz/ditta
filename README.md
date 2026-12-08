@@ -15,6 +15,13 @@ Implementado según `PC-002` (Product Contract) y `DC-001` (Design Contract) del
 proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002`, `TASK-DEV-003`
 (CR-002) y `TASK-DEV-004` (CR-003).
 
+## Versión
+
+Versión actual: **1.0.0** (2026-12-08). El detalle de features y componentes está
+en [`docs/features.md`](docs/features.md), el historial en
+[`CHANGELOG.md`](CHANGELOG.md) y el esquema de versionado en
+[`docs/versioning.md`](docs/versioning.md).
+
 ## Stack
 
 - Next.js 15 (App Router) + React 19 + TypeScript
@@ -184,6 +191,10 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 
 ## Envíos con Correo Argentino (MiCorreo)
 
+- Antes de usar la integración, aplicá las migraciones de `supabase/schema.sql`
+  en el SQL Editor de Supabase (agregan `mi_correo_*`, `package_*` y `shipping`).
+  Sin ellas, el resto del panel sigue funcionando, pero no se puede guardar la
+  configuración de MiCorreo ni cotizar envíos.
 - Cada tienda puede conectar su cuenta de MiCorreo desde `/admin/settings` con
   `customerId`, usuario, contraseña, ambiente (test o producción), código postal de
   origen y las medidas/peso del paquete por defecto.
@@ -245,7 +256,7 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 311 tests unitarios (Vitest)
+npm test          # 316 tests unitarios (Vitest)
 npm run build     # build de producción (40 rutas)
 ```
 

@@ -5,6 +5,7 @@ import { isReservedSlug } from "@/lib/auth";
 import { isThemeId } from "@/lib/themes";
 import {
   isValidPostalCode,
+  packageFromStore,
   validatePackageDimensions,
 } from "@/lib/shipping";
 import { slugify } from "@/lib/utils";
@@ -112,10 +113,20 @@ export async function PATCH(request: Request) {
       );
     }
 
-    if (typeof body.miCorreoEnabled === "boolean") {
+    // Solo escribimos las columnas de MiCorreo y del paquete cuando cambian.
+    // Así una edición de perfil no toca columnas que pueden no existir todavía
+    // en instalaciones creadas antes de la integración.
+    if (
+      typeof body.miCorreoEnabled === "boolean" &&
+      body.miCorreoEnabled !== store.miCorreoEnabled
+    ) {
       patch.miCorreoEnabled = body.miCorreoEnabled;
     }
-    if (body.miCorreoEnvironment === "test" || body.miCorreoEnvironment === "production") {
+    if (
+      (body.miCorreoEnvironment === "test" ||
+        body.miCorreoEnvironment === "production") &&
+      body.miCorreoEnvironment !== store.miCorreoEnvironment
+    ) {
       patch.miCorreoEnvironment = body.miCorreoEnvironment;
     }
     for (const field of [
@@ -124,11 +135,15 @@ export async function PATCH(request: Request) {
       "miCorreoOriginPostalCode",
     ] as const) {
       const value = body[field];
-      if (typeof value === "string") {
-        patch[field] = value.trim() || null;
-      } else if (value === null) {
-        patch[field] = null;
-      }
+      const normalized =
+        typeof value === "string"
+          ? value.trim() || null
+          : value === null
+            ? null
+            : undefined;
+
+      if (normalized === undefined) continue;
+      if ((store[field] ?? null) !== normalized) patch[field] = normalized;
     }
     if (typeof body.miCorreoPassword === "string" && body.miCorreoPassword.trim()) {
       patch.miCorreoPassword = body.miCorreoPassword.trim();
@@ -137,12 +152,15 @@ export async function PATCH(request: Request) {
       patch.miCorreoPassword = null;
     }
 
-    for (const field of [
-      "packageWeightGrams",
-      "packageHeightCm",
-      "packageWidthCm",
-      "packageLengthCm",
-    ] as const) {
+    const currentPackage = packageFromStore(store);
+    const packageFields = [
+      ["packageWeightGrams", "weightGrams"],
+      ["packageHeightCm", "heightCm"],
+      ["packageWidthCm", "widthCm"],
+      ["packageLengthCm", "lengthCm"],
+    ] as const;
+
+    for (const [field, key] of packageFields) {
       if (body[field] === undefined) continue;
       const value = Number(body[field]);
       if (!Number.isInteger(value) || value < 1) {
@@ -151,14 +169,14 @@ export async function PATCH(request: Request) {
           { status: 400 },
         );
       }
-      patch[field] = value;
+      if (value !== currentPackage[key]) patch[field] = value;
     }
 
     const nextPackage = {
-      weightGrams: patch.packageWeightGrams ?? store.packageWeightGrams,
-      heightCm: patch.packageHeightCm ?? store.packageHeightCm,
-      widthCm: patch.packageWidthCm ?? store.packageWidthCm,
-      lengthCm: patch.packageLengthCm ?? store.packageLengthCm,
+      weightGrams: patch.packageWeightGrams ?? currentPackage.weightGrams,
+      heightCm: patch.packageHeightCm ?? currentPackage.heightCm,
+      widthCm: patch.packageWidthCm ?? currentPackage.widthCm,
+      lengthCm: patch.packageLengthCm ?? currentPackage.lengthCm,
     };
     const packageError = validatePackageDimensions(nextPackage);
     if (packageError) {
@@ -256,6 +274,19 @@ export async function PATCH(request: Request) {
     const message =
       error instanceof Error ? error.message : "No pudimos guardar los cambios.";
     console.error("update store error", error);
-    return NextResponse.json({ error: message }, { status: 400 });
+
+    const missingColumn =
+      /could not find the '.*' column|column .* does not exist|schema cache/i.test(
+        message,
+      );
+
+    return NextResponse.json(
+      {
+        error: missingColumn
+          ? "La base de datos todavía no tiene las columnas de MiCorreo. Aplicá la migración de supabase/schema.sql en Supabase y volvé a intentar."
+          : message,
+      },
+      { status: 400 },
+    );
   }
 }

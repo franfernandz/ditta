@@ -7,6 +7,7 @@ import {
   type StoreDirectorySearchParams,
 } from "@/lib/store-directory";
 import { loadStoreDirectory } from "@/lib/store-directory-server";
+import { APP_VERSION_LABEL } from "@/lib/version";
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +111,10 @@ export default async function StoresPage({
 
       <footer className="border-t border-[var(--brand-border)] bg-white/80">
         <div className="container-page flex flex-col gap-3 py-8 text-sm text-[var(--brand-ink-soft)] sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Ditta. Precios en pesos argentinos.</p>
+          <p>
+            © {new Date().getFullYear()} Ditta · {APP_VERSION_LABEL}. Precios en
+            pesos argentinos.
+          </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/" className="hover:text-[var(--brand-strong)]">
               Inicio

@@ -308,7 +308,7 @@ export function mapUser(row: UserRow): User {
 }
 
 export function toStoreInsert(input: StoreInput) {
-  return {
+  const row: Record<string, unknown> = {
     slug: input.slug,
     name: input.name,
     profile: input.profile,
@@ -332,17 +332,42 @@ export function toStoreInsert(input: StoreInput) {
     reserve_on_holidays: input.reserveOnHolidays ?? true,
     owner_email: input.ownerEmail,
     delivery_notes: input.deliveryNotes,
-    mi_correo_enabled: input.miCorreoEnabled ?? false,
-    mi_correo_environment: input.miCorreoEnvironment ?? "test",
-    mi_correo_customer_id: input.miCorreoCustomerId ?? null,
-    mi_correo_user: input.miCorreoUser ?? null,
-    mi_correo_password: input.miCorreoPassword ?? null,
-    mi_correo_origin_postal_code: input.miCorreoOriginPostalCode ?? null,
-    package_weight_grams: input.packageWeightGrams ?? 1000,
-    package_height_cm: input.packageHeightCm ?? 20,
-    package_width_cm: input.packageWidthCm ?? 20,
-    package_length_cm: input.packageLengthCm ?? 20,
   };
+
+  // Las columnas de MiCorreo y del paquete solo se envían si el alta las
+  // define. En instalaciones sin la migración, el insert no las menciona.
+  if (input.miCorreoEnabled !== undefined) {
+    row.mi_correo_enabled = input.miCorreoEnabled;
+  }
+  if (input.miCorreoEnvironment !== undefined) {
+    row.mi_correo_environment = input.miCorreoEnvironment;
+  }
+  if (input.miCorreoCustomerId !== undefined) {
+    row.mi_correo_customer_id = input.miCorreoCustomerId;
+  }
+  if (input.miCorreoUser !== undefined) {
+    row.mi_correo_user = input.miCorreoUser;
+  }
+  if (input.miCorreoPassword !== undefined) {
+    row.mi_correo_password = input.miCorreoPassword;
+  }
+  if (input.miCorreoOriginPostalCode !== undefined) {
+    row.mi_correo_origin_postal_code = input.miCorreoOriginPostalCode;
+  }
+  if (input.packageWeightGrams !== undefined) {
+    row.package_weight_grams = input.packageWeightGrams;
+  }
+  if (input.packageHeightCm !== undefined) {
+    row.package_height_cm = input.packageHeightCm;
+  }
+  if (input.packageWidthCm !== undefined) {
+    row.package_width_cm = input.packageWidthCm;
+  }
+  if (input.packageLengthCm !== undefined) {
+    row.package_length_cm = input.packageLengthCm;
+  }
+
+  return row;
 }
 
 export function toStorePatch(

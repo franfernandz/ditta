@@ -155,7 +155,9 @@ export async function createOrder(
       mp_preference_id: null,
       mp_payment_id: null,
       delivery_notes: customer.deliveryNotes ?? null,
-      shipping: draft.shipping,
+      // Solo se envía la columna si hay envío. Así el checkout sigue
+      // funcionando en bases creadas antes de la integración con MiCorreo.
+      ...(draft.shipping ? { shipping: draft.shipping } : {}),
       paid_at: null,
     })
     .select("*")

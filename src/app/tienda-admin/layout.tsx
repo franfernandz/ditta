@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ExternalLink, LayoutDashboard, Plus } from "lucide-react";
 import { getSession } from "@/lib/session";
+import { APP_VERSION_LABEL } from "@/lib/version";
 import { LogoutButton } from "@/components/admin/logout-button";
 
 export default async function PlatformLayout({
@@ -48,6 +49,9 @@ export default async function PlatformLayout({
               <ExternalLink className="h-4 w-4" />
               <span className="hidden sm:inline">Demo</span>
             </Link>
+            <span className="hidden px-2 text-[11px] text-neutral-400 sm:inline">
+              {APP_VERSION_LABEL}
+            </span>
             <LogoutButton compact />
           </nav>
         </div>
