@@ -4,6 +4,33 @@ Todos los cambios notables de Ditta. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado
 usa [SemVer](https://semver.org/lang/es/).
 
+## [1.0.1] - 2026-12-08
+
+Preparación para producción. Sin cambios de comportamiento para el usuario.
+
+### Added
+
+- `supabase/migrations/20261208_micorreo_shipping.sql`: migración idempotente
+  con las columnas de MiCorreo, medidas del paquete y `orders.shipping`.
+- `scripts/verify-supabase.mjs`: verifica tablas, columnas, RPC de pago,
+  Storage y acceso anónimo; sale con código 1 si algo falta.
+- `scripts/set-password.mjs`: rota contraseñas de usuarios en Supabase con el
+  mismo hash scrypt de la app.
+- `docs/production.md`: estado de Supabase, variables de entorno, pendientes y
+  checklist de go-live.
+
+### Changed
+
+- La migración de MiCorreo y envío ya está aplicada en el proyecto Supabase y
+  registrada en el historial de migraciones.
+- `README.md` y `.env.example` documentan la puesta en producción y la rotación
+  de las cuentas demo.
+
+### Fixed
+
+- Las bases creadas antes de 1.0.0 ya pueden guardar configuración de MiCorreo,
+  medidas del paquete y el envío de los pedidos sin errores de columna.
+
 ## [1.0.0] - 2026-12-08
 
 Primera versión formal del MVP: plataforma multi-tienda completa con asistente

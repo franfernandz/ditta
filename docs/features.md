@@ -1,6 +1,6 @@
 # Ditta — Features y componentes
 
-- **Versión:** 1.0.0
+- **Versión:** 1.0.1
 - **Fecha:** 2026-12-08
 - **Estado:** MVP funcional completo
 
@@ -280,5 +280,6 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 - La importación de envíos no tiene reintento automático; si falla, el pedido sigue
   pagado y queda el log del servidor.
 - La activación de Ditta Pro es manual; no hay cobro de suscripción implementado.
-- En Supabase hay que aplicar las migraciones de `supabase/schema.sql` para habilitar
-  las columnas de MiCorreo (`mi_correo_*`, `package_*` y `orders.shipping`).
+- La migración de `supabase/migrations/20261208_micorreo_shipping.sql` (MiCorreo,
+  `package_*` y `orders.shipping`) ya está aplicada en el proyecto Supabase actual.
+  En una base nueva, ejecutar `supabase/schema.sql` completo o `supabase db push`.

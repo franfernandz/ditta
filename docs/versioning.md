@@ -61,6 +61,7 @@ git push origin main --tags
 
 | Versión | Fecha | Resumen |
 |---|---|---|
+| `1.0.1` | 2026-12-08 | Migración de Supabase aplicada, verificación y rotación de contraseñas |
 | `1.0.0` | 2026-12-08 | Primera versión formal: Ditta, cupones de uso único y MiCorreo |
 
 El detalle completo está en [`CHANGELOG.md`](../CHANGELOG.md).

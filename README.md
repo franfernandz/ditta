@@ -17,10 +17,11 @@ proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002`, `TASK-DEV-003`
 
 ## Versión
 
-Versión actual: **1.0.0** (2026-12-08). El detalle de features y componentes está
+Versión actual: **1.0.1** (2026-12-08). El detalle de features y componentes está
 en [`docs/features.md`](docs/features.md), el historial en
-[`CHANGELOG.md`](CHANGELOG.md) y el esquema de versionado en
-[`docs/versioning.md`](docs/versioning.md).
+[`CHANGELOG.md`](CHANGELOG.md), el esquema de versionado en
+[`docs/versioning.md`](docs/versioning.md) y la puesta en producción en
+[`docs/production.md`](docs/production.md).
 
 ## Stack
 
@@ -57,6 +58,9 @@ definidas, la app usa Supabase automáticamente.
 
 Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 `STORE_ADMIN_PASSWORD`.
+
+> En producción **rotar estas contraseñas** antes de abrir el sitio:
+> `node scripts/set-password.mjs admin@ditta.app` (y lo mismo para cada cuenta).
 
 ## Recorrido funcional
 
@@ -311,6 +315,18 @@ SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 ```
 
 5. Reiniciar la app. El backend y el Storage se eligen solos; no hay cambios de código.
+
+Con el CLI vinculado al proyecto, las migraciones y la verificación se hacen así:
+
+```bash
+supabase db push --linked          # aplica migraciones pendientes
+node scripts/verify-supabase.mjs   # valida esquema, RPC, Storage y acceso anónimo
+```
+
+La migración `supabase/migrations/20261208_micorreo_shipping.sql` (MiCorreo,
+paquete y `orders.shipping`) ya está aplicada en el proyecto actual y es
+idempotente. El checklist completo de go-live está en
+[`docs/production.md`](docs/production.md).
 
 Notas de implementación:
 
