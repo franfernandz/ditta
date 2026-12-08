@@ -17,7 +17,7 @@ proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002`, `TASK-DEV-003`
 
 ## Versión
 
-Versión actual: **1.0.1** (2026-12-08). El detalle de features y componentes está
+Versión actual: **1.0.2** (2026-12-08). El detalle de features y componentes está
 en [`docs/features.md`](docs/features.md), el historial en
 [`CHANGELOG.md`](CHANGELOG.md), el esquema de versionado en
 [`docs/versioning.md`](docs/versioning.md) y la puesta en producción en

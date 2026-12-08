@@ -27,9 +27,7 @@ export default async function LoginPage() {
           <p className="mt-1 text-sm text-neutral-600">
             Acceso para administradores de tienda y para el equipo de Ditta.
           </p>
-          <LoginForm
-            showDemoCredentials={process.env.NODE_ENV !== "production"}
-          />
+          <LoginForm />
         </div>
         <p className="mt-4 text-center text-sm text-neutral-600">
           ¿Todavía no tenés tienda?{" "}

@@ -3,11 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function LoginForm({
-  showDemoCredentials = false,
-}: {
-  showDemoCredentials?: boolean;
-}) {
+export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,11 +38,6 @@ export function LoginForm({
     } finally {
       setLoading(false);
     }
-  }
-
-  function fill(emailValue: string, passwordValue: string) {
-    setEmail(emailValue);
-    setPassword(passwordValue);
   }
 
   return (
@@ -91,28 +82,6 @@ export function LoginForm({
       <button type="submit" className="btn-primary w-full" disabled={loading}>
         {loading ? "Ingresando…" : "Ingresar"}
       </button>
-
-      {showDemoCredentials ? (
-        <div className="rounded-xl border border-dashed border-neutral-300 p-3 text-xs text-neutral-600">
-          <p className="font-medium text-neutral-700">
-            Accesos de demostración (solo desarrollo)
-          </p>
-          <button
-            type="button"
-            onClick={() => fill("demo@ditta.app", "ditta-store")}
-            className="mt-1 block underline"
-          >
-            Tienda demo: demo@ditta.app / ditta-store
-          </button>
-          <button
-            type="button"
-            onClick={() => fill("admin@ditta.app", "ditta-admin")}
-            className="mt-1 block underline"
-          >
-            Plataforma: admin@ditta.app / ditta-admin
-          </button>
-        </div>
-      ) : null}
     </form>
   );
 }

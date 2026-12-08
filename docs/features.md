@@ -1,6 +1,6 @@
 # Ditta — Features y componentes
 
-- **Versión:** 1.0.1
+- **Versión:** 1.0.2
 - **Fecha:** 2026-12-08
 - **Estado:** MVP funcional completo
 

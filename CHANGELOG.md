@@ -4,6 +4,14 @@ Todos los cambios notables de Ditta. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado
 usa [SemVer](https://semver.org/lang/es/).
 
+## [1.0.2] - 2026-12-08
+
+### Changed
+
+- El formulario de login ya no muestra ni autocompleta las credenciales demo. Las
+  cuentas siguen existiendo en la base; solo se quitó el acceso visible desde la
+  interfaz.
+
 ## [1.0.1] - 2026-12-08
 
 Preparación para producción. Sin cambios de comportamiento para el usuario.

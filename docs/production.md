@@ -1,6 +1,6 @@
 # Ditta — Puesta en producción
 
-- **Versión de la app:** 1.0.1
+- **Versión de la app:** 1.0.2
 - **Última revisión:** 2026-12-08
 - **Proyecto Supabase:** `fgjgemvznqfropjrhfcm` (región East US / Ohio)
 - **Backend activo:** Supabase
