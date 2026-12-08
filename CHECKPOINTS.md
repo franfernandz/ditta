@@ -23,3 +23,4 @@ Cada checkpoint corresponde a un commit de Git que se puede restaurar con
 | 2026-12-05T07:18:43Z | Filtros independientes y Premium manual | `aae3613` |
 | 2026-12-07T01:59:05Z | Directorio completo en /tiendas | `fff4d5a` |
 | 2026-12-07T03:51:38Z | Ditta, cupones de uso único y MiCorreo | `d8496f7` |
+| 2026-12-08T16:55:26Z | release v1.0.0: features, changelog y versionado | `216f14d` |
