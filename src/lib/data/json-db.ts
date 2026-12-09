@@ -532,6 +532,24 @@ export async function markOrderFailed(id: string): Promise<Order> {
   return order;
 }
 
+/** Cancelación iniciada por la tienda: libera turnos y no toca stock ni cupón. */
+export async function cancelOrder(id: string): Promise<Order> {
+  const db = await load();
+  const order = db.orders.find((item) => item.id === id);
+
+  if (!order) throw new Error("Pedido no encontrado");
+  if (order.status === "paid") return order;
+
+  order.status = "cancelled";
+
+  for (const reservation of db.reservations) {
+    if (reservation.orderId === id) reservation.status = "cancelled";
+  }
+
+  await save(db);
+  return order;
+}
+
 export async function updateOrderShipping(
   id: string,
   shipping: OrderShipping,
@@ -686,6 +704,7 @@ export const jsonRepository: DataRepository = {
   setOrderPreference,
   markOrderPaid,
   markOrderFailed,
+  cancelOrder,
   updateOrderShipping,
 
   listReservations,

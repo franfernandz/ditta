@@ -4,6 +4,7 @@ import { ExternalLink, LayoutDashboard, Plus } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { APP_VERSION_LABEL } from "@/lib/version";
 import { LogoutButton } from "@/components/admin/logout-button";
+import { BrandMark } from "@/components/brand-mark";
 
 export default async function PlatformLayout({
   children,
@@ -18,10 +19,8 @@ export default async function PlatformLayout({
       <header className="border-b border-neutral-200 bg-white">
         <div className="container-page flex h-16 items-center justify-between">
           <Link href="/tienda-admin" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-900 text-sm font-bold text-white">
-              D
-            </span>
-            <span className="text-lg font-semibold">Ditta</span>
+            <BrandMark />
+            <span className="font-heading text-lg font-bold">Ditta</span>
             <span className="ml-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
               Plataforma
             </span>

@@ -1,7 +1,7 @@
 # Ditta — Puesta en producción
 
-- **Versión de la app:** 1.0.2
-- **Última revisión:** 2026-12-08
+- **Versión de la app:** 1.1.0
+- **Última revisión:** 2026-12-09
 - **Proyecto Supabase:** `fgjgemvznqfropjrhfcm` (región East US / Ohio)
 - **Backend activo:** Supabase
 - **Estado de la base:** esquema 1.0 completo y verificado
@@ -14,7 +14,7 @@ decisiones del negocio.
 
 ## 1. Estado actual de Supabase
 
-### 1.1 Migración aplicada
+### 1.1 Migraciones aplicadas
 
 La migración pendiente de la versión 1.0.0 ya está aplicada:
 
@@ -27,6 +27,14 @@ Agrega, de forma idempotente y sin borrar datos:
 - `stores.package_weight_grams`, `package_height_cm`, `package_width_cm`,
   `package_length_cm` con sus validaciones;
 - `orders.shipping` (jsonb).
+
+La versión 1.1.0 suma:
+
+`supabase/migrations/20261209_order_cancel.sql`
+
+Agrega la RPC `ditta_cancel_order(p_order_id uuid)`, que pasa un pedido
+pendiente a `cancelled` y libera sus turnos sin tocar stock ni el uso del cupón.
+Es idempotente y solo la puede ejecutar `service_role`.
 
 Se aplicó con:
 
@@ -49,7 +57,7 @@ Resultado actual: **todo listo**.
 |---|---|
 | Tablas `users`, `stores`, `products`, `coupons`, `orders`, `order_items`, `reservations`, `visits` | OK |
 | Columnas de MiCorreo, paquete y `orders.shipping` | OK |
-| RPC `ditta_mark_order_paid` y `ditta_mark_order_failed` | Disponibles |
+| RPC `ditta_mark_order_paid`, `ditta_mark_order_failed` y `ditta_cancel_order` | Disponibles |
 | Bucket `ditta-images` | Existe y es público |
 | Lectura anónima de `stores` y `products` activos | OK |
 | `mp_access_token`, `orders` y `users` para anon | Bloqueados |
@@ -202,8 +210,8 @@ feature de autenticación a implementar.
 
 ### Base de datos
 
-- [x] Esquema completo (incluida migración de MiCorreo y envío)
-- [x] RLS, grants por columna y RPC de pago
+- [x] Esquema completo (incluidas migraciones de MiCorreo, envío y cancelación)
+- [x] RLS, grants por columna y RPC de pago y cancelación
 - [x] Bucket `ditta-images` público
 - [x] `node scripts/verify-supabase.mjs` sin fallas
 - [ ] Backups activados

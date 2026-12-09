@@ -66,6 +66,7 @@ export interface DataRepository {
   setOrderPreference(id: string, preferenceId: string): Promise<Order>;
   markOrderPaid(id: string): Promise<Order>;
   markOrderFailed(id: string): Promise<Order>;
+  cancelOrder(id: string): Promise<Order>;
   updateOrderShipping(id: string, shipping: OrderShipping): Promise<Order>;
 
   listReservations(

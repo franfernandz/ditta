@@ -7,7 +7,7 @@
   --color-secondary: #ddfff7;
   --color-on-primary: #000000;
   --color-on-secondary: #000000;
-  --font-heading: Georgia, serif;
+  --font-heading: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
   --font-body: system-ui, sans-serif;
 
   /* Paleta de marca de Ditta, usada por la landing pública. */
@@ -29,6 +29,15 @@
 
   body {
     @apply bg-neutral-50 text-neutral-900 antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
   }
 
   ::selection {

@@ -61,6 +61,7 @@ git push origin main --tags
 
 | Versión | Fecha | Resumen |
 |---|---|---|
+| `1.1.0` | 2026-12-09 | Página de pedidos, cancelación de transferencias, nueva identidad visual y Fredoka |
 | `1.0.2` | 2026-12-08 | Login sin credenciales demo visibles |
 | `1.0.1` | 2026-12-08 | Migración de Supabase aplicada, verificación y rotación de contraseñas |
 | `1.0.0` | 2026-12-08 | Primera versión formal: Ditta, cupones de uso único y MiCorreo |

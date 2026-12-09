@@ -26,6 +26,7 @@ const methods: Array<keyof DataRepository> = [
   "setOrderPreference",
   "markOrderPaid",
   "markOrderFailed",
+  "cancelOrder",
   "listReservations",
   "recordVisit",
   "getAnalytics",

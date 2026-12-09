@@ -8,6 +8,7 @@ import {
 } from "@/lib/store-directory";
 import { loadStoreDirectory } from "@/lib/store-directory-server";
 import { APP_VERSION_LABEL } from "@/lib/version";
+import { BrandMark } from "@/components/brand-mark";
 
 export const dynamic = "force-dynamic";
 
@@ -33,10 +34,8 @@ export default async function StoresPage({
       <header className="sticky top-0 z-40 border-b border-[var(--brand-border)] bg-white/85 backdrop-blur">
         <div className="container-page flex h-16 items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-sm font-bold text-onprimary">
-              D
-            </span>
-            <span className="text-lg font-semibold tracking-tight">Ditta</span>
+            <BrandMark />
+            <span className="font-heading text-lg font-bold tracking-tight">Ditta</span>
           </Link>
           <nav className="flex items-center gap-1 text-sm sm:gap-2">
             <Link

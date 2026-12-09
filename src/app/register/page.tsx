@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { RegisterForm } from "@/components/auth/register-form";
+import { BrandMark } from "@/components/brand-mark";
 
 export const metadata = { title: "Crear mi tienda" };
 
@@ -13,10 +14,8 @@ export default async function RegisterPage() {
   return (
     <main className="min-h-screen bg-neutral-100 px-4 py-10">
       <div className="mx-auto w-full max-w-3xl">
-        <Link href="/" className="flex items-center gap-2 text-lg font-semibold">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-900 text-sm font-bold text-white">
-            D
-          </span>
+        <Link href="/" className="flex items-center gap-2 font-heading text-lg font-bold">
+          <BrandMark />
           Ditta
         </Link>
 

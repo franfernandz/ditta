@@ -116,6 +116,21 @@ export function AssistantTutorial() {
           </p>
         </div>
 
+        <div className="mt-10 grid items-center gap-6 rounded-3xl border border-[var(--brand-border)] bg-white/70 p-6 sm:p-8 lg:grid-cols-[1.1fr_0.9fr]">
+          <h3 className="text-balance text-2xl font-semibold tracking-tight text-[var(--brand-ink)] sm:text-3xl">
+            Les presentamos a Ditta, la asistenta de tu tienda
+          </h3>
+          <div className="flex justify-center">
+            <img
+              src="/ditta_introduction.png"
+              alt="Ditta, la asistenta de tu tienda"
+              width={800}
+              height={1200}
+              className="h-auto max-h-[300px] w-auto drop-shadow-xl sm:max-h-[380px]"
+            />
+          </div>
+        </div>
+
         <div className="mt-10 grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-3xl border border-[var(--brand-ink)]/10 bg-[var(--brand-ink)] p-4 text-white shadow-soft sm:p-6">

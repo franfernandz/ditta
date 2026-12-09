@@ -12,6 +12,7 @@ import {
 import { THEMES, THEME_IDS } from "@/lib/themes";
 import { loadStoreDirectory } from "@/lib/store-directory-server";
 import { APP_VERSION_LABEL } from "@/lib/version";
+import { BrandMark } from "@/components/brand-mark";
 import { AssistantTutorial } from "@/components/landing/assistant-tutorial";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Parallax } from "@/components/landing/parallax";
@@ -28,10 +29,8 @@ export default async function HomePage() {
       <header className="sticky top-0 z-40 border-b border-[var(--brand-border)] bg-white/85 backdrop-blur">
         <div className="container-page flex h-16 items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-sm font-bold text-onprimary">
-              D
-            </span>
-            <span className="text-lg font-semibold tracking-tight">Ditta</span>
+            <BrandMark />
+            <span className="font-heading text-lg font-bold tracking-tight">Ditta</span>
           </Link>
           <nav className="flex items-center gap-1 text-sm sm:gap-2">
             <Link
@@ -82,7 +81,7 @@ export default async function HomePage() {
             Sin comisiones por venta
           </span>
           <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight text-[var(--brand-ink)] sm:text-5xl lg:text-6xl">
-            Tu tienda online, lista para vender en minutos.
+            Ditta te ayuda a tener tu puesto en la feria más grande del mundo.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-[var(--brand-ink-soft)]">
             Ditta le da a emprendedores, comercios y profesionales una tienda
@@ -121,52 +120,21 @@ export default async function HomePage() {
           </dl>
         </div>
 
-        <div className="relative">
+        <div className="relative flex items-center justify-center">
           <Parallax
             speed={0.16}
             className="pointer-events-none absolute -inset-10 -z-10"
           >
             <div className="h-full w-full rounded-[2.5rem] bg-gradient-to-br from-[#f887de]/25 via-white to-[#ddfff7] blur-2xl" />
           </Parallax>
-          <div className="brand-card p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-lg font-semibold text-onprimary">
-                DL
-              </div>
-              <div>
-                <p className="font-semibold">Ditta Demo</p>
-                <p className="text-sm text-[var(--brand-ink-soft)]">
-                  Ditta/demo
-                </p>
-              </div>
-              <span className="ml-auto rounded-full bg-[var(--brand-secondary)] px-2.5 py-1 text-xs font-medium text-[var(--brand-ink)]">
-                Activa
-              </span>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              {[
-                ["Taza artesanal", "$ 8.500"],
-                ["Cuaderno A5", "$ 6.200"],
-                ["Consultoría 1:1", "$ 15.000"],
-                ["Clase de cerámica", "$ 12.000"],
-              ].map(([name, price]) => (
-                <div
-                  key={name}
-                  className="rounded-2xl border border-[var(--brand-border)] bg-[var(--brand-surface)] p-4"
-                >
-                  <div className="mb-3 h-16 rounded-xl bg-gradient-to-br from-[#f887de]/45 to-[#ddfff7]" />
-                  <p className="text-sm font-medium">{name}</p>
-                  <p className="text-sm text-[var(--brand-ink-soft)]">{price}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 flex items-center justify-between rounded-2xl bg-[var(--brand-ink)] px-4 py-3 text-white">
-              <span className="text-sm">Ditta</span>
-              <span className="text-xs text-[#ddfff7]">
-                “Cambiar precio de Taza a 9.200”
-              </span>
-            </div>
-          </div>
+          <img
+            src="/ditta_feria_hero.png"
+            alt="Puesto de Ditta en una feria"
+            width={1312}
+            height={1199}
+            fetchPriority="high"
+            className="h-auto w-full max-w-xl drop-shadow-2xl"
+          />
         </div>
       </section>
 

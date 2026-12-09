@@ -4,6 +4,43 @@ Todos los cambios notables de Ditta. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado
 usa [SemVer](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-09
+
+### Added
+
+- **Pedidos (`/admin/orders`):** página dedicada con todos los pedidos de la
+  tienda, contadores por estado y filtros (todos, pendientes de transferencia,
+  pagados, fallidos y cancelados).
+- **Cancelación de transferencias:** botón para cancelar un pedido pendiente
+  desde el panel. El pedido pasa a `cancelled` y se liberan sus turnos, sin tocar
+  stock ni el uso del cupón.
+- RPC `ditta_cancel_order` y migración
+  `supabase/migrations/20261209_order_cancel.sql`, aplicada al proyecto Supabase.
+- Repositorio de datos: nuevo método `cancelOrder` en los backends JSON y
+  Supabase.
+- Endpoint `POST /api/orders/[id]/cancel-transfer`.
+- Identidad visual: imágenes `ditta_feria_hero.png`, `ditta_introduction.png`,
+  `ditta_register.png` y `ditta_perfil.png`; favicon y apple icon.
+- Componente `BrandMark` para usar la marca de Ditta de forma consistente en la
+  landing, el directorio, los paneles, el login, el registro y las páginas de
+  estado.
+
+### Changed
+
+- La landing usa la frase “Ditta te ayuda a tener tu puesto en la feria más
+  grande del mundo” y la nueva imagen del hero.
+- El tutorial presenta a Ditta antes de los pasos, con texto e imagen propios.
+- El CTA de registro incorpora `ditta_register.png` en dos columnas.
+- Encabezados, logos y wordmarks usan **Fredoka Bold** de Google Fonts. Los temas
+  de cada tienda conservan su tipografía.
+- El navbar y todos los espacios de marca usan `ditta_perfil.png` en lugar de la
+  inicial “D”.
+
+### Fixed
+
+- Las transferencias pendientes que quedaban fuera de los últimos 15 pedidos de
+  la analítica ya se pueden revisar y aprobar desde `/admin/orders`.
+
 ## [1.0.2] - 2026-12-08
 
 ### Changed

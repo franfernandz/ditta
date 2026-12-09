@@ -246,6 +246,19 @@ export async function markOrderFailed(id: string): Promise<Order> {
   return order;
 }
 
+/** Cancelación iniciada por la tienda: libera turnos y no toca stock ni cupón. */
+export async function cancelOrder(id: string): Promise<Order> {
+  const { error } = await getClient().rpc("ditta_cancel_order", {
+    p_order_id: id,
+  });
+
+  ensure(error, "No pudimos cancelar el pedido.");
+
+  const order = await getOrder(id);
+  if (!order) throw new Error("Pedido no encontrado");
+  return order;
+}
+
 export async function updateOrderShipping(
   id: string,
   shipping: OrderShipping,

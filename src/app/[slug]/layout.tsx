@@ -9,6 +9,7 @@ import { CartDrawer } from "@/components/store/cart-drawer";
 import { StoreFooter, StoreHeader } from "@/components/store/store-header";
 import { VisitTracker } from "@/components/store/visit-tracker";
 import { WhatsAppButton } from "@/components/store/whatsapp-button";
+import { BrandMark } from "@/components/brand-mark";
 
 export async function generateMetadata({
   params,
@@ -46,9 +47,7 @@ export default async function StoreLayout({
     return (
       <main className="flex min-h-screen items-center justify-center px-4">
         <div className="card max-w-md p-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-900 text-lg font-semibold text-white">
-            D
-          </div>
+          <BrandMark size="lg" className="mx-auto" />
           <h1 className="mt-4 text-xl font-semibold">
             Esta tienda no está disponible
           </h1>

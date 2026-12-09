@@ -397,8 +397,43 @@ begin
 end;
 $$;
 
+-- Cancelación iniciada por la tienda: libera los turnos sin tocar stock ni cupón.
+create or replace function public.ditta_cancel_order(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_status text;
+begin
+  select status into v_status
+  from public.orders
+  where id = p_order_id
+  for update;
+
+  if v_status is null then
+    raise exception 'Pedido no encontrado';
+  end if;
+
+  if v_status = 'paid' then
+    return;
+  end if;
+
+  update public.orders
+  set status = 'cancelled'
+  where id = p_order_id;
+
+  update public.reservations
+  set status = 'cancelled'
+  where order_id = p_order_id;
+end;
+$$;
+
 -- Solo el backend (service role) puede ejecutar estas funciones.
 revoke all on function public.ditta_mark_order_paid(uuid) from public;
 revoke all on function public.ditta_mark_order_failed(uuid) from public;
+revoke all on function public.ditta_cancel_order(uuid) from public;
 grant execute on function public.ditta_mark_order_paid(uuid) to service_role;
 grant execute on function public.ditta_mark_order_failed(uuid) to service_role;
+grant execute on function public.ditta_cancel_order(uuid) to service_role;

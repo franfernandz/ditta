@@ -221,7 +221,11 @@ for (const [table, expected] of Object.entries(EXPECTED)) {
 
 console.log("\nRPC de pago");
 const fakeId = "00000000-0000-4000-8000-000000000000";
-for (const fn of ["ditta_mark_order_paid", "ditta_mark_order_failed"]) {
+for (const fn of [
+  "ditta_mark_order_paid",
+  "ditta_mark_order_failed",
+  "ditta_cancel_order",
+]) {
   const { error } = await service.rpc(fn, { p_order_id: fakeId });
   // Con un ID inexistente la función debe responder P0001 "Pedido no encontrado".
   if (error?.code === "P0001") {

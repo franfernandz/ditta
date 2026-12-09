@@ -17,7 +17,7 @@ proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002`, `TASK-DEV-003`
 
 ## Versión
 
-Versión actual: **1.0.2** (2026-12-08). El detalle de features y componentes está
+Versión actual: **1.1.0** (2026-12-09). El detalle de features y componentes está
 en [`docs/features.md`](docs/features.md), el historial en
 [`CHANGELOG.md`](CHANGELOG.md), el esquema de versionado en
 [`docs/versioning.md`](docs/versioning.md) y la puesta en producción en
@@ -75,8 +75,8 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 - **Carrito y checkout invitado:** sin crear cuenta, con cupón de descuento y
   confirmación directa si el total queda en $0.
 - **Resultado del pedido:** `/demo/order/[orderId]` con subtotal, descuento y total.
-- **Admin de tienda:** `/admin` (productos, cupones, tema, configuración, analítica,
-  Ditta).
+- **Admin de tienda:** `/admin` (pedidos, productos, cupones, tema, configuración,
+  analítica, Ditta).
 - **Ditta:** crea productos y servicios (incluso a $0), edita precio, stock,
   descripción, disponibilidad y calendario, archiva ítems con deshacer, crea y
   desactiva cupones, habilita o deshabilita reservas en feriados, aplica temas y
@@ -189,7 +189,9 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
   comprador ve el total con el descuento aplicado y el alias de la tienda.
 - El descuento por transferencia se calcula sobre el total después del cupón.
 - El pedido queda pendiente de pago y el stock no se descuenta hasta que la tienda
-  confirma la transferencia desde `/admin/analytics`.
+  confirma la transferencia desde `/admin/orders`.
+- La tienda también puede cancelar una transferencia pendiente; se liberan los
+  turnos sin descontar stock ni consumir el cupón.
 - La confirmación es exclusiva del dueño de la tienda y usa el mismo flujo atómico
   de pago que Mercado Pago.
 
@@ -228,6 +230,7 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 | `POST` | `/api/shipping/quote` | Cotiza envíos de MiCorreo a domicilio o sucursal |
 | `GET` | `/api/shipping/agencies` | Lista sucursales de Correo Argentino por provincia |
 | `POST` | `/api/orders/[id]/confirm-transfer` | Confirma una transferencia recibida y marca el pedido como pagado |
+| `POST` | `/api/orders/[id]/cancel-transfer` | Cancela una transferencia pendiente y libera sus turnos |
 | `POST` | `/api/coupons/validate` | Previsualiza el descuento de un cupón sobre el carrito |
 | `PATCH` | `/api/coupons/[id]` | Activa o desactiva un cupón de la tienda |
 | `POST` | `/api/assistant` | Interpreta el pedido a Ditta (productos, cupones, métricas) |
@@ -260,8 +263,8 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 316 tests unitarios (Vitest)
-npm run build     # build de producción (40 rutas)
+npm test          # 318 tests unitarios (Vitest)
+npm run build     # build de producción (44 rutas)
 ```
 
 Cobertura actual de la lógica pura: carrito y totales, moneda ARS, fechas y franjas
@@ -324,15 +327,18 @@ node scripts/verify-supabase.mjs   # valida esquema, RPC, Storage y acceso anón
 ```
 
 La migración `supabase/migrations/20261208_micorreo_shipping.sql` (MiCorreo,
-paquete y `orders.shipping`) ya está aplicada en el proyecto actual y es
-idempotente. El checklist completo de go-live está en
-[`docs/production.md`](docs/production.md).
+paquete y `orders.shipping`) y la migración
+`supabase/migrations/20261209_order_cancel.sql` (cancelación de pedidos) ya están
+aplicadas en el proyecto actual y son idempotentes. El checklist completo de
+go-live está en [`docs/production.md`](docs/production.md).
 
 Notas de implementación:
 
 - La confirmación y el fallo de pagos usan las funciones RPC
   `ditta_mark_order_paid` y `ditta_mark_order_failed`, que actualizan pedido,
   stock, turnos y uso del cupón en una sola transacción.
+- La cancelación iniciada por la tienda usa `ditta_cancel_order`, que libera los
+  turnos sin descontar stock ni consumir el cupón.
 - Solo `service_role` puede ejecutar esas funciones; las políticas RLS permiten
   lectura pública únicamente de tiendas y productos activos.
 - El esquema incluye `add column if not exists` para actualizar instalaciones
@@ -349,7 +355,7 @@ Otras decisiones de producto:
 
 - Cada tienda conecta su propio `mpAccessToken`; Ditta no cobra comisiones.
 - Cada tienda puede ofrecer transferencia con alias y descuento propios. El pago se
-  confirma manualmente desde la analítica de la tienda.
+  confirma o cancela manualmente desde `/admin/orders`.
 - El alta de tiendas queda activa automáticamente; la plataforma puede suspenderlas.
 - Instagram quedó oculto en todo el sistema. El dato histórico se conserva en la
   base, pero no se muestra ni se configura desde la interfaz.

@@ -50,6 +50,7 @@ export const createOrder = backend.createOrder;
 export const setOrderPreference = backend.setOrderPreference;
 export const markOrderPaid = backend.markOrderPaid;
 export const markOrderFailed = backend.markOrderFailed;
+export const cancelOrder = backend.cancelOrder;
 export const updateOrderShipping = backend.updateOrderShipping;
 
 export const listReservations = backend.listReservations;

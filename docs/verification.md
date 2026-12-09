@@ -62,7 +62,7 @@ Fecha: 2026-11-24 (UTC)
   `src/lib/data/supabase/`).
 - `supabase-mappers.ts` convierte entre `snake_case` y las entidades del dominio.
 - `supabase/schema.sql` define tablas, RLS y las funciones atómicas
-  `ditta_mark_order_paid` y `ditta_mark_order_failed`.
+  `ditta_mark_order_paid`, `ditta_mark_order_failed` y `ditta_cancel_order`.
 - `supabase/seed.sql` incluye usuarios demo con hashes compatibles con `src/lib/auth.ts`.
 - `.smoke-*` quedó ignorado por Git.
 

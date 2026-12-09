@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { LoginForm } from "@/components/auth/login-form";
+import { BrandMark } from "@/components/brand-mark";
 
 export const metadata = { title: "Ingresar" };
 
@@ -15,11 +16,9 @@ export default async function LoginPage() {
       <div className="w-full max-w-md">
         <Link
           href="/"
-          className="mb-8 flex items-center justify-center gap-2 text-lg font-semibold"
+          className="mb-8 flex items-center justify-center gap-2 font-heading text-lg font-bold"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-900 text-sm font-bold text-white">
-            D
-          </span>
+          <BrandMark />
           Ditta
         </Link>
         <div className="card p-6 sm:p-8">

@@ -1,7 +1,7 @@
 # Ditta — Features y componentes
 
-- **Versión:** 1.0.2
-- **Fecha:** 2026-12-08
+- **Versión:** 1.1.0
+- **Fecha:** 2026-12-09
 - **Estado:** MVP funcional completo
 
 Ditta es una plataforma multi-tienda para emprendedores y pequeños comercios.
@@ -35,10 +35,11 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 |---|---|---|
 | Ditta (asistente) | `/admin` + `assistant-chat` | Crea/edita productos y servicios, precios, stock, descripciones, disponibilidad, temas, cupones, feriados y consulta métricas; propone acciones, pide confirmación y permite deshacer |
 | Productos | `/admin/products` | Alta, edición, archivo con deshacer, restauración, imagen, stock, precio, disponibilidad semanal y calendario |
+| Pedidos | `/admin/orders` | Todos los pedidos con contadores y filtros por estado; confirma o cancela transferencias pendientes |
 | Cupones | `/admin/coupons` | Lista, activa/desactiva, muestra vencimiento y usos; incluye toggle de **uso único** |
 | Tema | `/admin/theme` | 10 temas visuales |
 | Ajustes | `/admin/settings` | Perfil, slug, dirección, categoría, barrio, provincia, WhatsApp, email, feriados, Mercado Pago, transferencia, MiCorreo y paquete |
-| Analítica | `/admin/analytics` | Visitas, ventas, pedidos, importe, estado de pago y confirmación de transferencias |
+| Analítica | `/admin/analytics` | Visitas, ventas, pedidos, importe, estado de pago y acceso a todos los pedidos |
 
 ### 1.3 Plataforma (`/tienda-admin`)
 
@@ -61,7 +62,9 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 
 - **Mercado Pago Checkout Pro** por tienda (token propio).
 - **Transferencia bancaria** con alias y descuento porcentual opcional.
-- Confirmación de transferencia desde el admin con flujo atómico de pago.
+- Confirmación de transferencia desde `/admin/orders` con flujo atómico de pago.
+- Cancelación de transferencias pendientes: libera turnos sin descontar stock ni
+  consumir el cupón.
 - Pedidos de **$0** se confirman sin pasarela.
 - Webhook de Mercado Pago y sincronización manual del estado.
 - Pago simulado en modo demo.
@@ -122,8 +125,8 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 
 ### 1.12 Calidad y operación
 
-- Vitest: **25 archivos, 316 tests**.
-- `npx tsc --noEmit` y `npm run build` (40 rutas).
+- Vitest: **25 archivos, 318 tests**.
+- `npx tsc --noEmit` y `npm run build` (44 rutas).
 - Documentación en `README.md` y `docs/verification.md`.
 - Checkpoints de seguridad con `scripts/checkpoint.sh`.
 - Versionado SemVer en `package.json`, `CHANGELOG.md` y `docs/versioning.md`.
@@ -142,7 +145,8 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | `settings-form.tsx` | Perfil, tienda, pagos, transferencia, MiCorreo y paquete |
 | `theme-selector.tsx` | Selector de temas |
 | `image-uploader.tsx` | Archivo/cámara, preview y borrado |
-| `confirm-transfer-button.tsx` | Confirmar transferencia desde analítica |
+| `confirm-transfer-button.tsx` | Confirmar transferencia desde el panel de pedidos |
+| `cancel-order-button.tsx` | Cancelar una transferencia pendiente |
 | `logout-button.tsx` | Cierre de sesión |
 
 ### 2.2 `src/components/store/`
@@ -198,6 +202,7 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | `/login` | Login |
 | `/register` | Registro de tienda |
 | `/admin` | Inicio + Ditta |
+| `/admin/orders` | Pedidos |
 | `/admin/products` | Productos |
 | `/admin/coupons` | Cupones |
 | `/admin/theme` | Temas |
@@ -225,6 +230,7 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | `POST` | `/api/orders/[id]/pay` |
 | `POST` | `/api/orders/[id]/sync` |
 | `POST` | `/api/orders/[id]/confirm-transfer` |
+| `POST` | `/api/orders/[id]/cancel-transfer` |
 | `POST` | `/api/webhooks/mercadopago` |
 | `POST` | `/api/uploads` |
 | `GET` | `/api/uploads/[name]` |
@@ -282,4 +288,6 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 - La activación de Ditta Pro es manual; no hay cobro de suscripción implementado.
 - La migración de `supabase/migrations/20261208_micorreo_shipping.sql` (MiCorreo,
   `package_*` y `orders.shipping`) ya está aplicada en el proyecto Supabase actual.
-  En una base nueva, ejecutar `supabase/schema.sql` completo o `supabase db push`.
+- La migración `supabase/migrations/20261209_order_cancel.sql` (RPC
+  `ditta_cancel_order`) también está aplicada.
+- En una base nueva, ejecutar `supabase/schema.sql` completo o `supabase db push`.

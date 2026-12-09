@@ -35,21 +35,28 @@ describe("supabase/schema.sql", () => {
     expect(schema).toContain("set used_count = c.used_count + 1");
   });
 
-  it("incluye funciones atómicas para confirmar y fallar pagos", () => {
+  it("incluye funciones atómicas para confirmar, fallar y cancelar pagos", () => {
     expect(schema).toContain("create or replace function public.ditta_mark_order_paid");
     expect(schema).toContain("create or replace function public.ditta_mark_order_failed");
+    expect(schema).toContain("create or replace function public.ditta_cancel_order");
     expect(schema).toContain("greatest(0, p.stock - oi.quantity)");
     expect(schema).toContain("set status = 'confirmed'");
     expect(schema).toContain("set status = 'cancelled'");
   });
 
   it("restringe las funciones al service role", () => {
-    expect(schema).toContain(
-      "revoke all on function public.ditta_mark_order_paid(uuid) from public",
-    );
-    expect(schema).toContain(
-      "grant execute on function public.ditta_mark_order_paid(uuid) to service_role",
-    );
+    for (const fn of [
+      "ditta_mark_order_paid",
+      "ditta_mark_order_failed",
+      "ditta_cancel_order",
+    ]) {
+      expect(schema).toContain(
+        `revoke all on function public.${fn}(uuid) from public`,
+      );
+      expect(schema).toContain(
+        `grant execute on function public.${fn}(uuid) to service_role`,
+      );
+    }
   });
 
   it("concede privilegios de tabla a service_role y lectura pública al catálogo", () => {

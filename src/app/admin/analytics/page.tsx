@@ -10,21 +10,11 @@ import {
 } from "@/lib/data/db";
 import { formatARS } from "@/lib/currency";
 import { formatStoreDateTime } from "@/lib/dates";
-import type { OrderStatus } from "@/lib/types";
+import { ORDER_STATUS_LABELS } from "@/lib/order-status";
 import { ConfirmTransferButton } from "@/components/admin/confirm-transfer-button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Analítica" };
-
-const STATUS_LABEL: Record<OrderStatus, { label: string; className: string }> = {
-  pending_payment: {
-    label: "Pendiente",
-    className: "bg-amber-50 text-amber-700",
-  },
-  paid: { label: "Pagado", className: "bg-emerald-50 text-emerald-700" },
-  failed: { label: "Fallido", className: "bg-red-50 text-red-700" },
-  cancelled: { label: "Cancelado", className: "bg-neutral-100 text-neutral-600" },
-};
 
 export default async function AdminAnalyticsPage() {
   const session = await requireStore();
@@ -92,7 +82,15 @@ export default async function AdminAnalyticsPage() {
       </div>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Pedidos recientes</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Pedidos recientes</h2>
+          <Link
+            href="/admin/orders"
+            className="text-sm font-medium text-neutral-600 underline-offset-2 hover:underline"
+          >
+            Ver todos los pedidos
+          </Link>
+        </div>
         {orders.length === 0 ? (
           <p className="card mt-3 p-6 text-center text-sm text-neutral-600">
             Todavía no hay pedidos. Compartí el link de tu tienda para empezar a
@@ -114,7 +112,7 @@ export default async function AdminAnalyticsPage() {
               </thead>
               <tbody className="divide-y divide-neutral-200">
                 {orders.slice(0, 15).map((order) => {
-                  const status = STATUS_LABEL[order.status];
+                  const status = ORDER_STATUS_LABELS[order.status];
                   const isTransfer = order.paymentMethod === "transfer";
                   return (
                     <tr key={order.id}>

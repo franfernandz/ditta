@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   BarChart3,
+  ClipboardList,
   ExternalLink,
   Palette,
   Settings,
@@ -13,9 +14,11 @@ import { getStoreById } from "@/lib/data/db";
 import { requireStore } from "@/lib/session";
 import { APP_VERSION_LABEL } from "@/lib/version";
 import { LogoutButton } from "@/components/admin/logout-button";
+import { BrandMark } from "@/components/brand-mark";
 
 const NAV = [
   { href: "/admin", label: "Ditta", icon: Sparkles },
+  { href: "/admin/orders", label: "Pedidos", icon: ClipboardList },
   { href: "/admin/products", label: "Catálogo", icon: ShoppingBag },
   { href: "/admin/coupons", label: "Cupones", icon: Tag },
   { href: "/admin/theme", label: "Tema", icon: Palette },
@@ -39,10 +42,8 @@ export default async function AdminLayout({
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-neutral-200 bg-white lg:flex">
           <div className="border-b border-neutral-200 p-5">
             <Link href="/" className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-900 text-sm font-bold text-white">
-                D
-              </span>
-              <span className="text-lg font-semibold">Ditta</span>
+              <BrandMark />
+              <span className="font-heading text-lg font-bold">Ditta</span>
             </Link>
             <div className="mt-4 rounded-xl bg-neutral-50 p-3">
               <p className="truncate text-sm font-medium">{store.name}</p>
