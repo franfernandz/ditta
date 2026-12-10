@@ -27,3 +27,4 @@ Cada checkpoint corresponde a un commit de Git que se puede restaurar con
 | 2026-12-08T18:44:29Z | release v1.0.1: producción Supabase, migración y verificación | `1b841c0` |
 | 2026-12-08T18:47:43Z | release v1.0.2: quitar credenciales demo del login | `01cd557` |
 | 2026-12-09T03:06:48Z | release v1.1.0: pedidos, cancelación de transferencias e identidad visual | `83b1c41` |
+| 2026-12-10T03:59:04Z | release v1.2.0: OAuth de Mercado Pago, sesiones de 24 h y aislamiento entre tiendas | `18f60b3` |
