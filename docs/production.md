@@ -58,6 +58,18 @@ Crea `public.sessions` para las sesiones persistentes:
 - RLS activo y acceso revocado para `anon` y `authenticated`; solo `service_role`;
 - índices por `user_id` y `expires_at`.
 
+La versión 1.3.0 suma:
+
+`supabase/migrations/20261212_analytics_indexes.sql`
+
+Agrega índices compuestos para las consultas del dashboard y de cada tienda:
+
+- `orders (store_id, created_at desc)` y `orders (store_id, status)`;
+- `visits (store_id, created_at)`;
+- `reservations (store_id, slot_start)`.
+
+Es idempotente y no modifica datos.
+
 Se aplicaron con:
 
 ```bash
@@ -271,6 +283,8 @@ feature de autenticación a implementar.
 - [ ] Deploy en hosting con Node 20+
 - [ ] HTTPS y redirección desde HTTP
 - [ ] Logs y alertas revisados tras el primer pago
+- [ ] Cron diario de `prune-data.mjs --apply` programado
+- [ ] `npm run load:smoke` ejecutado contra staging
 - [ ] Remoto Git y tags publicados
 
 ---
@@ -298,4 +312,12 @@ supabase db dump --linked -f backup-preproduccion.sql
 npx tsc --noEmit
 npm test
 npm run build
+npm run audit
+
+# Retención: dry-run y luego aplicar en cron
+npm run prune
+node scripts/prune-data.mjs --apply
+
+# Smoke de carga contra staging
+BASE_URL=https://staging.ditta.app CONCURRENCY=10 DURATION=15 npm run load:smoke
 ```

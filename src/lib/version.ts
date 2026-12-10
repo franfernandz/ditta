@@ -7,4 +7,4 @@ export const APP_VERSION = pkg.version;
 export const APP_VERSION_LABEL = `v${APP_VERSION}`;
 
 /** Fecha de la versión vigente, según CHANGELOG.md. */
-export const APP_RELEASE_DATE = "2026-12-09";
+export const APP_RELEASE_DATE = "2026-12-10";

@@ -17,11 +17,15 @@ proceso AerOS Personal, tareas `TASK-DEV-001`, `TASK-DEV-002`, `TASK-DEV-003`
 
 ## Versión
 
-Versión actual: **1.1.0** (2026-12-09). El detalle de features y componentes está
-en [`docs/features.md`](docs/features.md), el historial en
+Versión actual: **1.3.0** (2026-12-10). El detalle de features y componentes
+está en [`docs/features.md`](docs/features.md), el historial en
 [`CHANGELOG.md`](CHANGELOG.md), el esquema de versionado en
-[`docs/versioning.md`](docs/versioning.md) y la puesta en producción en
-[`docs/production.md`](docs/production.md).
+[`docs/versioning.md`](docs/versioning.md), la puesta en producción en
+[`docs/production.md`](docs/production.md) y las decisiones de arquitectura,
+seguridad y backlog post-lanzamiento en
+[`docs/architecture.md`](docs/architecture.md),
+[`docs/security.md`](docs/security.md) y
+[`docs/post-launch.md`](docs/post-launch.md).
 
 ## Stack
 

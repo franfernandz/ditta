@@ -910,3 +910,90 @@ en módulos de servidor.
   el usuario (riesgo de tienda huérfana).
 - Las contraseñas por defecto de las cuentas demo y plataforma en Supabase
   siguen activas y deben rotarse antes de producción.
+
+## Etapa 1.3.0 — Observabilidad comercial, onboarding y seguridad continua
+
+Fecha: 2026-12-10 (UTC)
+Entorno: macOS, Node v22.18.0, Supabase `fgjgemvznqfropjrhfcm` y build local.
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 30 archivos, 383 tests, 0 fallos |
+| `npm run build` | Compilado, sin errores (PostCSS 8.5.34) |
+| `npm run audit` | 0 vulnerabilidades |
+| `npm run verify:supabase` | Todo listo |
+| `npm run prune` | Dry-run: 0 sesiones vencidas, 0 visitas fuera de retención |
+| `supabase db push --linked` | Migración `20261212_analytics_indexes.sql` aplicada |
+
+### Dashboard de plataforma
+
+| Verificación | Resultado |
+|---|---|
+| `/tienda-admin` con cuenta plataforma | 200 |
+| Secciones “Actividad comercial”, “Embudo de activación”, conversión y Trial → Premium | Presentes |
+| Tabla de tiendas con ítems no archivados | Usa el agregado, sin una consulta por tienda |
+| Datos personales de compradores | No se muestran en el dashboard |
+
+El cálculo vive en `src/lib/platform-analytics.ts` (función pura) y lo comparten
+los adaptadores JSON y Supabase. La consulta Supabase trae solo columnas
+necesarias en cinco lecturas en paralelo.
+
+### Onboarding de vendedores
+
+| Verificación | Resultado |
+|---|---|
+| `/admin` con cuenta store | 200 |
+| Tarjeta “Primeros pasos” | Presente con progreso y links |
+| Pasos | Perfil, primer producto, cobros y primera venta |
+| Tienda con todo completo | La tarjeta no se muestra |
+
+### Pruebas de autorización automatizadas
+
+`tests/authorization.test.ts` (16 casos) verifica en el servidor:
+
+- 401 sin sesión y con rol `platform` en rutas de tienda;
+- 404 al editar/borrar productos, cupones y pedidos de otra tienda, sin llamar a
+  la mutación;
+- que el `storeId` del body se ignore al crear productos;
+- que `PATCH /api/store` actualice solo la tienda de la sesión;
+- que plataforma exija rol `platform`;
+- que el webhook ignore un pago cuyo pedido pertenece a otra tienda y marque
+  pagado solo el pedido correcto.
+
+### Dependencias
+
+- `npm audit` pasó de 9 avisos (2 críticos, 3 altos) a 0.
+- Vitest 2.1.9 → 5.1.2 con Vite 8; la suite completa sigue pasando.
+- Se eliminó `zod` porque no se usaba.
+- PostCSS quedó unificado en 8.5.34 con override; el build de Next 15.5.29
+  funciona.
+- Next.js 16 no se aplicó: es un salto major y queda para una ventana
+  planificada con regresión completa.
+
+### Retención y operación
+
+- `scripts/prune-data.mjs` borra sesiones vencidas y visitas fuera de retención;
+  por defecto es dry-run y requiere `--apply`.
+- `docs/data-retention.md` define plazos y advierte que borrar una tienda
+  elimina sus pedidos por `on delete cascade`; para bajas usar suspensión.
+- `scripts/load-smoke.mjs` mide RPS y p50/p95/p99 sin dependencias. Se validó
+  localmente contra el build de producción (27 requests, 0 errores, p95 564 ms
+  incluyendo la latencia a Supabase); falta ejecutarlo contra staging.
+
+### Backlog post-lanzamiento
+
+`docs/post-launch.md` mapea las secciones 13–16 del checklist con estado
+(Hecho / Parcial / Pendiente) y evidencia. Nada de ese backlog bloquea el
+lanzamiento si los controles P0/P1 siguen aprobados.
+
+### Hallazgos pendientes
+
+- No hay APM ni métricas automáticas de costo por tienda.
+- El embudo Trial → Premium es una foto actual; no hay cohortes históricas.
+- No se registran búsquedas de compradores ni hay reportes CSV.
+- El cron de retención está documentado pero aún no programado.
+- La prueba de carga solo se validó localmente como herramienta, no contra un
+  entorno staging real.

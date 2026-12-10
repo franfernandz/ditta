@@ -1,4 +1,4 @@
-import type { CartItem, Product, Reservation, Store } from "@/lib/types";
+import type { CartItem, Order, Product, Reservation, Store } from "@/lib/types";
 import { defaultAvailability } from "@/lib/availability";
 
 export function makeStore(overrides: Partial<Store> = {}): Store {
@@ -66,6 +66,34 @@ export function makeProduct(overrides: Partial<Product> = {}): Product {
     status: "active",
     createdAt: "2026-11-01T12:00:00.000Z",
     updatedAt: "2026-11-01T12:00:00.000Z",
+    ...overrides,
+  };
+}
+
+export function makeOrder(overrides: Partial<Order> = {}): Order {
+  return {
+    id: "order-1",
+    storeId: "store-1",
+    customerName: "Cliente",
+    customerEmail: "cliente@example.com",
+    customerPhone: "1155550000",
+    subtotalCents: 10000,
+    discountCents: 0,
+    transferDiscountCents: 0,
+    transferDiscountPercent: 0,
+    transferAlias: null,
+    totalCents: 10000,
+    couponId: null,
+    couponCode: null,
+    paymentMethod: "transfer",
+    status: "pending_payment",
+    mpPreferenceId: null,
+    mpPaymentId: null,
+    deliveryNotes: null,
+    shipping: null,
+    createdAt: "2026-11-01T12:00:00.000Z",
+    paidAt: null,
+    items: [],
     ...overrides,
   };
 }

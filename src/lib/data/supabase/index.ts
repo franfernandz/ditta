@@ -2,6 +2,7 @@ import type { DataRepository } from "../repository";
 import * as analytics from "./analytics";
 import * as coupons from "./coupons";
 import * as orders from "./orders";
+import * as platform from "./platform";
 import * as products from "./products";
 import * as reservations from "./reservations";
 import * as sessions from "./sessions";
@@ -47,6 +48,7 @@ export const supabaseRepository: DataRepository = {
   listReservations: reservations.listReservations,
   recordVisit: analytics.recordVisit,
   getAnalytics: analytics.getAnalytics,
+  getPlatformAnalytics: platform.getPlatformAnalytics,
   resetDemoData: system.resetDemoData,
 
   listUsers: users.listUsers,

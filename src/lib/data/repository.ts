@@ -21,6 +21,7 @@ import type {
   ShippingSelection,
   StoreInput,
 } from "./inputs";
+import type { PlatformAnalytics } from "@/lib/platform-analytics";
 
 /**
  * Contrato de acceso a datos que consume la aplicación.
@@ -77,6 +78,7 @@ export interface DataRepository {
   ): Promise<Reservation[]>;
   recordVisit(storeId: string, sessionId: string, path: string): Promise<Visit>;
   getAnalytics(storeId: string): Promise<Analytics>;
+  getPlatformAnalytics(): Promise<PlatformAnalytics>;
   resetDemoData(): Promise<void>;
 
   listUsers(): Promise<User[]>;

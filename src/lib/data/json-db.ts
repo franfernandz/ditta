@@ -19,6 +19,8 @@ import { seedDatabase } from "./seed";
 import { normalizeAvailability } from "@/lib/availability";
 import { normalizeCouponCode, validateCouponDraft } from "@/lib/coupons";
 import { buildOrderDraft, reservationSlotKey } from "@/lib/order-draft";
+import { computePlatformAnalytics } from "@/lib/platform-analytics";
+import type { PlatformAnalytics } from "@/lib/platform-analytics";
 import type {
   CheckoutItemInput,
   CouponInput,
@@ -630,6 +632,17 @@ export async function getAnalytics(storeId: string): Promise<Analytics> {
   };
 }
 
+export async function getPlatformAnalytics(): Promise<PlatformAnalytics> {
+  const db = await load();
+  return computePlatformAnalytics({
+    stores: db.stores,
+    products: db.products,
+    orders: db.orders,
+    visits: db.visits,
+    reservations: db.reservations,
+  });
+}
+
 export async function resetDemoData(): Promise<void> {
   cache = seedDatabase();
   await save(cache);
@@ -789,6 +802,7 @@ export const jsonRepository: DataRepository = {
   listReservations,
   recordVisit,
   getAnalytics,
+  getPlatformAnalytics,
   resetDemoData,
 
   listUsers,

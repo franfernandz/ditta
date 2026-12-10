@@ -206,6 +206,10 @@ create table if not exists public.orders (
 );
 
 create index if not exists orders_store_idx on public.orders (store_id);
+create index if not exists orders_store_created_idx
+  on public.orders (store_id, created_at desc);
+create index if not exists orders_store_status_idx
+  on public.orders (store_id, status);
 
 alter table public.orders
   add column if not exists subtotal_cents integer not null default 0 check (subtotal_cents >= 0),
@@ -253,6 +257,8 @@ create table if not exists public.reservations (
 
 create index if not exists reservations_slot_idx
   on public.reservations (product_id, slot_start);
+create index if not exists reservations_store_slot_idx
+  on public.reservations (store_id, slot_start);
 
 create table if not exists public.visits (
   id uuid primary key default gen_random_uuid(),
@@ -263,6 +269,8 @@ create table if not exists public.visits (
 );
 
 create index if not exists visits_store_idx on public.visits (store_id);
+create index if not exists visits_store_created_idx
+  on public.visits (store_id, created_at);
 
 -- Sesiones persistentes. `id` es el HMAC-SHA256 del token de la cookie:
 -- la base nunca guarda el token crudo. Expiran a las 24 horas y se eliminan

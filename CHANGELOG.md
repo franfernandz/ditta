@@ -4,6 +4,43 @@ Todos los cambios notables de Ditta. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado
 usa [SemVer](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-10
+
+### Added
+
+- **Dashboard de plataforma (`/tienda-admin`):** métricas agregadas de tiendas
+  (activas, premium, suspendidas, nuevas en 30 días), catálogo publicado,
+  pedidos pagados/pendientes, facturado, conversión visitas → ventas y
+  seguimiento Trial → Premium, sin exponer datos personales de compradores.
+- **Embudo de activación:** tiendas registradas, con perfil completo, con
+  primer producto publicado y con primera venta.
+- **Onboarding “Primeros pasos” en `/admin`:** checklist con progreso para
+  completar el perfil, publicar el primer ítem, configurar cobros y conseguir
+  la primera venta.
+- `getPlatformAnalytics` en la capa de datos (JSON y Supabase) en una sola
+  pasada; elimina las consultas N+1 que hacía `/tienda-admin`.
+- Tests de autorización cross-tenant, onboarding y métricas de plataforma.
+- Scripts `npm run audit`, `verify:supabase`, `prune` y `load:smoke`.
+- Documentación de arquitectura, seguridad continua, retención de datos y
+  backlog post-lanzamiento (`docs/architecture.md`, `docs/security.md`,
+  `docs/data-retention.md`, `docs/post-launch.md`).
+- Migración `20261212_analytics_indexes.sql` con índices compuestos para
+  pedidos, visitas y reservas por tienda.
+
+### Changed
+
+- Vitest actualizado a 5.x con Vite 8; suite de 383 tests.
+- Eliminada la dependencia `zod` (no se usaba).
+- PostCSS unificado en 8.5.34 con un override para el árbol de Next.js.
+
+### Security
+
+- `npm audit` sin vulnerabilidades al 2026-12-10.
+- Pruebas automatizadas que verifican 401/404 por tienda, ignorancia del
+  `storeId` del body, rol `platform` y pertenencia del pedido en el webhook.
+- Política de retención con `npm run prune` (dry-run por defecto) para
+  sesiones vencidas y visitas antiguas.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

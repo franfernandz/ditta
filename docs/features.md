@@ -34,6 +34,7 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | Feature | Componente / ruta | Detalle |
 |---|---|---|
 | Ditta (asistente) | `/admin` + `assistant-chat` | Crea/edita productos y servicios, precios, stock, descripciones, disponibilidad, temas, cupones, feriados y consulta métricas; propone acciones, pide confirmación y permite deshacer |
+| Primeros pasos | `/admin` + `onboarding-checklist` | Checklist con progreso: perfil, primer producto, cobros y primera venta |
 | Productos | `/admin/products` | Alta, edición, archivo con deshacer, restauración, imagen, stock, precio, disponibilidad semanal y calendario |
 | Pedidos | `/admin/orders` | Todos los pedidos con contadores y filtros por estado; confirma o cancela transferencias pendientes |
 | Cupones | `/admin/coupons` | Lista, activa/desactiva, muestra vencimiento y usos; incluye toggle de **uso único** |
@@ -45,7 +46,10 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 
 | Feature | Detalle |
 |---|---|
-| Listado de tiendas | Estado, plan y datos generales |
+| Listado de tiendas | Estado, plan, ítems no archivados y datos generales |
+| Dashboard | Tiendas activas/premium/suspendidas/nuevas, catálogo, pedidos, facturado y conversión |
+| Embudo de activación | Registro → perfil completo → primer producto → primera venta |
+| Trial → Premium | Pro sobre el total de tiendas (foto actual) |
 | Alta de tienda | Creación manual con dueño opcional y tema |
 | Suspender / reactivar | Cambia el estado de la tienda |
 | Premium / Pro manual | Activa o quita el plan Pro sin cobro |
@@ -129,9 +133,12 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 
 ### 1.12 Calidad y operación
 
-- Vitest: **25 archivos, 318 tests**.
-- `npx tsc --noEmit` y `npm run build` (44 rutas).
-- Documentación en `README.md` y `docs/verification.md`.
+- Vitest: **30 archivos, 383 tests**.
+- `npx tsc --noEmit` y `npm run build` sin errores.
+- `npm run audit` (0 vulnerabilidades), `npm run verify:supabase`,
+  `npm run prune` y `npm run load:smoke`.
+- Documentación en `README.md`, `docs/verification.md`, `docs/architecture.md`,
+  `docs/security.md`, `docs/data-retention.md` y `docs/post-launch.md`.
 - Checkpoints de seguridad con `scripts/checkpoint.sh`.
 - Versionado SemVer en `package.json`, `CHANGELOG.md` y `docs/versioning.md`.
 
@@ -144,6 +151,7 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | Componente | Función |
 |---|---|
 | `assistant-chat.tsx` | Chat de Ditta: propuestas, confirmación, undo y mensajes |
+| `onboarding-checklist.tsx` | Primeros pasos con progreso y links a cada sección |
 | `product-manager.tsx` | Alta/edición/archivo de productos y servicios |
 | `coupon-manager.tsx` | Listado, estado, activación y uso único de cupones |
 | `settings-form.tsx` | Perfil, tienda, pagos, transferencia, MiCorreo y paquete |
@@ -258,6 +266,8 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | Cupones | `coupons.ts` |
 | Turnos y fechas | `availability.ts`, `slots.ts`, `dates.ts`, `holidays.ts` |
 | Planes y trial | `plan.ts`, `trial-server.ts` |
+| Onboarding | `onboarding.ts` |
+| Métricas de plataforma | `platform-analytics.ts` |
 | Ubicaciones y directorio | `locations.ts`, `store-directory.ts`, `store-directory-server.ts` |
 | Temas | `themes.ts` |
 | Imágenes y storage | `images.ts`, `storage.ts` |
