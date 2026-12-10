@@ -10,6 +10,7 @@ export type CouponScope = "store" | "items";
 export type CouponStatus = "active" | "inactive" | "expired" | "exhausted";
 export type MiCorreoEnvironment = "test" | "production";
 export type ShippingDeliveryType = "D" | "S";
+export type MpConnectionStatus = "connected" | "expired" | "revoked";
 
 export interface ShippingAddress {
   streetName: string;
@@ -67,7 +68,16 @@ export interface Store {
   email: string | null;
   themeId: string;
   instagramToken: string | null;
+  /** Access token de Mercado Pago, cifrado si se conectó con OAuth. */
   mpAccessToken: string | null;
+  /** Refresh token de OAuth, cifrado. Null en conexiones manuales. */
+  mpRefreshToken: string | null;
+  /** ID de la cuenta de Mercado Pago autorizada. */
+  mpUserId: string | null;
+  mpTokenExpiresAt: string | null;
+  mpScope: string | null;
+  mpConnectedAt: string | null;
+  mpConnectionStatus: MpConnectionStatus | null;
   transferAlias: string | null;
   /** Descuento entero (0-100) aplicado al pagar con transferencia. */
   transferDiscountPercent: number;
@@ -198,6 +208,17 @@ export interface User {
   createdAt: string;
 }
 
+/** Sesión persistida. `id` es el hash del token; el token crudo solo vive en la cookie. */
+export interface UserSession {
+  id: string;
+  userId: string;
+  email: string;
+  role: UserRole;
+  storeId: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
 export interface CartItem {
   productId: string;
   name: string;
@@ -226,4 +247,5 @@ export interface Database {
   reservations: Reservation[];
   visits: Visit[];
   users: User[];
+  sessions: UserSession[];
 }

@@ -20,6 +20,7 @@ describe("supabase/schema.sql", () => {
       "order_items",
       "reservations",
       "visits",
+      "sessions",
     ]) {
       expect(schema).toContain(`create table if not exists public.${table}`);
     }
@@ -83,7 +84,19 @@ describe("supabase/schema.sql", () => {
       "grant select on public.stores, public.products to anon, authenticated",
     );
     expect(schema).not.toMatch(/grant select \([\s\S]*mp_access_token/);
+    expect(schema).not.toMatch(/grant select \([\s\S]*mp_refresh_token/);
     expect(schema).not.toMatch(/grant select \([\s\S]*instagram_token/);
+  });
+
+  it("incluye OAuth de Mercado Pago", () => {
+    expect(schema).toContain("mp_refresh_token text");
+    expect(schema).toContain("mp_user_id text");
+    expect(schema).toContain("mp_token_expires_at timestamptz");
+    expect(schema).toContain("mp_scope text");
+    expect(schema).toContain("mp_connected_at timestamptz");
+    expect(schema).toContain("mp_connection_status text");
+    expect(schema).toContain("stores_mp_connection_status_check");
+    expect(schema).toContain("add column if not exists mp_refresh_token");
   });
 
   it("incluye alias y descuento para transferencias bancarias", () => {
@@ -143,6 +156,16 @@ describe("supabase/schema.sql", () => {
     expect(seed).toContain("'Palermo'");
     expect(seed).toContain("'CABA'");
     expect(seed).toContain("'trial'");
+  });
+
+  it("incluye sesiones persistentes con hash y expiración", () => {
+    expect(schema).toContain("create table if not exists public.sessions");
+    expect(schema).toContain("id text primary key");
+    expect(schema).toContain("user_id uuid not null references public.users");
+    expect(schema).toContain("expires_at timestamptz not null");
+    expect(schema).toContain("sessions_expires_at_idx");
+    expect(schema).toContain("alter table public.sessions enable row level security");
+    expect(schema).toContain("revoke all on public.sessions from anon, authenticated");
   });
 
   it("configura el bucket público de imágenes", () => {

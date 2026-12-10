@@ -4,6 +4,7 @@ import * as coupons from "./coupons";
 import * as orders from "./orders";
 import * as products from "./products";
 import * as reservations from "./reservations";
+import * as sessions from "./sessions";
 import * as stores from "./stores";
 import * as system from "./system";
 import * as users from "./users";
@@ -53,4 +54,10 @@ export const supabaseRepository: DataRepository = {
   getUserById: users.getUserById,
   createUser: users.createUser,
   updateUserPassword: users.updateUserPassword,
+
+  createSession: sessions.createSession,
+  getSessionById: sessions.getSessionById,
+  deleteSession: sessions.deleteSession,
+  deleteSessionsForUser: sessions.deleteSessionsForUser,
+  deleteExpiredSessions: sessions.deleteExpiredSessions,
 };

@@ -9,7 +9,7 @@
  *   - tablas y columnas esperadas (incluidas las de MiCorreo y shipping);
  *   - RPC de pago disponibles;
  *   - bucket de imágenes público;
- *   - que anon no pueda leer tokens, pedidos ni usuarios.
+ *   - que anon no pueda leer tokens, pedidos, sesiones ni usuarios.
  *
  * Sale con código 1 si algo esencial falla, para poder usarlo en CI.
  */
@@ -87,6 +87,12 @@ const EXPECTED = {
     "theme_id",
     "instagram_token",
     "mp_access_token",
+    "mp_refresh_token",
+    "mp_user_id",
+    "mp_token_expires_at",
+    "mp_scope",
+    "mp_connected_at",
+    "mp_connection_status",
     "transfer_alias",
     "transfer_discount_percent",
     "status",
@@ -184,6 +190,15 @@ const EXPECTED = {
     "created_at",
   ],
   visits: ["id", "store_id", "session_id", "path", "created_at"],
+  sessions: [
+    "id",
+    "user_id",
+    "email",
+    "role",
+    "store_id",
+    "created_at",
+    "expires_at",
+  ],
 };
 
 const failures = [];
@@ -205,15 +220,15 @@ console.log(`\n== Ditta · verificación de Supabase ==\n${url}\n`);
 
 console.log("Tablas y columnas");
 for (const [table, expected] of Object.entries(EXPECTED)) {
-  const { data, error } = await service.from(table).select("*").limit(1);
+  // Se seleccionan las columnas esperadas: PostgREST valida el nombre aunque la
+  // tabla esté vacía, algo que `select("*")` no permite comprobar.
+  const { error } = await service
+    .from(table)
+    .select(expected.join(", "))
+    .limit(1);
+
   if (error) {
     fail(`${table}: ${error.code ?? ""} ${error.message}`);
-    continue;
-  }
-  const actual = data?.[0] ? Object.keys(data[0]) : [];
-  const missing = expected.filter((column) => !actual.includes(column));
-  if (missing.length) {
-    fail(`${table}: faltan ${missing.join(", ")}`);
   } else {
     pass(`${table}: OK`);
   }
@@ -266,6 +281,10 @@ if (!anon) {
   if (result.error) pass("tokens de stores bloqueados para anon");
   else fail("mp_access_token es legible con la anon key");
 
+  result = await anon.from("stores").select("mp_refresh_token").limit(1);
+  if (result.error) pass("refresh tokens de stores bloqueados para anon");
+  else fail("mp_refresh_token es legible con la anon key");
+
   result = await anon.from("orders").select("id").limit(1);
   if (result.error) pass("orders bloqueados para anon");
   else fail("orders es legible con la anon key");
@@ -273,6 +292,10 @@ if (!anon) {
   result = await anon.from("users").select("email").limit(1);
   if (result.error) pass("users bloqueados para anon");
   else fail("users es legible con la anon key");
+
+  result = await anon.from("sessions").select("id").limit(1);
+  if (result.error) pass("sessions bloqueados para anon");
+  else fail("sessions es legible con la anon key");
 }
 
 console.log("\n== Resultado ==");

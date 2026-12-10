@@ -7,6 +7,7 @@ import {
 } from "@/lib/data/db";
 import { isDemoMode } from "@/lib/demo";
 import { createMercadoPagoPreference } from "@/lib/mercadopago";
+import { getValidMpToken, hasMpConnection } from "@/lib/mercadopago-token";
 import { MiCorreoError } from "@/lib/micorreo";
 import { revalidateShipping, shippingUnits } from "@/lib/micorreo-server";
 import { isMiCorreoConfigured } from "@/lib/shipping";
@@ -149,11 +150,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ orderId: order.id, transfer: true });
     }
 
-    if (store.mpAccessToken) {
+    if (hasMpConnection(store)) {
+      const mpAccessToken = await getValidMpToken(store);
+      if (!mpAccessToken) {
+        await markOrderFailed(order.id);
+        return NextResponse.json(
+          {
+            error:
+              "La conexión con Mercado Pago venció. La tienda tiene que reconectarla desde Ajustes.",
+          },
+          { status: 502 },
+        );
+      }
+
       const preference = await createMercadoPagoPreference(
         store,
         order,
         absoluteUrl("/"),
+        mpAccessToken,
       );
 
       if (!preference) {

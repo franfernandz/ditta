@@ -253,7 +253,7 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor de Supabase (datos y Storage) |
 | `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD` | Dueño de plataforma |
 | `STORE_ADMIN_PASSWORD` | Contraseña inicial de las tiendas demo |
-| `SESSION_SECRET` | Firma HMAC de las cookies de sesión. Obligatorio en producción, mínimo 32 caracteres |
+| `SESSION_SECRET` | HMAC-SHA256 de los identificadores de sesión persistidos. Obligatorio en producción, mínimo 32 caracteres; rotarlo cierra todas las sesiones |
 | `DITTA_DEMO_MODE` | `true` permite checkout sin Mercado Pago conectado. En producción está desactivado salvo que se indique `true` |
 | `DITTA_DATA_BACKEND` | Vacío = automático; `json` o `supabase` fuerzan el backend |
 
@@ -270,7 +270,8 @@ npm run build     # build de producción (44 rutas)
 Cobertura actual de la lógica pura: carrito y totales, moneda ARS, fechas y franjas
 GMT-3, disponibilidad semanal, feriados, cupones (vigencia, alcance, descuento y
 estados), temas y contraste WCAG, Ditta (incluida baja lógica, disponibilidad,
-feriados, cupones y productos gratis), sesiones firmadas, hashing scrypt con
+feriados, cupones y productos gratis), sesiones persistentes de 24 horas y su
+expiración/revocación, hashing scrypt con
 migración de hashes anteriores, modo demo fail-closed, slugs reservados, datos
 semilla, productos iniciales del alta de tienda, mapeo de entidades Supabase,
 selección de backend, validación del esquema SQL, límites del período de prueba,
@@ -372,6 +373,8 @@ Otras decisiones de producto:
   el desarrollo; nunca en producción.
 - Las contraseñas se guardan con scrypt y salt aleatorio. Los hashes SHA-256 del
   esquema anterior se migran automáticamente al iniciar sesión.
+- Las sesiones son persistentes y duran 24 horas: la cookie lleva un token opaco y
+  la base guarda solo su HMAC. Cerrar sesión elimina la fila y revoca el token.
 - El período de prueba se aplica en el servidor, no solo en la landing. Las tiendas
   existentes quedan en Pro para no cortar ventas al actualizar.
 - Ditta Pro se activa manualmente desde `/tienda-admin`; el cobro real queda fuera

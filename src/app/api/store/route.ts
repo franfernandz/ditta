@@ -9,6 +9,7 @@ import {
   validatePackageDimensions,
 } from "@/lib/shipping";
 import { slugify } from "@/lib/utils";
+import { encryptSecret } from "@/lib/secret-box";
 import type { Store } from "@/lib/types";
 
 export async function PATCH(request: Request) {
@@ -234,11 +235,19 @@ export async function PATCH(request: Request) {
     if (body.instagramToken === null) {
       patch.instagramToken = null;
     }
-    if (typeof body.mpAccessToken === "string") {
-      patch.mpAccessToken = body.mpAccessToken.trim() || null;
-    }
-    if (body.mpAccessToken === null) {
-      patch.mpAccessToken = null;
+    if (typeof body.mpAccessToken === "string" || body.mpAccessToken === null) {
+      const token =
+        typeof body.mpAccessToken === "string"
+          ? body.mpAccessToken.trim()
+          : "";
+
+      patch.mpAccessToken = token ? encryptSecret(token) : null;
+      patch.mpRefreshToken = null;
+      patch.mpUserId = null;
+      patch.mpTokenExpiresAt = null;
+      patch.mpScope = null;
+      patch.mpConnectedAt = null;
+      patch.mpConnectionStatus = token ? "connected" : null;
     }
     if (typeof body.themeId === "string") {
       if (!isThemeId(body.themeId)) {
@@ -283,7 +292,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json(
       {
         error: missingColumn
-          ? "La base de datos todavía no tiene las columnas de MiCorreo. Aplicá la migración de supabase/schema.sql en Supabase y volvé a intentar."
+          ? "La base de datos todavía no tiene las columnas de las integraciones. Aplicá la migración de supabase/schema.sql en Supabase y volvé a intentar."
           : message,
       },
       { status: 400 },

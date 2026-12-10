@@ -1,4 +1,5 @@
 import type { Order, Store } from "@/lib/types";
+import { decryptSecret } from "@/lib/secret-box";
 
 export interface PreferenceResult {
   initPoint: string;
@@ -9,8 +10,10 @@ export async function createMercadoPagoPreference(
   store: Store,
   order: Order,
   baseUrl: string,
+  accessToken: string | null = null,
 ): Promise<PreferenceResult | null> {
-  if (!store.mpAccessToken) return null;
+  const token = accessToken ?? decryptSecret(store.mpAccessToken);
+  if (!token) return null;
 
   const base = baseUrl.replace(/\/$/, "");
   const returnBase = `${base}/${store.slug}/order/${order.id}`;
@@ -21,7 +24,7 @@ export async function createMercadoPagoPreference(
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${store.mpAccessToken}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

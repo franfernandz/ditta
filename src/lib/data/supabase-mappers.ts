@@ -6,9 +6,16 @@ import type {
   Reservation,
   Store,
   User,
+  UserSession,
   Visit,
 } from "@/lib/types";
-import type { CouponInput, CouponPatch, ProductInput, StoreInput } from "./inputs";
+import type {
+  CouponInput,
+  CouponPatch,
+  ProductInput,
+  SessionInput,
+  StoreInput,
+} from "./inputs";
 import { normalizeAvailability } from "@/lib/availability";
 
 export interface StoreRow {
@@ -29,6 +36,12 @@ export interface StoreRow {
   theme_id: string;
   instagram_token: string | null;
   mp_access_token: string | null;
+  mp_refresh_token: string | null;
+  mp_user_id: string | null;
+  mp_token_expires_at: string | null;
+  mp_scope: string | null;
+  mp_connected_at: string | null;
+  mp_connection_status: string | null;
   transfer_alias: string | null;
   transfer_discount_percent: number | null;
   status: string;
@@ -150,6 +163,16 @@ export interface UserRow {
   created_at: string;
 }
 
+export interface SessionRow {
+  id: string;
+  user_id: string;
+  email: string;
+  role: string;
+  store_id: string | null;
+  created_at: string;
+  expires_at: string;
+}
+
 export function mapStore(row: StoreRow): Store {
   return {
     id: row.id,
@@ -169,6 +192,17 @@ export function mapStore(row: StoreRow): Store {
     themeId: row.theme_id,
     instagramToken: row.instagram_token,
     mpAccessToken: row.mp_access_token,
+    mpRefreshToken: row.mp_refresh_token ?? null,
+    mpUserId: row.mp_user_id ?? null,
+    mpTokenExpiresAt: row.mp_token_expires_at ?? null,
+    mpScope: row.mp_scope ?? null,
+    mpConnectedAt: row.mp_connected_at ?? null,
+    mpConnectionStatus:
+      row.mp_connection_status === "connected" ||
+      row.mp_connection_status === "expired" ||
+      row.mp_connection_status === "revoked"
+        ? row.mp_connection_status
+        : null,
     transferAlias: row.transfer_alias ?? null,
     transferDiscountPercent: row.transfer_discount_percent ?? 0,
     status: row.status as Store["status"],
@@ -391,6 +425,20 @@ export function toStorePatch(
   if ("themeId" in patch) row.theme_id = patch.themeId;
   if ("instagramToken" in patch) row.instagram_token = patch.instagramToken ?? null;
   if ("mpAccessToken" in patch) row.mp_access_token = patch.mpAccessToken ?? null;
+  if ("mpRefreshToken" in patch) {
+    row.mp_refresh_token = patch.mpRefreshToken ?? null;
+  }
+  if ("mpUserId" in patch) row.mp_user_id = patch.mpUserId ?? null;
+  if ("mpTokenExpiresAt" in patch) {
+    row.mp_token_expires_at = patch.mpTokenExpiresAt ?? null;
+  }
+  if ("mpScope" in patch) row.mp_scope = patch.mpScope ?? null;
+  if ("mpConnectedAt" in patch) {
+    row.mp_connected_at = patch.mpConnectedAt ?? null;
+  }
+  if ("mpConnectionStatus" in patch) {
+    row.mp_connection_status = patch.mpConnectionStatus ?? null;
+  }
   if ("transferAlias" in patch) row.transfer_alias = patch.transferAlias ?? null;
   if ("transferDiscountPercent" in patch) {
     row.transfer_discount_percent = patch.transferDiscountPercent;
@@ -506,6 +554,29 @@ export function toUserInsert(input: Omit<User, "id" | "createdAt">) {
     password_hash: input.passwordHash,
     role: input.role,
     store_id: input.storeId,
+  };
+}
+
+export function mapSession(row: SessionRow): UserSession {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    email: row.email,
+    role: row.role as UserSession["role"],
+    storeId: row.store_id,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+  };
+}
+
+export function toSessionInsert(input: SessionInput) {
+  return {
+    id: input.id,
+    user_id: input.userId,
+    email: input.email,
+    role: input.role,
+    store_id: input.storeId,
+    expires_at: input.expiresAt,
   };
 }
 

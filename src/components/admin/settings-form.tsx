@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Sparkles, Truck, Unplug } from "lucide-react";
 import { ImageUploader } from "@/components/admin/image-uploader";
 import { PROVINCES, STORE_CATEGORIES } from "@/lib/locations";
@@ -26,6 +26,9 @@ interface Props {
     transferAlias: string;
     transferDiscountPercent: number;
     mpConnected: boolean;
+    mpConnectionStatus: "connected" | "expired" | "revoked" | null;
+    mpOauthAvailable: boolean;
+    mpNotice: { kind: "success" | "error"; text: string } | null;
     plan: "trial" | "pro";
     trialProducts: number;
     trialSales: number;
@@ -46,10 +49,22 @@ export function SettingsForm({ initial }: Props) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
   const [mpToken, setMpToken] = useState("");
+  const [mpNotice, setMpNotice] = useState(initial.mpNotice);
   const [miCorreoPassword, setMiCorreoPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // El aviso de OAuth viene en la URL. Lo limpiamos para que no reaparezca al
+  // recargar o al desconectar desde la misma pantalla.
+  useEffect(() => {
+    if (!initial.mpNotice) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("mp")) return;
+    url.searchParams.delete("mp");
+    url.searchParams.delete("reason");
+    window.history.replaceState({}, "", url.toString());
+  }, [initial.mpNotice]);
 
   async function patch(body: Record<string, unknown>, successMessage: string) {
     setSaving(true);
@@ -84,6 +99,7 @@ export function SettingsForm({ initial }: Props) {
     event.preventDefault();
     setError(null);
     setMessage(null);
+    setMpNotice(null);
 
     const body: Record<string, unknown> = {
       name: form.name,
@@ -117,14 +133,54 @@ export function SettingsForm({ initial }: Props) {
 
     const ok = await patch(body, "Cambios guardados.");
     if (ok) {
+      const manualToken = mpToken.trim();
       setMpToken("");
       setForm((current) => ({
         ...current,
-        mpConnected: current.mpConnected || Boolean(mpToken.trim()),
+        mpConnected: current.mpConnected || Boolean(manualToken),
+        mpConnectionStatus: manualToken
+          ? "connected"
+          : current.mpConnectionStatus,
         miCorreoHasPassword:
           current.miCorreoHasPassword || Boolean(miCorreoPassword.trim()),
       }));
       setMiCorreoPassword("");
+    }
+  }
+
+  async function disconnectMp() {
+    setSaving(true);
+    setError(null);
+    setMpNotice(null);
+
+    try {
+      const response = await fetch(
+        "/api/integrations/mercadopago/disconnect",
+        { method: "POST" },
+      );
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setError(data.error ?? "No pudimos desconectar Mercado Pago.");
+        return;
+      }
+
+      setForm((current) => ({
+        ...current,
+        mpConnected: false,
+        mpConnectionStatus: null,
+      }));
+      setMpNotice({
+        kind: "success",
+        text: "Mercado Pago desconectado. Podés volver a conectarlo cuando quieras.",
+      });
+      router.refresh();
+    } catch {
+      setError("Error de red. Intentá de nuevo.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -659,9 +715,15 @@ export function SettingsForm({ initial }: Props) {
       <section className="card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Mercado Pago</h2>
-          {form.mpConnected ? (
+          {form.mpConnected &&
+          (form.mpConnectionStatus === "connected" ||
+            form.mpConnectionStatus === null) ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
               <CheckCircle2 className="h-3.5 w-3.5" /> Conectado
+            </span>
+          ) : form.mpConnected ? (
+            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+              Reconectar
             </span>
           ) : (
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
@@ -673,44 +735,86 @@ export function SettingsForm({ initial }: Props) {
           Cada tienda cobra en su propia cuenta y absorbe las comisiones de
           Mercado Pago. Ditta no cobra comisiones por venta.
         </p>
-        <div className="mt-4">
-          <label htmlFor="s-mp" className="label">
-            Access token de Mercado Pago
-          </label>
-          <input
-            id="s-mp"
-            type="password"
-            className="input"
-            value={mpToken}
-            onChange={(event) => setMpToken(event.target.value)}
-            placeholder={
-              form.mpConnected
-                ? "Ya conectado. Ingresá uno nuevo para reemplazarlo."
-                : "Pegá el Access Token de Mercado Pago"
+
+        {mpNotice ? (
+          <p
+            className={
+              mpNotice.kind === "success"
+                ? "mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+                : "mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700"
             }
-            autoComplete="off"
-            aria-describedby="s-mp-help"
-          />
-          <p id="s-mp-help" className="mt-1 text-xs text-neutral-500">
-            Lo encontrás en Mercado Pago → Credenciales → Access Token.
-          </p>
-        </div>
-        {form.mpConnected ? (
-          <button
-            type="button"
-            onClick={() =>
-              patch({ mpAccessToken: null }, "Mercado Pago desconectado.").then(
-                (ok) => {
-                  if (ok) setForm((current) => ({ ...current, mpConnected: false }));
-                },
-              )
-            }
-            className="mt-3 inline-flex items-center gap-1.5 text-sm text-red-600 underline"
           >
-            <Unplug className="h-4 w-4" />
-            Desconectar Mercado Pago
-          </button>
+            {mpNotice.text}
+          </p>
         ) : null}
+
+        {form.mpConnected &&
+        (form.mpConnectionStatus === "revoked" ||
+          form.mpConnectionStatus === "expired") ? (
+          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            La conexión con Mercado Pago venció o fue revocada. Reconectá la
+            cuenta para volver a cobrar con Checkout.
+          </p>
+        ) : null}
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {form.mpOauthAvailable ? (
+            <a
+              href="/api/integrations/mercadopago/start"
+              className="btn-primary"
+            >
+              {form.mpConnected
+                ? "Reconectar con Mercado Pago"
+                : "Conectar con Mercado Pago"}
+            </a>
+          ) : (
+            <p className="text-xs text-neutral-500">
+              OAuth no está configurado en el servidor. Podés conectar la cuenta
+              con un token manual.
+            </p>
+          )}
+
+          {form.mpConnected ? (
+            <button
+              type="button"
+              onClick={disconnectMp}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 text-sm text-red-600 underline"
+            >
+              <Unplug className="h-4 w-4" />
+              Desconectar
+            </button>
+          ) : null}
+        </div>
+
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm text-neutral-600">
+            Usar un token manual (alternativa)
+          </summary>
+          <div className="mt-3">
+            <label htmlFor="s-mp" className="label">
+              Access token de Mercado Pago
+            </label>
+            <input
+              id="s-mp"
+              type="password"
+              className="input"
+              value={mpToken}
+              onChange={(event) => setMpToken(event.target.value)}
+              placeholder={
+                form.mpConnected
+                  ? "Ya conectado. Pegá uno nuevo para reemplazar la conexión."
+                  : "Pegá el Access Token de Mercado Pago"
+              }
+              autoComplete="off"
+              aria-describedby="s-mp-help"
+            />
+            <p id="s-mp-help" className="mt-1 text-xs text-neutral-500">
+              Lo encontrás en Mercado Pago → Credenciales → Access Token. Al
+              guardar, se reemplaza la conexión OAuth.
+            </p>
+          </div>
+        </details>
       </section>
 
       {message ? (

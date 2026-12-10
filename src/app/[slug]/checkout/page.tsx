@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getStoreBySlug } from "@/lib/data/db";
+import { hasMpConnection } from "@/lib/mercadopago-token";
 import { isDemoMode } from "@/lib/demo";
 import { isMiCorreoConfigured } from "@/lib/shipping";
 import { CheckoutForm } from "@/components/store/checkout-form";
@@ -29,7 +30,7 @@ export default async function CheckoutPage({
           storeSlug={store.slug}
           storeName={store.name}
           deliveryNotes={store.deliveryNotes}
-          mpConnected={Boolean(store.mpAccessToken)}
+          mpConnected={hasMpConnection(store)}
           transferAlias={store.transferAlias}
           transferDiscountPercent={store.transferDiscountPercent}
           demoMode={isDemoMode()}

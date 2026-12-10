@@ -6,8 +6,19 @@ import type {
   ShippingAddress,
   ShippingDeliveryType,
   Store,
+  UserRole,
   WeeklyAvailability,
 } from "@/lib/types";
+
+export interface SessionInput {
+  /** Hash del token de sesión; nunca se guarda el token crudo. */
+  id: string;
+  userId: string;
+  email: string;
+  role: UserRole;
+  storeId: string | null;
+  expiresAt: string;
+}
 
 export type StoreInput = Omit<
   Store,
@@ -32,6 +43,12 @@ export type StoreInput = Omit<
   | "packageHeightCm"
   | "packageWidthCm"
   | "packageLengthCm"
+  | "mpRefreshToken"
+  | "mpUserId"
+  | "mpTokenExpiresAt"
+  | "mpScope"
+  | "mpConnectedAt"
+  | "mpConnectionStatus"
 > & {
   status?: Store["status"];
   themeId?: string;

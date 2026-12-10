@@ -4,6 +4,61 @@ Todos los cambios notables de Ditta. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado
 usa [SemVer](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- **OAuth de Mercado Pago:** la tienda puede conectar su cuenta desde
+  Ajustes con el botón “Conectar con Mercado Pago”, sin pegar un access token.
+  El token manual sigue disponible como alternativa.
+- Rutas `GET /api/integrations/mercadopago/start`,
+  `GET /api/integrations/mercadopago/callback` y
+  `POST /api/integrations/mercadopago/disconnect`.
+- State de OAuth firmado con HMAC, cookie `httpOnly` de un solo uso y
+  validación contra la sesión de la tienda.
+- Renovación automática del access token con el refresh token rotativo, con
+  deduplicación de refreshes simultáneos.
+- Cifrado de los tokens de Mercado Pago en reposo con AES-256-GCM
+  (`MP_TOKEN_ENCRYPTION_KEY`).
+- Migración `supabase/migrations/20261210_mp_oauth.sql` con los campos
+  `mp_refresh_token`, `mp_user_id`, `mp_token_expires_at`, `mp_scope`,
+  `mp_connected_at` y `mp_connection_status`.
+- Migración `supabase/migrations/20261211_sessions.sql` con la tabla
+  `public.sessions` (token hasheado, expiración y revocación).
+- Variables de entorno `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_REDIRECT_URI`,
+  `MP_TOKEN_ENCRYPTION_KEY` y `MP_OAUTH_STATE_SECRET`.
+
+### Changed
+
+- Las sesiones ahora son persistentes en `public.sessions`, con token opaco de
+  256 bits, duración de 24 horas y hash HMAC-SHA256 en la base. Cerrar sesión
+  elimina la fila y revoca el token de inmediato.
+- La cookie de sesión mantiene `HttpOnly`, `SameSite=Lax`, `Path=/` y `Secure`
+  en producción, con `Max-Age` de 24 horas.
+- El checkout, el webhook y la sincronización manual usan el token vigente de
+  Mercado Pago, renovándolo antes de vencer.
+- Ajustes muestra el estado de la conexión (conectado, reconectar o sin
+  conectar) y permite desconectar la cuenta.
+- Los tokens manuales nuevos también se guardan cifrados. Los tokens viejos en
+  texto plano siguen funcionando.
+
+### Security
+
+- **Aislamiento entre tiendas auditado.** Productos, cupones, pedidos,
+  reservas y archivos se resuelven siempre con el `storeId` de la sesión; los
+  IDs del body o de la URL nunca eligen la tienda. Un acceso a un recurso ajeno
+  responde 404, sin revelar si existe.
+- El asistente limita productos y cupones a la tienda de la sesión.
+- Los endpoints de `/api/tienda-admin/*` y la sección `/tienda-admin` exigen
+  rol `platform` en el servidor; una cookie `store` recibe 401/307.
+- El webhook de Mercado Pago verifica que el pedido de `external_reference`
+  pertenezca a la tienda indicada en `?store=` antes de marcar el pago.
+- Verificado que `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`,
+  `MP_CLIENT_SECRET`, `MP_TOKEN_ENCRYPTION_KEY` y `MP_OAUTH_STATE_SECRET` no
+  aparecen en el bundle del navegador; ningún componente cliente lee
+  `process.env` y Ajustes recibe solo estado enmascarado.
+- Detalle y riesgos residuales en `docs/verification.md`.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

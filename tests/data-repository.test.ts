@@ -36,6 +36,11 @@ const methods: Array<keyof DataRepository> = [
   "getUserById",
   "createUser",
   "updateUserPassword",
+  "createSession",
+  "getSessionById",
+  "deleteSession",
+  "deleteSessionsForUser",
+  "deleteExpiredSessions",
 ];
 
 const repositories: Array<[string, DataRepository]> = [

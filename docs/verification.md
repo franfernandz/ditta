@@ -706,3 +706,207 @@ Fecha: 2026-12-07 (UTC)
 - La build se genera con el backend configurado en el entorno; con Supabase conviene
   verificar el despliegue final en Vercel.
 - La validación de Supabase fue funcional, no de carga ni de rendimiento a escala.
+
+## Etapa 1.2.0 — OAuth de Mercado Pago
+
+Fecha: 2026-12-09 (UTC)
+
+### Cambios verificados
+
+- Conexión OAuth desde `/admin/settings` con state firmado, cookie `httpOnly`
+  de un solo uso y validación contra la sesión de la tienda.
+- Intercambio de `code` por tokens y renovación con `refresh_token` rotativo.
+- Tokens cifrados en reposo con AES-256-GCM; los tokens manuales viejos en
+  texto plano siguen funcionando.
+- Checkout, webhook y sincronización manual usan el token vigente.
+- Migración `supabase/migrations/20261210_mp_oauth.sql` aplicada al proyecto
+  `fgjgemvznqfropjrhfcm`.
+- `node scripts/verify-supabase.mjs` confirma las columnas nuevas y que
+  `mp_refresh_token` no es legible con la anon key.
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 27 archivos, 335 tests, 0 fallos |
+| `npm run build` | Compilado, 47 rutas, sin errores |
+| `supabase db push --linked` | Migración `20261210_mp_oauth.sql` aplicada |
+| `node scripts/verify-supabase.mjs` | Todo listo |
+
+### Limitaciones
+
+- El flujo real contra Mercado Pago no se ejecutó porque requiere una app de
+  plataforma aprobada con `MP_CLIENT_ID` y `MP_CLIENT_SECRET`. La firma del
+  state, el intercambio y el refresh están cubiertos con `fetch` mockeado.
+- La deduplicación de refreshes es en memoria por instancia. En un despliegue
+  serverless con varias instancias, dos refreshes simultáneos podrían competir;
+  el refresh ocurre cada ~180 días por tienda, así que el riesgo es bajo.
+
+## Etapa 1.2.0 — Sesiones persistentes de 24 horas
+
+Fecha: 2026-12-10 (UTC)
+
+### Cambios verificados
+
+- La cookie `ditta_session` ya no contiene el payload de la sesión: lleva un
+  token opaco aleatorio de 256 bits (43 caracteres base64url).
+- `public.sessions` guarda solo el HMAC-SHA256 del token, con `expires_at` a 24
+  horas. El token crudo nunca se persiste.
+- `getSession` consulta la base, rechaza sesiones vencidas y elimina la fila.
+- `logout` elimina la fila de `sessions` y borra la cookie; una cookie copiada
+  deja de funcionar de inmediato.
+- Al volver a iniciar sesión desde el mismo navegador se revoca la sesión previa.
+- La cookie mantiene `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` en producción
+  y ahora `Max-Age=86400` (24 horas).
+- `SESSION_SECRET` se usa para el HMAC del identificador; rotarlo invalida todas
+  las sesiones.
+- Migración `supabase/migrations/20261211_sessions.sql` aplicada al proyecto
+  `fgjgemvznqfropjrhfcm`.
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 27 archivos, 351 tests, 0 fallos |
+| `npm run build` | Compilado, sin errores |
+| `supabase db push --linked` | Migración `20261211_sessions.sql` aplicada |
+| `node scripts/verify-supabase.mjs` | Todo listo |
+
+### Prueba de humo (backend JSON y Supabase)
+
+| Verificación | Resultado |
+|---|---|
+| Registro público | Crea tienda activa + usuario `store` con `storeId` correcto y hash scrypt |
+| `role: "platform"` en el body del registro | Ignorado; el usuario queda como `store` |
+| Login con credenciales válidas | 200 y cookie `Max-Age=86400` |
+| Login con clave incorrecta o email inexistente | 401 con mensaje genérico |
+| Acceso a `/admin` sin sesión o con token inventado | 307 al login |
+| Cookie firmada del esquema anterior | Rechazada (307) |
+| Replay de la cookie después de logout | 307; la fila desaparece de `sessions` |
+| Sesión con `expires_at` en el pasado | 307 y fila eliminada |
+| Login desde el mismo navegador | Revoca el token anterior y emite uno nuevo |
+| Tienda autenticada en `/tienda-admin` | 307; plataforma autenticada → 200 |
+| Supabase: login demo y logout | Sesión creada y eliminada; 0 filas restantes |
+
+### Hallazgos pendientes (no bloqueantes)
+
+- No hay rate limiting ni bloqueo progresivo en login/registro.
+- El registro crea la tienda antes que el usuario; si la creación del usuario
+  falla por una carrera, queda una tienda publicada sin cuenta.
+- La contraseña mínima es de 6 caracteres y el email no valida formato.
+- `supabase/seed.sql` sigue insertando hashes SHA-256 legacy; se migran en el
+  primer login. En el proyecto actual los 3 usuarios ya están en scrypt.
+- `SESSION_SECRET` local tiene 64 caracteres y no es el placeholder. No se pudo
+  verificar el entorno de Vercel desde el repositorio: no hay CLI, `.vercel` ni
+  remote de Git configurados.
+- `NEXT_PUBLIC_APP_URL` sigue apuntando a un túnel de Cloudflare que ya no
+  resuelve; no hay despliegue productivo comprobable.
+
+## Etapa 1.2.0 — Auditoría de aislamiento entre tiendas
+
+Fecha: 2026-12-10 (UTC)
+Entorno: macOS, Node v22.18.0. Pruebas de API sobre una copia temporal del
+proyecto con backend JSON (`DITTA_DATA_BACKEND=json`, puerto 3215) y sesiones
+reales de dos tiendas: `demo@ditta.app` (`store-demo`) y
+`hola@estudioluna.ar` (`store-luna`). Los recursos de Luna usados como carnada
+fueron `prod-vela`, un cupón creado vía asistente y un pedido por transferencia.
+
+### Objetivo
+
+Comprobar que una cuenta `store` solo puede leer y mutar los recursos de su
+propia tienda, que la plataforma queda separada por rol, y que ningún secreto
+viaja al navegador.
+
+### Comandos
+
+| Comando | Resultado |
+|---|---|
+| `npx tsc --noEmit` | Sin errores |
+| `npm test` | 27 archivos, 351 tests, 0 fallos |
+| `npm run build` | Compilado, todas las rutas dinámicas, sin errores |
+
+### Recursos de otra tienda (sesión `store-demo` contra Luna)
+
+| Operación | Resultado |
+|---|---|
+| `PATCH /api/products/prod-vela` | 404 — Producto no encontrado |
+| `DELETE /api/products/prod-vela` | 404 |
+| `PATCH /api/coupons/<cupón-luna>` | 404 — Cupón no encontrado |
+| `POST /api/orders/<pedido-luna>/confirm-transfer` | 404 — Pedido no encontrado |
+| `POST /api/orders/<pedido-luna>/cancel-transfer` | 404 |
+| Producto, cupón y pedido de Luna después de los intentos | Sin cambios (`active`, activo, `pending_payment`) |
+
+El patrón es consistente: se lee el recurso, se compara `storeId` con
+`session.storeId` y se responde 404 sin filtrar si el recurso existe.
+
+### Manipulación de IDs desde el navegador
+
+| Intento | Resultado |
+|---|---|
+| `POST /api/products` con `storeId: "store-luna"` | 200; el producto se crea en `store-demo` |
+| `PATCH /api/store` con `id`/`storeId` de Luna | 200; solo cambia la tienda demo |
+| Asistente `update_price` sobre `prod-vela` | 404 |
+| Asistente `create_coupon` con `productIds` de Luna | 400 — ítems ajenos |
+| URL `/demo/p/prod-vela` y `/estudio-luna/p/prod-taza` | 404 |
+| URL `/demo/order/<pedido-luna>` y `/estudio-luna/order/order-demo-1` | 404 |
+| `POST /api/checkout` de demo con `prod-vela` | 400 — Producto no encontrado |
+| `POST /api/coupons/validate` de demo con `prod-vela` | 400 — productos no encontrados |
+
+Los IDs y el `storeId` del body se ignoran siempre: la tienda sale de la sesión
+y las escrituras se resuelven con esa tienda como filtro.
+
+### Endpoints de plataforma
+
+| Petición | Resultado |
+|---|---|
+| `PATCH /api/tienda-admin/stores/store-luna` con cookie `store` | 401 |
+| `POST /api/tienda-admin/stores` con cookie `store` | 401 |
+| `PATCH /api/tienda-admin/stores/store-luna` sin sesión | 401 |
+| `/tienda-admin` con cookie `store` | 307 → `/login?next=/tienda-admin` |
+| `/tienda-admin` con cuenta `platform` | 200 |
+| `/platform` sin sesión | 307 → login |
+
+El rol se valida en el servidor: ni la UI ni un body manipulado alcanzan las
+rutas de plataforma.
+
+### Secretos y variables de entorno
+
+| Verificación | Resultado |
+|---|---|
+| Archivos `.env` versionados | Solo `.env.example`; el resto está en `.gitignore` |
+| `SUPABASE_SERVICE_ROLE_KEY` en `.next/static` | No aparece |
+| `SESSION_SECRET`, `MP_CLIENT_SECRET`, `MP_TOKEN_ENCRYPTION_KEY`, `MP_OAUTH_STATE_SECRET` en `.next/static` | No aparecen |
+| Componentes `"use client"` con `process.env` | Ninguno |
+| Props de Ajustes y checkout | Solo estado enmascarado (`mpConnected`, `miCorreoHasPassword`), nunca tokens ni claves |
+| Variables públicas usadas | Únicamente `NEXT_PUBLIC_APP_URL` y `NEXT_PUBLIC_SUPABASE_URL` |
+
+El service role de Supabase y las claves de sesión, cifrado y OAuth se leen solo
+en módulos de servidor.
+
+### Endurecimiento aplicado
+
+- `POST /api/webhooks/mercadopago` ahora lee el pedido referenciado por
+  `external_reference` y verifica que `order.storeId` coincida con la tienda del
+  query string `?store=`. Si no coincide, responde `{ ok: true, ignored: true }`
+  y no marca pagos. Antes solo confiaba en el `external_reference`.
+
+### Riesgos residuales (documentados, no bloqueantes)
+
+- `POST /api/orders/[id]/sync` no exige sesión: quien tenga el UUID del pedido
+  puede pedir la reconciliación con Mercado Pago y ver el estado. El UUID actúa
+  como capacidad; no expone datos del cliente.
+- `POST /api/orders/[id]/pay` tampoco exige sesión, pero solo funciona en modo
+  demo (403 en producción).
+- `POST /api/uploads` y `GET /api/uploads/[name]` son globales por diseño: no
+  están asociados a una tienda y la lectura es pública.
+- `POST /api/visits` acepta cualquier `storeId` sin autenticación; permite
+  inflar métricas de visitas, no leer datos.
+- El webhook no compara importe ni moneda del pago contra el total del pedido.
+- La página pública del pedido muestra los datos del cliente a quien tenga el
+  UUID del pedido.
+- Sin rate limiting en login y registro; el registro crea la tienda antes que
+  el usuario (riesgo de tienda huérfana).
+- Las contraseñas por defecto de las cuentas demo y plataforma en Supabase
+  siguen activas y deben rotarse antes de producción.

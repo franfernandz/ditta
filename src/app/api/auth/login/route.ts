@@ -53,6 +53,7 @@ export async function POST(request: Request) {
       user.role === "platform"
         ? { role: "platform", email: user.email }
         : { role: "store", email: user.email, storeId: user.storeId as string },
+      user.id,
     );
 
     return NextResponse.json({

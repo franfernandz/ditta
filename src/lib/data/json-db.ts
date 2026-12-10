@@ -12,6 +12,7 @@ import type {
   Reservation,
   Store,
   User,
+  UserSession,
   Visit,
 } from "@/lib/types";
 import { seedDatabase } from "./seed";
@@ -24,6 +25,7 @@ import type {
   CouponPatch,
   CustomerInput,
   ProductInput,
+  SessionInput,
   ShippingSelection,
   StoreInput,
 } from "./inputs";
@@ -62,6 +64,12 @@ async function load(): Promise<Database> {
         packageHeightCm: store.packageHeightCm ?? 20,
         packageWidthCm: store.packageWidthCm ?? 20,
         packageLengthCm: store.packageLengthCm ?? 20,
+        mpRefreshToken: store.mpRefreshToken ?? null,
+        mpUserId: store.mpUserId ?? null,
+        mpTokenExpiresAt: store.mpTokenExpiresAt ?? null,
+        mpScope: store.mpScope ?? null,
+        mpConnectedAt: store.mpConnectedAt ?? null,
+        mpConnectionStatus: store.mpConnectionStatus ?? null,
       })),
       products: (parsed.products ?? []).map((product) => ({
         ...product,
@@ -83,6 +91,7 @@ async function load(): Promise<Database> {
       reservations: parsed.reservations ?? [],
       visits: parsed.visits ?? [],
       users: parsed.users ?? seedDatabase().users,
+      sessions: parsed.sessions ?? [],
     };
   } catch {
     cache = seedDatabase();
@@ -146,6 +155,12 @@ export async function createStore(input: StoreInput): Promise<Store> {
     packageHeightCm: input.packageHeightCm ?? 20,
     packageWidthCm: input.packageWidthCm ?? 20,
     packageLengthCm: input.packageLengthCm ?? 20,
+    mpRefreshToken: null,
+    mpUserId: null,
+    mpTokenExpiresAt: null,
+    mpScope: null,
+    mpConnectedAt: null,
+    mpConnectionStatus: null,
     createdAt: timestamp,
     updatedAt: timestamp,
   };
@@ -674,6 +689,70 @@ export async function updateUserPassword(
   return user;
 }
 
+export async function createSession(
+  input: SessionInput,
+): Promise<UserSession> {
+  const db = await load();
+  await deleteExpiredSessions();
+
+  const session: UserSession = {
+    ...input,
+    createdAt: now(),
+  };
+
+  db.sessions.push(session);
+  await save(db);
+  return session;
+}
+
+export async function getSessionById(id: string): Promise<UserSession | null> {
+  const db = await load();
+  const session = db.sessions.find((entry) => entry.id === id) ?? null;
+
+  if (!session) return null;
+
+  if (new Date(session.expiresAt).getTime() <= Date.now()) {
+    db.sessions = db.sessions.filter((entry) => entry.id !== id);
+    await save(db);
+    return null;
+  }
+
+  return session;
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  const db = await load();
+  const next = db.sessions.filter((entry) => entry.id !== id);
+
+  if (next.length === db.sessions.length) return;
+
+  db.sessions = next;
+  await save(db);
+}
+
+export async function deleteSessionsForUser(userId: string): Promise<void> {
+  const db = await load();
+  const next = db.sessions.filter((entry) => entry.userId !== userId);
+
+  if (next.length === db.sessions.length) return;
+
+  db.sessions = next;
+  await save(db);
+}
+
+export async function deleteExpiredSessions(nowIso?: string): Promise<void> {
+  const db = await load();
+  const limit = new Date(nowIso ?? Date.now()).getTime();
+  const next = db.sessions.filter(
+    (entry) => new Date(entry.expiresAt).getTime() > limit,
+  );
+
+  if (next.length === db.sessions.length) return;
+
+  db.sessions = next;
+  await save(db);
+}
+
 /**
  * Adaptador local. Implementa el mismo contrato `DataRepository` que
  * Supabase para que la aplicación no note el cambio de backend.
@@ -717,4 +796,9 @@ export const jsonRepository: DataRepository = {
   getUserById,
   createUser,
   updateUserPassword,
+  createSession,
+  getSessionById,
+  deleteSession,
+  deleteSessionsForUser,
+  deleteExpiredSessions,
 };

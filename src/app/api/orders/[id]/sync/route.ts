@@ -6,6 +6,7 @@ import {
   markOrderPaid,
 } from "@/lib/data/db";
 import { afterOrderPaid } from "@/lib/micorreo-server";
+import { getValidMpToken } from "@/lib/mercadopago-token";
 
 export async function POST(
   _request: Request,
@@ -23,7 +24,12 @@ export async function POST(
   }
 
   const store = await getStoreById(order.storeId);
-  if (!store?.mpAccessToken) {
+  if (!store) {
+    return NextResponse.json({ status: order.status });
+  }
+
+  const accessToken = await getValidMpToken(store);
+  if (!accessToken) {
     return NextResponse.json({ status: order.status });
   }
 
@@ -31,7 +37,7 @@ export async function POST(
     const response = await fetch(
       `https://api.mercadopago.com/v1/payments/search?external_reference=${encodeURIComponent(order.id)}`,
       {
-        headers: { Authorization: `Bearer ${store.mpAccessToken}` },
+        headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       },
     );

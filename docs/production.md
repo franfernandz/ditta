@@ -1,10 +1,10 @@
 # Ditta — Puesta en producción
 
-- **Versión de la app:** 1.1.0
+- **Versión de la app:** 1.2.0
 - **Última revisión:** 2026-12-09
 - **Proyecto Supabase:** `fgjgemvznqfropjrhfcm` (región East US / Ohio)
 - **Backend activo:** Supabase
-- **Estado de la base:** esquema 1.0 completo y verificado
+- **Estado de la base:** esquema 1.2 completo y verificado
 
 Este documento baja a tierra qué falta para salir a producción, qué ya está
 resuelto del lado de Supabase y qué acciones dependen de credenciales o
@@ -36,7 +36,29 @@ Agrega la RPC `ditta_cancel_order(p_order_id uuid)`, que pasa un pedido
 pendiente a `cancelled` y libera sus turnos sin tocar stock ni el uso del cupón.
 Es idempotente y solo la puede ejecutar `service_role`.
 
-Se aplicó con:
+La versión 1.2.0 suma:
+
+`supabase/migrations/20261210_mp_oauth.sql`
+
+Agrega a `stores` los campos de OAuth de Mercado Pago:
+
+- `mp_refresh_token`, `mp_user_id`, `mp_token_expires_at`, `mp_scope`,
+  `mp_connected_at` y `mp_connection_status`;
+- validación `mp_connection_status in ('connected', 'expired', 'revoked')`.
+
+Los tokens se guardan cifrados por la aplicación; la base solo almacena el
+texto cifrado. Es idempotente y no modifica datos existentes.
+
+`supabase/migrations/20261211_sessions.sql`
+
+Crea `public.sessions` para las sesiones persistentes:
+
+- `id` es el HMAC-SHA256 del token de la cookie (nunca el token crudo);
+- `user_id`, `email`, `role`, `store_id`, `created_at` y `expires_at`;
+- RLS activo y acceso revocado para `anon` y `authenticated`; solo `service_role`;
+- índices por `user_id` y `expires_at`.
+
+Se aplicaron con:
 
 ```bash
 supabase db push --linked
@@ -55,7 +77,7 @@ Resultado actual: **todo listo**.
 
 | Control | Resultado |
 |---|---|
-| Tablas `users`, `stores`, `products`, `coupons`, `orders`, `order_items`, `reservations`, `visits` | OK |
+| Tablas `users`, `stores`, `products`, `coupons`, `orders`, `order_items`, `reservations`, `visits`, `sessions` | OK |
 | Columnas de MiCorreo, paquete y `orders.shipping` | OK |
 | RPC `ditta_mark_order_paid`, `ditta_mark_order_failed` y `ditta_cancel_order` | Disponibles |
 | Bucket `ditta-images` | Existe y es público |
@@ -91,7 +113,12 @@ Definir en el hosting (Vercel, Railway, etc.), nunca en el repositorio:
 | `DITTA_DATA_BACKEND` | `supabase` | Fuerza el backend |
 | `DITTA_DEMO_MODE` | `false` | Evita pagos simulados |
 | `MERCADO_PAGO_SANDBOX` | `false` | Usar credenciales reales de cada tienda |
-| `SESSION_SECRET` | secreto aleatorio de 32+ caracteres | Distinto del de desarrollo |
+| `MP_CLIENT_ID` | Client ID de la app de plataforma | OAuth opcional |
+| `MP_CLIENT_SECRET` | Client Secret de la app | **Secreto**, solo servidor |
+| `MP_REDIRECT_URI` | `https://tu-dominio/api/integrations/mercadopago/callback` | Debe coincidir exactamente con Mercado Pago |
+| `MP_TOKEN_ENCRYPTION_KEY` | secreto aleatorio de 32+ caracteres | Cifra los tokens en reposo; no rotar sin reconectar tiendas |
+| `MP_OAUTH_STATE_SECRET` | secreto aleatorio de 32+ caracteres | Firma el state de OAuth (si falta usa `SESSION_SECRET`) |
+| `SESSION_SECRET` | secreto aleatorio de 32+ caracteres | Hashea (HMAC) los tokens de sesión; distinto del de desarrollo |
 | `PLATFORM_ADMIN_*` / `STORE_ADMIN_PASSWORD` | — | Solo afectan al seed JSON local, no a Supabase |
 
 Generar un secreto nuevo:
@@ -102,6 +129,9 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 > Si `SESSION_SECRET` cambia, las sesiones abiertas se invalidan y hay que
 > volver a iniciar sesión. Es lo esperado al rotar el secreto.
+
+> Las sesiones duran 24 horas. Cerrar sesión elimina la fila en `sessions`; una
+> cookie copiada deja de servir inmediatamente.
 
 ---
 
@@ -224,6 +254,8 @@ feature de autenticación a implementar.
 - [ ] `SESSION_SECRET` productivo y distinto al de desarrollo
 - [ ] `DITTA_DEMO_MODE=false`
 - [ ] `MERCADO_PAGO_SANDBOX=false`
+- [ ] Variables `MP_*` cargadas si se usa OAuth de Mercado Pago
+- [ ] Redirect URI de Mercado Pago registrada y verificada
 - [ ] Variables cargadas solo en el hosting
 
 ### Negocio

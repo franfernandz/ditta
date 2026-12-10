@@ -5,6 +5,7 @@ import { getOrder, getStoreBySlug } from "@/lib/data/db";
 import { formatARS } from "@/lib/currency";
 import { formatStoreDateTime } from "@/lib/dates";
 import { isDemoMode } from "@/lib/demo";
+import { hasMpConnection } from "@/lib/mercadopago-token";
 import { SHIPPING_DELIVERY_LABELS } from "@/lib/shipping";
 import { OrderActions } from "@/components/store/order-actions";
 
@@ -89,7 +90,7 @@ export default async function OrderPage({
           <OrderActions
             orderId={order.id}
             demoMode={demoMode}
-            mpConnected={Boolean(store.mpAccessToken)}
+            mpConnected={hasMpConnection(store)}
           />
         ) : null}
 

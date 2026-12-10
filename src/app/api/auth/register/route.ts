@@ -143,7 +143,7 @@ export async function POST(request: Request) {
       themeId: "original",
     });
 
-    await createUser({
+    const user = await createUser({
       email,
       name: ownerName,
       passwordHash: hashPassword(password),
@@ -167,7 +167,7 @@ export async function POST(request: Request) {
       });
     }
 
-    await setSession({ role: "store", email, storeId: store.id });
+    await setSession({ role: "store", email, storeId: store.id }, user.id);
 
     return NextResponse.json({ redirect: "/admin" });
   } catch (error) {

@@ -8,6 +8,7 @@ import type {
   Reservation,
   Store,
   User,
+  UserSession,
   Visit,
 } from "@/lib/types";
 import type {
@@ -16,6 +17,7 @@ import type {
   CouponPatch,
   CustomerInput,
   ProductInput,
+  SessionInput,
   ShippingSelection,
   StoreInput,
 } from "./inputs";
@@ -82,4 +84,10 @@ export interface DataRepository {
   getUserById(id: string): Promise<User | null>;
   createUser(input: Omit<User, "id" | "createdAt">): Promise<User>;
   updateUserPassword(id: string, passwordHash: string): Promise<User>;
+
+  createSession(input: SessionInput): Promise<UserSession>;
+  getSessionById(id: string): Promise<UserSession | null>;
+  deleteSession(id: string): Promise<void>;
+  deleteSessionsForUser(userId: string): Promise<void>;
+  deleteExpiredSessions(now?: string): Promise<void>;
 }

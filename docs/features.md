@@ -1,6 +1,6 @@
 # Ditta — Features y componentes
 
-- **Versión:** 1.1.0
+- **Versión:** 1.2.0
 - **Fecha:** 2026-12-09
 - **Estado:** MVP funcional completo
 
@@ -38,7 +38,7 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | Pedidos | `/admin/orders` | Todos los pedidos con contadores y filtros por estado; confirma o cancela transferencias pendientes |
 | Cupones | `/admin/coupons` | Lista, activa/desactiva, muestra vencimiento y usos; incluye toggle de **uso único** |
 | Tema | `/admin/theme` | 10 temas visuales |
-| Ajustes | `/admin/settings` | Perfil, slug, dirección, categoría, barrio, provincia, WhatsApp, email, feriados, Mercado Pago, transferencia, MiCorreo y paquete |
+| Ajustes | `/admin/settings` | Perfil, slug, dirección, categoría, barrio, provincia, WhatsApp, email, feriados, Mercado Pago (OAuth o token manual), transferencia, MiCorreo y paquete |
 | Analítica | `/admin/analytics` | Visitas, ventas, pedidos, importe, estado de pago y acceso a todos los pedidos |
 
 ### 1.3 Plataforma (`/tienda-admin`)
@@ -54,13 +54,17 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 ### 1.4 Autenticación
 
 - Registro de tienda en `/register` con foto opcional y primeros productos.
-- Login/logout con sesión por cookie y roles `platform` y `store`.
-- Contraseñas hasheadas; sesión firmada con `SESSION_SECRET`.
+- Login/logout con sesión persistente en base y roles `platform` y `store`.
+- Contraseñas hasheadas con scrypt; sesiones de 24 h con token opaco, hash HMAC y
+  revocación en logout.
 - Límite de trial aplicado en registro y altas.
 
 ### 1.5 Pagos y pedidos
 
 - **Mercado Pago Checkout Pro** por tienda (token propio).
+- **OAuth de Mercado Pago:** conexión desde Ajustes con “Conectar con Mercado
+  Pago”, state firmado, tokens cifrados y renovación automática del access
+  token. El token manual sigue disponible como alternativa.
 - **Transferencia bancaria** con alias y descuento porcentual opcional.
 - Confirmación de transferencia desde `/admin/orders` con flujo atómico de pago.
 - Cancelación de transferencias pendientes: libera turnos sin descontar stock ni
@@ -257,7 +261,8 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | Ubicaciones y directorio | `locations.ts`, `store-directory.ts`, `store-directory-server.ts` |
 | Temas | `themes.ts` |
 | Imágenes y storage | `images.ts`, `storage.ts` |
-| Mercado Pago | `mercadopago.ts` |
+| Mercado Pago | `mercadopago.ts`, `mercadopago-oauth.ts`, `mercadopago-token.ts` |
+| Secretos | `secret-box.ts` |
 | MiCorreo | `micorreo.ts`, `micorreo-server.ts`, `shipping.ts` |
 | Instagram | `instagram.ts` |
 | Pedidos | `order-draft.ts` |

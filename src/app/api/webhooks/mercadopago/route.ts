@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import {
+  getOrder,
   getStoreById,
   markOrderFailed,
   markOrderPaid,
 } from "@/lib/data/db";
 import { afterOrderPaid } from "@/lib/micorreo-server";
+import { getValidMpToken } from "@/lib/mercadopago-token";
 
 interface PaymentPayload {
   id?: string | number;
@@ -42,7 +44,12 @@ export async function POST(request: Request) {
   }
 
   const store = await getStoreById(storeId);
-  if (!store?.mpAccessToken) {
+  if (!store) {
+    return NextResponse.json({ ok: true, ignored: true });
+  }
+
+  const accessToken = await getValidMpToken(store);
+  if (!accessToken) {
     return NextResponse.json({ ok: true, ignored: true });
   }
 
@@ -50,7 +57,7 @@ export async function POST(request: Request) {
     const response = await fetch(
       `https://api.mercadopago.com/v1/payments/${encodeURIComponent(paymentId)}`,
       {
-        headers: { Authorization: `Bearer ${store.mpAccessToken}` },
+        headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       },
     );
@@ -66,11 +73,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, ignored: true });
     }
 
+    // El webhook identifica la tienda por query string. El pedido referenciado
+    // por el pago debe pertenecer a esa misma tienda: nunca se confía en el
+    // external_reference por sí solo.
+    const order = await getOrder(payment.external_reference);
+    if (!order || order.storeId !== store.id) {
+      console.error("mercadopago webhook order/store mismatch", {
+        storeId: store.id,
+        orderId: payment.external_reference,
+      });
+      return NextResponse.json({ ok: true, ignored: true });
+    }
+
     if (payment.status === "approved") {
-      await markOrderPaid(payment.external_reference);
-      await afterOrderPaid(payment.external_reference);
+      await markOrderPaid(order.id);
+      await afterOrderPaid(order.id);
     } else if (payment.status === "rejected" || payment.status === "cancelled") {
-      await markOrderFailed(payment.external_reference);
+      await markOrderFailed(order.id);
     }
 
     return NextResponse.json({ ok: true });

@@ -4,6 +4,7 @@ import {
   mapOrder,
   mapProduct,
   mapReservation,
+  mapSession,
   mapStore,
   mapUser,
   mapVisit,
@@ -11,6 +12,7 @@ import {
   toCouponPatch,
   toProductInsert,
   toProductPatch,
+  toSessionInsert,
   toStoreInsert,
   toStorePatch,
   toUserInsert,
@@ -18,6 +20,7 @@ import {
   type OrderRow,
   type ProductRow,
   type ReservationRow,
+  type SessionRow,
   type StoreRow,
   type UserRow,
   type VisitRow,
@@ -43,6 +46,12 @@ const storeRow: StoreRow = {
   theme_id: "wine",
   instagram_token: null,
   mp_access_token: null,
+  mp_refresh_token: null,
+  mp_user_id: null,
+  mp_token_expires_at: null,
+  mp_scope: null,
+  mp_connected_at: null,
+  mp_connection_status: null,
   transfer_alias: "ditta.demo",
   transfer_discount_percent: 10,
   status: "active",
@@ -183,6 +192,12 @@ describe("mapStore", () => {
       themeId: "wine",
       instagramToken: null,
       mpAccessToken: null,
+      mpRefreshToken: null,
+      mpUserId: null,
+      mpTokenExpiresAt: null,
+      mpScope: null,
+      mpConnectedAt: null,
+      mpConnectionStatus: null,
       transferAlias: "ditta.demo",
       transferDiscountPercent: 10,
       status: "active",
@@ -584,5 +599,49 @@ describe("toUserInsert", () => {
 
     expect(row.email).toBe("demo@ditta.app");
     expect(row.password_hash).toBe("hash");
+  });
+});
+
+describe("mapSession y toSessionInsert", () => {
+  const sessionRow: SessionRow = {
+    id: "hash-del-token",
+    user_id: "user-1",
+    email: "demo@ditta.app",
+    role: "store",
+    store_id: "store-1",
+    created_at: "2026-12-10T12:00:00.000Z",
+    expires_at: "2026-12-11T12:00:00.000Z",
+  };
+
+  it("mapea la sesión persistida", () => {
+    expect(mapSession(sessionRow)).toEqual({
+      id: "hash-del-token",
+      userId: "user-1",
+      email: "demo@ditta.app",
+      role: "store",
+      storeId: "store-1",
+      createdAt: "2026-12-10T12:00:00.000Z",
+      expiresAt: "2026-12-11T12:00:00.000Z",
+    });
+  });
+
+  it("convierte la sesión al formato de inserción", () => {
+    const row = toSessionInsert({
+      id: "hash-del-token",
+      userId: "user-1",
+      email: "demo@ditta.app",
+      role: "store",
+      storeId: "store-1",
+      expiresAt: "2026-12-11T12:00:00.000Z",
+    });
+
+    expect(row).toEqual({
+      id: "hash-del-token",
+      user_id: "user-1",
+      email: "demo@ditta.app",
+      role: "store",
+      store_id: "store-1",
+      expires_at: "2026-12-11T12:00:00.000Z",
+    });
   });
 });

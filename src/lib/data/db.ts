@@ -63,3 +63,9 @@ export const findUserByEmail = backend.findUserByEmail;
 export const getUserById = backend.getUserById;
 export const createUser = backend.createUser;
 export const updateUserPassword = backend.updateUserPassword;
+
+export const createSession = backend.createSession;
+export const getSessionById = backend.getSessionById;
+export const deleteSession = backend.deleteSession;
+export const deleteSessionsForUser = backend.deleteSessionsForUser;
+export const deleteExpiredSessions = backend.deleteExpiredSessions;

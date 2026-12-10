@@ -33,6 +33,14 @@ create table if not exists public.stores (
   theme_id text not null default 'original',
   instagram_token text,
   mp_access_token text,
+  mp_refresh_token text,
+  mp_user_id text,
+  mp_token_expires_at timestamptz,
+  mp_scope text,
+  mp_connected_at timestamptz,
+  mp_connection_status text
+    constraint stores_mp_connection_status_check
+    check (mp_connection_status in ('connected', 'expired', 'revoked')),
   transfer_alias text,
   transfer_discount_percent integer not null default 0
     check (transfer_discount_percent >= 0 and transfer_discount_percent <= 100),
@@ -78,7 +86,19 @@ alter table public.stores
   add column if not exists package_weight_grams integer not null default 1000,
   add column if not exists package_height_cm integer not null default 20,
   add column if not exists package_width_cm integer not null default 20,
-  add column if not exists package_length_cm integer not null default 20;
+  add column if not exists package_length_cm integer not null default 20,
+  add column if not exists mp_refresh_token text,
+  add column if not exists mp_user_id text,
+  add column if not exists mp_token_expires_at timestamptz,
+  add column if not exists mp_scope text,
+  add column if not exists mp_connected_at timestamptz,
+  add column if not exists mp_connection_status text;
+
+alter table public.stores
+  drop constraint if exists stores_mp_connection_status_check;
+alter table public.stores
+  add constraint stores_mp_connection_status_check
+  check (mp_connection_status in ('connected', 'expired', 'revoked'));
 
 alter table public.stores
   drop constraint if exists stores_mi_correo_environment_check;
@@ -244,6 +264,25 @@ create table if not exists public.visits (
 
 create index if not exists visits_store_idx on public.visits (store_id);
 
+-- Sesiones persistentes. `id` es el HMAC-SHA256 del token de la cookie:
+-- la base nunca guarda el token crudo. Expiran a las 24 horas y se eliminan
+-- al cerrar sesión.
+create table if not exists public.sessions (
+  id text primary key,
+  user_id uuid not null references public.users (id) on delete cascade,
+  email text not null,
+  role text not null check (role in ('platform', 'store')),
+  store_id uuid references public.stores (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+
+create index if not exists sessions_user_id_idx
+  on public.sessions (user_id);
+
+create index if not exists sessions_expires_at_idx
+  on public.sessions (expires_at);
+
 -- Supabase Storage: bucket público para fotos de perfil e imágenes de ítems.
 -- La carga la hace el servidor con la service role key; la lectura es pública.
 insert into storage.buckets (id, name, public)
@@ -259,6 +298,7 @@ alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.reservations enable row level security;
 alter table public.visits enable row level security;
+alter table public.sessions enable row level security;
 
 -- Privilegios de tabla. Las políticas RLS solas no alcanzan: PostgreSQL exige
 -- además el GRANT. El backend usa service_role (omite RLS); el catálogo público
@@ -272,6 +312,7 @@ grant select on public.products to anon, authenticated;
 -- de tabla los expondría a cualquiera con la anon key, así que se revoca el
 -- SELECT general y se concede solo el catálogo público, columna por columna.
 revoke all on public.stores from anon, authenticated;
+revoke all on public.sessions from anon, authenticated;
 grant select (
   id,
   slug,
