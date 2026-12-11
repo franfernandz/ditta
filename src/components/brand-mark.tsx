@@ -19,7 +19,7 @@ export function BrandMark({
       className={`flex shrink-0 items-center justify-center overflow-hidden bg-[var(--brand-surface)] ring-1 ring-[var(--brand-border)] ${SIZES[size].box} ${className}`}
     >
       <img
-        src="/ditta_perfil.png"
+        src="/ditta_perfil.webp"
         alt=""
         width={256}
         height={256}

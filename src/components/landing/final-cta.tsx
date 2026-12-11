@@ -49,7 +49,7 @@ export function FinalCta() {
 
         <div className="flex justify-center lg:justify-end">
           <img
-            src="/ditta_register.png"
+            src="/ditta_register.webp"
             alt="Ditta tomando nota para crear tu tienda"
             width={800}
             height={1200}

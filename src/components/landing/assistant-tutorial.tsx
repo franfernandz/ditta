@@ -122,7 +122,7 @@ export function AssistantTutorial() {
           </h3>
           <div className="flex justify-center">
             <img
-              src="/ditta_introduction.png"
+              src="/ditta_introduction.webp"
               alt="Ditta, la asistenta de tu tienda"
               width={800}
               height={1200}

@@ -123,7 +123,7 @@ export default async function HomePage() {
             <div className="h-full w-full rounded-[2.5rem] bg-gradient-to-br from-[#f887de]/25 via-white to-[#ddfff7] blur-2xl" />
           </Parallax>
           <img
-            src="/ditta_feria_hero.png"
+            src="/ditta_feria_hero.webp"
             alt="Puesto de Ditta en una feria"
             width={1312}
             height={1199}
