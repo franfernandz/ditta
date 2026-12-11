@@ -1,6 +1,6 @@
 export type StoreStatus = "pending" | "active" | "suspended";
 export type StorePlan = "trial" | "pro";
-export type ProductType = "product" | "service";
+export type ProductType = "product" | "service" | "digital";
 export type ProductStatus = "draft" | "active" | "archived";
 export type OrderStatus = "pending_payment" | "paid" | "failed" | "cancelled";
 export type PaymentMethod = "mercadopago" | "transfer";
@@ -111,6 +111,11 @@ export interface Product {
   stock: number;
   imageUrl: string | null;
   type: ProductType;
+  /** Archivo privado del producto digital (bucket `ditta-digital`). */
+  digitalFileName?: string | null;
+  digitalFilePath?: string | null;
+  digitalFileSize?: number | null;
+  digitalFileType?: string | null;
   calendarEnabled: boolean;
   durationMinutes: number;
   capacityPerSlot: number;
@@ -141,6 +146,11 @@ export interface OrderItem {
   unitPriceCents: number;
   reservationId: string | null;
   slotLabel: string | null;
+  /** Snapshot del archivo digital al momento de la compra. */
+  digitalFileName?: string | null;
+  digitalFilePath?: string | null;
+  digitalFileSize?: number | null;
+  digitalFileType?: string | null;
 }
 
 export interface Order {

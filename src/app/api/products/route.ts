@@ -3,6 +3,11 @@ import { createProduct } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
 import { normalizeAvailability } from "@/lib/availability";
 import {
+  normalizeProductType,
+  readDigitalMetadata,
+  type DigitalMetadata,
+} from "@/lib/product-digital";
+import {
   assertCanAddProduct,
   isTrialLimitError,
 } from "@/lib/trial-server";
@@ -24,7 +29,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const type = body.type === "service" ? "service" : "product";
+    const type = normalizeProductType(body.type) ?? "product";
     const priceCents = Math.max(
       0,
       Math.round(Number(body.priceCents ?? 0) || 0),
@@ -36,6 +41,15 @@ export async function POST(request: Request) {
       ? (body.status as "draft" | "active" | "archived")
       : "active";
 
+    let digital: DigitalMetadata | null = null;
+    if (type === "digital") {
+      const result = readDigitalMetadata(body, session.storeId);
+      if ("error" in result) {
+        return NextResponse.json({ error: result.error }, { status: 400 });
+      }
+      digital = result.value;
+    }
+
     await assertCanAddProduct(session.storeId);
 
     const product = await createProduct({
@@ -43,9 +57,10 @@ export async function POST(request: Request) {
       name,
       description: String(body.description ?? "").trim(),
       priceCents,
-      stock,
+      stock: type === "digital" ? 0 : stock,
       imageUrl: String(body.imageUrl ?? "").trim() || null,
       type,
+      ...(digital ?? {}),
       calendarEnabled: type === "service" && Boolean(body.calendarEnabled),
       durationMinutes: Math.max(
         15,

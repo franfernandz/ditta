@@ -12,6 +12,9 @@ export function addCartItem(items: CartItem[], next: CartItem): CartItem[] {
 
   if (!existing) return [...items, next];
 
+  // Un producto digital se compra una sola vez por pedido.
+  if (next.type === "digital") return items;
+
   return items.map((item) =>
     cartItemKey(item.productId, item.slotLabel) === key
       ? { ...item, quantity: item.quantity + next.quantity }
@@ -32,7 +35,7 @@ export function updateCartQuantity(
   return items.map((item) =>
     cartItemKey(item.productId, item.slotLabel) ===
     cartItemKey(productId, slotLabel)
-      ? { ...item, quantity }
+      ? { ...item, quantity: item.type === "digital" ? 1 : quantity }
       : item,
   );
 }

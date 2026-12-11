@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   createOrder,
+  getProduct,
   getStoreBySlug,
   markOrderFailed,
   setOrderPreference,
@@ -117,13 +118,21 @@ export async function POST(request: Request) {
       slotLabel: item.slotLabel,
     }));
 
+    // El envío solo se cotiza si el carrito tiene al menos un ítem físico.
+    const resolvedProducts = await Promise.all(
+      normalizedItems.map((item) => getProduct(item.productId)),
+    );
+    const physicalItems = normalizedItems.filter(
+      (_item, index) => resolvedProducts[index]?.type !== "digital",
+    );
+
     let shipping = null;
 
-    if (isMiCorreoConfigured(store)) {
+    if (isMiCorreoConfigured(store) && physicalItems.length > 0) {
       shipping = await revalidateShipping(
         store,
         body.shipping ?? {},
-        shippingUnits(normalizedItems),
+        shippingUnits(physicalItems),
       );
     }
 

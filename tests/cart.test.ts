@@ -49,6 +49,15 @@ describe("addCartItem", () => {
     addCartItem(original, makeCartItem());
     expect(original).toHaveLength(1);
   });
+
+  it("no duplica un producto digital ya agregado", () => {
+    const result = addCartItem(
+      [makeCartItem({ type: "digital" })],
+      makeCartItem({ type: "digital", quantity: 1 }),
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0].quantity).toBe(1);
+  });
 });
 
 describe("updateCartQuantity", () => {
@@ -65,6 +74,12 @@ describe("updateCartQuantity", () => {
     const items = [makeCartItem({ productId: "a" })];
     expect(updateCartQuantity(items, "a", null, 0)).toHaveLength(0);
     expect(updateCartQuantity(items, "a", null, -3)).toHaveLength(0);
+  });
+
+  it("mantiene la cantidad digital en 1", () => {
+    const items = [makeCartItem({ type: "digital" })];
+    const result = updateCartQuantity(items, "prod-1", null, 5);
+    expect(result[0].quantity).toBe(1);
   });
 });
 

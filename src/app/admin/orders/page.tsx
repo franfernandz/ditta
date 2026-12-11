@@ -161,6 +161,10 @@ export default async function AdminOrdersPage({
                 const status = ORDER_STATUS_LABELS[order.status];
                 const isTransfer = order.paymentMethod === "transfer";
                 const canReview = isTransfer && order.status === "pending_payment";
+                const paidByTransfer = isTransfer && order.status === "paid";
+                const hasDigital = order.items.some((item) =>
+                  Boolean(item.digitalFilePath),
+                );
                 return (
                   <tr key={order.id}>
                     <td className="px-4 py-3 font-medium">
@@ -177,6 +181,24 @@ export default async function AdminOrdersPage({
                       <span className="ml-2 text-xs font-normal text-neutral-500">
                         {order.items.length} ítems
                       </span>
+                      {hasDigital ? (
+                        <span
+                          className={
+                            paidByTransfer
+                              ? "ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800"
+                              : "ml-2 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700"
+                          }
+                          title={
+                            paidByTransfer
+                              ? "Pedido con productos digitales pagado por transferencia"
+                              : "Pedido con productos digitales"
+                          }
+                        >
+                          {paidByTransfer
+                            ? "Digital · Transferencia"
+                            : "Digital"}
+                        </span>
+                      ) : null}
                       {order.shipping ? (
                         <span className="ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700">
                           {order.shipping.importedAt

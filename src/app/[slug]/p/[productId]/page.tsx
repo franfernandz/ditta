@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarClock, Package } from "lucide-react";
+import { ArrowLeft, CalendarClock, FileDown, Package } from "lucide-react";
 import { getProduct, getStoreBySlug } from "@/lib/data/db";
 import { formatARS } from "@/lib/currency";
 import { AddToCartPanel } from "@/components/store/add-to-cart-panel";
@@ -22,7 +22,8 @@ export default async function ProductPage({
     notFound();
   }
 
-  const soldOut = product.stock <= 0;
+  const isDigital = product.type === "digital";
+  const soldOut = !isDigital && product.stock <= 0;
 
   return (
     <main className="container-page py-8 sm:py-12">
@@ -47,6 +48,8 @@ export default async function ProductPage({
             <div className="flex aspect-square items-center justify-center bg-gradient-to-br from-neutral-100 via-white to-neutral-200">
               {product.type === "service" ? (
                 <CalendarClock className="h-16 w-16 text-neutral-300" />
+              ) : isDigital ? (
+                <FileDown className="h-16 w-16 text-neutral-300" />
               ) : (
                 <Package className="h-16 w-16 text-neutral-300" />
               )}
@@ -56,8 +59,18 @@ export default async function ProductPage({
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600">
-              {product.type === "service" ? "Servicio" : "Producto"}
+            <span
+              className={
+                isDigital
+                  ? "rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700"
+                  : "rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600"
+              }
+            >
+              {product.type === "service"
+                ? "Servicio"
+                : isDigital
+                  ? "Producto digital"
+                  : "Producto"}
             </span>
             {product.type === "service" && product.calendarEnabled ? (
               <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600">
@@ -81,7 +94,11 @@ export default async function ProductPage({
               {formatARS(product.priceCents)}
             </span>
             <span className="text-sm text-neutral-500">
-              {soldOut ? "Sin stock disponible" : `${product.stock} disponibles`}
+              {isDigital
+                ? "Descarga al confirmar el pago"
+                : soldOut
+                  ? "Sin stock disponible"
+                  : `${product.stock} disponibles`}
             </span>
           </div>
 
@@ -90,10 +107,14 @@ export default async function ProductPage({
           </div>
 
           <div className="mt-6 rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">
-            <p className="font-medium text-neutral-800">Entrega</p>
+            <p className="font-medium text-neutral-800">
+              {isDigital ? "Descarga" : "Entrega"}
+            </p>
             <p className="mt-1">
-              {store.deliveryNotes ??
-                "La tienda coordina la entrega o el retiro directamente con vos."}
+              {isDigital
+                ? "Cuando se confirme el pago, el enlace de descarga aparece en el detalle de tu pedido."
+                : (store.deliveryNotes ??
+                  "La tienda coordina la entrega o el retiro directamente con vos.")}
             </p>
           </div>
         </div>

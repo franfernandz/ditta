@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, Truck, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Download, Truck, XCircle } from "lucide-react";
 import { getOrder, getStoreBySlug } from "@/lib/data/db";
 import { formatARS } from "@/lib/currency";
 import { formatStoreDateTime } from "@/lib/dates";
@@ -63,6 +63,10 @@ export default async function OrderPage({
     order.status === "pending_payment" && isTransfer
       ? "Para completar el pedido, transferí el total al alias de la tienda. Cuando reciba el pago, va a confirmar la compra."
       : meta.description;
+
+  const digitalItems = order.items.filter((item) => item.digitalFilePath);
+  const allDigital =
+    order.items.length > 0 && digitalItems.length === order.items.length;
 
   return (
     <main className="container-page max-w-3xl py-8 sm:py-12">
@@ -135,6 +139,41 @@ export default async function OrderPage({
           </div>
         ) : null}
 
+        {digitalItems.length > 0 ? (
+          <div className="mt-5 rounded-2xl border border-violet-200 bg-violet-50 p-4">
+            <p className="flex items-center gap-2 text-sm font-semibold text-violet-900">
+              <Download className="h-4 w-4" />
+              Descargas digitales
+            </p>
+            {order.status === "paid" ? (
+              <>
+                <p className="mt-1 text-sm text-violet-800">
+                  Ya podés descargar los archivos de tu compra.
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {digitalItems.map((item) => (
+                    <li key={item.id}>
+                      <a
+                        href={`/api/orders/${order.id}/download/${item.id}`}
+                        className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-violet-900 shadow-sm hover:bg-violet-100"
+                      >
+                        <Download className="h-4 w-4" />
+                        {item.digitalFileName ?? item.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-violet-800">
+                {order.status === "pending_payment"
+                  ? "Los enlaces de descarga se habilitan cuando se confirma el pago."
+                  : "Este pedido no tiene descargas disponibles."}
+              </p>
+            )}
+          </div>
+        ) : null}
+
         <div className="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
           {order.items.map((item) => (
             <div
@@ -142,8 +181,15 @@ export default async function OrderPage({
               className="flex items-start justify-between gap-3 py-3 text-sm"
             >
               <div>
-                <p className="font-medium">
-                  {item.name} × {item.quantity}
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  <span>
+                    {item.name} × {item.quantity}
+                  </span>
+                  {item.digitalFilePath ? (
+                    <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700">
+                      Digital
+                    </span>
+                  ) : null}
                 </p>
                 {item.slotLabel ? (
                   <p className="text-xs text-neutral-500">
@@ -270,9 +316,11 @@ export default async function OrderPage({
             ) : (
               <>
                 <p className="mt-1 text-neutral-600">
-                  {order.deliveryNotes ||
-                    store.deliveryNotes ||
-                    "La tienda coordina la entrega con vos."}
+                  {allDigital
+                    ? "Producto digital: la descarga se hace desde esta misma página."
+                    : order.deliveryNotes ||
+                      store.deliveryNotes ||
+                      "La tienda coordina la entrega con vos."}
                 </p>
                 <p className="mt-2 text-xs text-neutral-500">
                   Creado el {formatStoreDateTime(order.createdAt)} (GMT-3)

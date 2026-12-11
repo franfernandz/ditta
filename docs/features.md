@@ -21,10 +21,10 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 | Directorio completo | `/tiendas` | Todas las tiendas activas con filtros por URL (`q`, `categoria`, `provincia`, `barrio`) y mapa |
 | Mapa | `/` y `/tiendas` | Leaflet + OpenStreetMap; un marcador por local con fallback determinístico si no hay coordenadas |
 | Tienda pública | `/[slug]` | Perfil, catálogo, servicios, WhatsApp, email e Instagram opcional |
-| Producto / servicio | `/[slug]/p/[productId]` | Detalle, stock, precio, selector de turno y agregar al carrito |
-| Carrito | Drawer global | Persistencia en el navegador, cantidades y totales |
+| Producto / servicio | `/[slug]/p/[productId]` | Detalle, stock, precio, selector de turno, agregar al carrito; los digitales muestran el archivo y la descarga al pagar |
+| Carrito | Drawer global | Persistencia en el navegador, cantidades y totales; los digitales se limitan a 1 |
 | Checkout invitado | `/[slug]/checkout` | Sin cuenta, cupón, transferencia o Mercado Pago, envío y pedidos de $0 |
-| Pedido | `/[slug]/order/[orderId]` | Estado, ítems, subtotal, descuentos, envío y datos de entrega |
+| Pedido | `/[slug]/order/[orderId]` | Estado, ítems, subtotal, descuentos, envío, datos de entrega y descargas digitales al confirmar el pago |
 | Instagram | Tienda | Feed opcional si la tienda conectó su token |
 | WhatsApp | Tienda | Botón directo con mensaje |
 | Visitas | Tienda | Tracking por sesión para la analítica de la tienda |
@@ -35,8 +35,8 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 |---|---|---|
 | Ditta (asistente) | `/admin` + `assistant-chat` | Crea/edita productos y servicios, precios, stock, descripciones, disponibilidad, temas, cupones, feriados y consulta métricas; propone acciones, pide confirmación y permite deshacer |
 | Primeros pasos | `/admin` + `onboarding-checklist` | Checklist con progreso: perfil, primer producto, cobros y primera venta |
-| Productos | `/admin/products` | Alta, edición, archivo con deshacer, restauración, imagen, stock, precio, disponibilidad semanal y calendario |
-| Pedidos | `/admin/orders` | Todos los pedidos con contadores y filtros por estado; confirma o cancela transferencias pendientes |
+| Productos | `/admin/products` | Alta, edición, archivo con deshacer, restauración, imagen, stock, precio, disponibilidad semanal y calendario; los digitales suben su archivo |
+| Pedidos | `/admin/orders` | Todos los pedidos con contadores y filtros por estado; badge **Digital** / **Digital · Transferencia**; confirma o cancela transferencias pendientes |
 | Cupones | `/admin/coupons` | Lista, activa/desactiva, muestra vencimiento y usos; incluye toggle de **uso único** |
 | Tema | `/admin/theme` | 10 temas visuales |
 | Ajustes | `/admin/settings` | Perfil, slug, dirección, categoría, barrio, provincia, WhatsApp, email, feriados, Mercado Pago (OAuth o token manual), transferencia, MiCorreo y paquete |
@@ -77,6 +77,9 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 - Webhook de Mercado Pago y sincronización manual del estado.
 - Pago simulado en modo demo.
 - Descuento de stock, confirmación de turnos y consumo de cupón solo al pagar.
+- **Productos digitales:** el archivo privado se entrega por
+  `GET /api/orders/[id]/download/[itemId]` solo con el pedido pagado; no
+  descuentan stock y un carrito solo digital no cotiza envío.
 - Estados: `pending_payment`, `paid`, `failed`, `cancelled`.
 
 ### 1.6 Cupones
@@ -122,6 +125,8 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 - Vista previa, reemplazo y eliminación.
 - Supabase Storage en producción; `.data/uploads` en modo local.
 - Foto de perfil en registro y alta de plataforma.
+- Archivos digitales (PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, CSV, TXT o ZIP de
+  hasta 10 MB) en el bucket privado `ditta-digital`; en local, `.data/digital`.
 
 ### 1.11 Persistencia y datos
 
@@ -133,7 +138,7 @@ envíos y un asistente propio llamado **Ditta**. Corre sobre Next.js 15 + React 
 
 ### 1.12 Calidad y operación
 
-- Vitest: **30 archivos, 383 tests**.
+- Vitest: **34 archivos, 431 tests**.
 - `npx tsc --noEmit` y `npm run build` sin errores.
 - `npm run audit` (0 vulnerabilidades), `npm run verify:supabase`,
   `npm run prune` y `npm run load:smoke`.

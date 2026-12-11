@@ -70,6 +70,16 @@ Agrega índices compuestos para las consultas del dashboard y de cada tienda:
 
 Es idempotente y no modifica datos.
 
+La feature de productos digitales suma:
+
+`supabase/migrations/20261213_digital_products.sql`
+
+- columnas `digital_file_name`, `digital_file_path`, `digital_file_size` y
+  `digital_file_type` en `products` y `order_items` (snapshot de la compra);
+- tipo de producto `digital` en el `check` de `products.type`;
+- bucket privado `ditta-digital` (`public = false`);
+- `ditta_mark_order_paid` sin descontar stock de productos digitales.
+
 Se aplicaron con:
 
 ```bash

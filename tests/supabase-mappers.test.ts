@@ -231,6 +231,10 @@ describe("mapProduct", () => {
       priceCents: 850000,
       stock: 12,
       imageUrl: null,
+      digitalFileName: null,
+      digitalFilePath: null,
+      digitalFileSize: null,
+      digitalFileType: null,
       type: "service",
       calendarEnabled: true,
       durationMinutes: 90,
@@ -240,6 +244,24 @@ describe("mapProduct", () => {
       createdAt: "2026-11-01T12:00:00.000Z",
       updatedAt: "2026-11-02T12:00:00.000Z",
     });
+  });
+
+  it("convierte el archivo de un producto digital", () => {
+    const product = mapProduct({
+      ...productRow,
+      type: "digital",
+      stock: 0,
+      digital_file_name: "guia.pdf",
+      digital_file_path: "digital/store-1/archivo.pdf",
+      digital_file_size: 2048,
+      digital_file_type: "application/pdf",
+    });
+
+    expect(product.type).toBe("digital");
+    expect(product.digitalFileName).toBe("guia.pdf");
+    expect(product.digitalFilePath).toBe("digital/store-1/archivo.pdf");
+    expect(product.digitalFileSize).toBe(2048);
+    expect(product.digitalFileType).toBe("application/pdf");
   });
 });
 
@@ -256,6 +278,10 @@ describe("mapOrder", () => {
       unitPriceCents: 850000,
       reservationId: "res-1",
       slotLabel: "10:00",
+      digitalFileName: null,
+      digitalFilePath: null,
+      digitalFileSize: null,
+      digitalFileType: null,
     });
     expect(order.status).toBe("paid");
     expect(order.paidAt).toBe("2026-11-18T14:25:00.000Z");
@@ -271,6 +297,35 @@ describe("mapOrder", () => {
 
   it("tolera pedidos sin ítems embebidos", () => {
     expect(mapOrder({ ...orderRow, order_items: null }).items).toEqual([]);
+  });
+
+  it("conserva el snapshot del archivo digital en el ítem", () => {
+    const order = mapOrder({
+      ...orderRow,
+      order_items: [
+        {
+          id: "item-2",
+          order_id: "order-1",
+          product_id: "prod-2",
+          name: "Guía PDF",
+          quantity: 1,
+          unit_price_cents: 500000,
+          reservation_id: null,
+          slot_label: null,
+          digital_file_name: "guia.pdf",
+          digital_file_path: "digital/store-1/guia.pdf",
+          digital_file_size: 4096,
+          digital_file_type: "application/pdf",
+        },
+      ],
+    });
+
+    expect(order.items[0]).toMatchObject({
+      digitalFileName: "guia.pdf",
+      digitalFilePath: "digital/store-1/guia.pdf",
+      digitalFileSize: 4096,
+      digitalFileType: "application/pdf",
+    });
   });
 
   it("mapea los datos de una transferencia bancaria", () => {
@@ -532,6 +587,32 @@ describe("toProductInsert y toProductPatch", () => {
     expect(row.availability).toEqual({ monday: ["morning"] });
   });
 
+  it("incluye el archivo digital al insertar un producto digital", () => {
+    const row = toProductInsert(
+      makeProduct({
+        type: "digital",
+        stock: 0,
+        digitalFileName: "guia.pdf",
+        digitalFilePath: "digital/store-1/guia.pdf",
+        digitalFileSize: 2048,
+        digitalFileType: "application/pdf",
+      }),
+    );
+
+    expect(row).toMatchObject({
+      type: "digital",
+      digital_file_name: "guia.pdf",
+      digital_file_path: "digital/store-1/guia.pdf",
+      digital_file_size: 2048,
+      digital_file_type: "application/pdf",
+    });
+  });
+
+  it("omite las columnas digitales en un producto físico", () => {
+    const row = toProductInsert(makeProduct());
+    expect("digital_file_path" in row).toBe(false);
+  });
+
   it("solo incluye campos presentes en el patch", () => {
     const row = toProductPatch({ priceCents: 9900, imageUrl: null });
     expect(row.price_cents).toBe(9900);
@@ -545,6 +626,34 @@ describe("toProductInsert y toProductPatch", () => {
       availability: { tuesday: ["afternoon", "noche"] } as never,
     });
     expect(row.availability).toEqual({ tuesday: ["afternoon"] });
+  });
+
+  it("incluye solo los campos digitales presentes en el patch", () => {
+    const row = toProductPatch({
+      digitalFileName: "guia.pdf",
+      digitalFilePath: "digital/store-1/guia.pdf",
+      digitalFileSize: 2048,
+      digitalFileType: "application/pdf",
+    });
+
+    expect(row).toMatchObject({
+      digital_file_name: "guia.pdf",
+      digital_file_path: "digital/store-1/guia.pdf",
+      digital_file_size: 2048,
+      digital_file_type: "application/pdf",
+    });
+  });
+
+  it("limpia el archivo digital con null en el patch", () => {
+    const row = toProductPatch({
+      digitalFileName: null,
+      digitalFilePath: null,
+      digitalFileSize: null,
+      digitalFileType: null,
+    });
+
+    expect(row.digital_file_name).toBeNull();
+    expect(row.digital_file_path).toBeNull();
   });
 });
 

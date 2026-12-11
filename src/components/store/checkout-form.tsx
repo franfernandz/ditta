@@ -107,7 +107,12 @@ export function CheckoutForm({
     setAddress((current) => ({ ...current, ...patch }));
   }
 
-  const shippingUnits = items.reduce((sum, item) => sum + item.quantity, 0);
+  const hasPhysicalItems = items.some((item) => item.type !== "digital");
+  const shippingEnabled = miCorreoEnabled && hasPhysicalItems;
+  const shippingUnits = items.reduce(
+    (sum, item) => sum + (item.type === "digital" ? 0 : item.quantity),
+    0,
+  );
 
   const subtotalCents = totalCents;
   const couponDiscountCents = Math.min(
@@ -128,7 +133,7 @@ export function CheckoutForm({
     quotes.find((quote) => quote.productType === selectedProductType) ??
     quotes[0] ??
     null;
-  const shippingCents = miCorreoEnabled ? (selectedQuote?.costCents ?? 0) : 0;
+  const shippingCents = shippingEnabled ? (selectedQuote?.costCents ?? 0) : 0;
   const payableCents =
     Math.max(0, afterCouponCents - transferDiscountCents) + shippingCents;
   const requiresPayment = payableCents > 0;
@@ -137,7 +142,7 @@ export function CheckoutForm({
   const postalCodeReady = isValidPostalCode(address.postalCode);
 
   useEffect(() => {
-    if (!miCorreoEnabled) return;
+    if (!shippingEnabled) return;
 
     if (!postalCodeReady || !address.province.trim() || shippingUnits === 0) {
       setQuotes([]);
@@ -202,11 +207,11 @@ export function CheckoutForm({
     postalCodeReady,
     shippingUnits,
     storeSlug,
-    miCorreoEnabled,
+    shippingEnabled,
   ]);
 
   useEffect(() => {
-    if (!miCorreoEnabled || deliveredType !== "S" || !address.province.trim()) {
+    if (!shippingEnabled || deliveredType !== "S" || !address.province.trim()) {
       setAgencies([]);
       return;
     }
@@ -247,7 +252,7 @@ export function CheckoutForm({
     return () => {
       cancelled = true;
     };
-  }, [address.province, deliveredType, storeSlug, miCorreoEnabled]);
+  }, [address.province, deliveredType, storeSlug, shippingEnabled]);
 
   useEffect(() => {
     if (quotes.length === 0) {
@@ -363,7 +368,7 @@ export function CheckoutForm({
         }
       | undefined;
 
-    if (miCorreoEnabled) {
+    if (shippingEnabled) {
       const addressError = validateShippingAddress(address, deliveredType);
       if (addressError) {
         setError(addressError);
@@ -532,7 +537,7 @@ export function CheckoutForm({
           </div>
         </div>
 
-        {miCorreoEnabled ? (
+        {shippingEnabled ? (
           <div className="mt-6 rounded-xl border border-neutral-200 p-4">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <Truck className="h-4 w-4" />
@@ -1007,7 +1012,7 @@ export function CheckoutForm({
               <span>- {formatARS(transferDiscountCents)}</span>
             </div>
           ) : null}
-          {miCorreoEnabled ? (
+          {shippingEnabled ? (
             <div className="flex items-center justify-between text-sm">
               <span className="text-neutral-600">
                 Envío

@@ -510,7 +510,8 @@ export async function markOrderPaid(id: string): Promise<Order> {
 
   for (const item of order.items) {
     const product = db.products.find((entry) => entry.id === item.productId);
-    if (product) {
+    // Los productos digitales no manejan stock ni se agotan.
+    if (product && product.type !== "digital") {
       product.stock = Math.max(0, product.stock - item.quantity);
       product.updatedAt = now();
     }

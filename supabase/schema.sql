@@ -129,7 +129,13 @@ create table if not exists public.products (
   price_cents integer not null default 0 check (price_cents >= 0),
   stock integer not null default 0 check (stock >= 0),
   image_url text,
-  type text not null default 'product' check (type in ('product', 'service')),
+  digital_file_name text,
+  digital_file_path text,
+  digital_file_size integer
+    check (digital_file_size is null or digital_file_size > 0),
+  digital_file_type text,
+  type text not null default 'product'
+    check (type in ('product', 'service', 'digital')),
   calendar_enabled boolean not null default false,
   duration_minutes integer not null default 60 check (duration_minutes >= 15),
   capacity_per_slot integer not null default 1 check (capacity_per_slot >= 1),
@@ -156,7 +162,18 @@ alter table public.products
     "friday": ["morning", "afternoon"],
     "saturday": ["morning", "afternoon"],
     "sunday": ["morning", "afternoon"]
-  }'::jsonb;
+  }'::jsonb,
+  add column if not exists digital_file_name text,
+  add column if not exists digital_file_path text,
+  add column if not exists digital_file_size integer
+    check (digital_file_size is null or digital_file_size > 0),
+  add column if not exists digital_file_type text;
+
+alter table public.products
+  drop constraint if exists products_type_check;
+alter table public.products
+  add constraint products_type_check
+  check (type in ('product', 'service', 'digital'));
 
 create index if not exists products_store_idx on public.products (store_id);
 
@@ -237,8 +254,18 @@ create table if not exists public.order_items (
   quantity integer not null check (quantity > 0),
   unit_price_cents integer not null check (unit_price_cents >= 0),
   reservation_id uuid,
-  slot_label text
+  slot_label text,
+  digital_file_name text,
+  digital_file_path text,
+  digital_file_size integer,
+  digital_file_type text
 );
+
+alter table public.order_items
+  add column if not exists digital_file_name text,
+  add column if not exists digital_file_path text,
+  add column if not exists digital_file_size integer,
+  add column if not exists digital_file_type text;
 
 create index if not exists order_items_order_idx on public.order_items (order_id);
 
@@ -296,6 +323,13 @@ create index if not exists sessions_expires_at_idx
 insert into storage.buckets (id, name, public)
 values ('ditta-images', 'ditta-images', true)
 on conflict (id) do update set public = true;
+
+-- Bucket privado para los archivos de productos digitales. La descarga se
+-- firma por 60 segundos desde /api/orders/[id]/download/[itemId] solo si el
+-- pedido está pagado.
+insert into storage.buckets (id, name, public)
+values ('ditta-digital', 'ditta-digital', false)
+on conflict (id) do update set public = false;
 
 -- Row Level Security: el MVP accede con la service role key desde el servidor.
 alter table public.users enable row level security;
@@ -398,7 +432,8 @@ begin
       updated_at = now()
   from public.order_items oi
   where oi.order_id = p_order_id
-    and p.id = oi.product_id;
+    and p.id = oi.product_id
+    and p.type <> 'digital';
 
   update public.reservations
   set status = 'confirmed'

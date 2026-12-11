@@ -275,4 +275,92 @@ describe("buildOrderDraft", () => {
       }),
     ).toThrow("ya no está disponible");
   });
+
+  it("fuerza cantidad 1 y no descuenta stock en productos digitales", () => {
+    const product = makeProduct({
+      id: "prod-1",
+      type: "digital",
+      stock: 0,
+      priceCents: 15000,
+      digitalFileName: "guia.pdf",
+      digitalFilePath: "digital/store-1/guia.pdf",
+      digitalFileSize: 2048,
+      digitalFileType: "application/pdf",
+    });
+
+    const draft = buildOrderDraft({
+      storeId: "store-1",
+      reserveOnHolidays: true,
+      products: new Map([[product.id, product]]),
+      items: [{ productId: product.id, quantity: 5 }],
+      takenBySlot: new Map(),
+    });
+
+    expect(draft.items).toHaveLength(1);
+    expect(draft.items[0].quantity).toBe(1);
+    expect(draft.items[0]).toMatchObject({
+      digitalFileName: "guia.pdf",
+      digitalFilePath: "digital/store-1/guia.pdf",
+      digitalFileSize: 2048,
+      digitalFileType: "application/pdf",
+    });
+    expect(draft.subtotalCents).toBe(15000);
+    expect(draft.reservations).toHaveLength(0);
+  });
+
+  it("exige archivo en un producto digital", () => {
+    const product = makeProduct({
+      id: "prod-1",
+      type: "digital",
+      stock: 0,
+      digitalFilePath: null,
+    });
+
+    expect(() =>
+      buildOrderDraft({
+        storeId: "store-1",
+        reserveOnHolidays: true,
+        products: new Map([[product.id, product]]),
+        items: [{ productId: product.id, quantity: 1 }],
+        takenBySlot: new Map(),
+      }),
+    ).toThrow("no tiene un archivo disponible");
+  });
+
+  it("ignora el envío cuando el carrito es solo digital", () => {
+    const product = makeProduct({
+      id: "prod-1",
+      type: "digital",
+      stock: 0,
+      priceCents: 15000,
+      digitalFilePath: "digital/store-1/guia.pdf",
+    });
+
+    const draft = buildOrderDraft({
+      storeId: "store-1",
+      reserveOnHolidays: true,
+      products: new Map([[product.id, product]]),
+      items: [{ productId: product.id, quantity: 1 }],
+      shipping: {
+        deliveredType: "D",
+        productType: "CP",
+        productName: "Correo Argentino Clásico",
+        costCents: 120000,
+        address: {
+          streetName: "Av. Corrientes",
+          streetNumber: "1234",
+          floor: null,
+          apartment: null,
+          city: "CABA",
+          province: "CABA",
+          provinceCode: "C",
+          postalCode: "C1425ABC",
+        },
+      },
+      takenBySlot: new Map(),
+    });
+
+    expect(draft.shipping).toBeNull();
+    expect(draft.totalCents).toBe(15000);
+  });
 });

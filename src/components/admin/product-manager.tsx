@@ -17,15 +17,23 @@ import {
   type WeeklyAvailability,
 } from "@/lib/types";
 import { ImageUploader } from "@/components/admin/image-uploader";
+import {
+  DigitalFileUploader,
+  type DigitalFileValue,
+} from "@/components/admin/digital-file-uploader";
 
 interface FormState {
   name: string;
   description: string;
   price: string;
   stock: string;
-  type: "product" | "service";
+  type: "product" | "service" | "digital";
   status: "draft" | "active" | "archived";
   imageUrl: string;
+  digitalFileName: string;
+  digitalFilePath: string;
+  digitalFileSize: number;
+  digitalFileType: string;
   calendarEnabled: boolean;
   durationMinutes: string;
   capacityPerSlot: string;
@@ -41,6 +49,10 @@ function toForm(product: Product | null): FormState {
     type: product?.type ?? "product",
     status: product?.status ?? "active",
     imageUrl: product?.imageUrl ?? "",
+    digitalFileName: product?.digitalFileName ?? "",
+    digitalFilePath: product?.digitalFilePath ?? "",
+    digitalFileSize: product?.digitalFileSize ?? 0,
+    digitalFileType: product?.digitalFileType ?? "",
     calendarEnabled: product?.calendarEnabled ?? false,
     durationMinutes: String(product?.durationMinutes ?? 60),
     capacityPerSlot: String(product?.capacityPerSlot ?? 1),
@@ -95,16 +107,30 @@ export function ProductManager({ products }: { products: Product[] }) {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+
+    if (form.type === "digital" && !form.digitalFilePath) {
+      setError("Subí el archivo digital que recibirá el comprador.");
+      return;
+    }
+
     setSaving(true);
 
     const payload = {
       name: form.name,
       description: form.description,
       priceCents: parsePriceToCents(form.price),
-      stock: Number(form.stock) || 0,
+      stock: form.type === "digital" ? 0 : Number(form.stock) || 0,
       type: form.type,
       status: form.status,
       imageUrl: form.imageUrl,
+      ...(form.type === "digital"
+        ? {
+            digitalFileName: form.digitalFileName,
+            digitalFilePath: form.digitalFilePath,
+            digitalFileSize: form.digitalFileSize,
+            digitalFileType: form.digitalFileType,
+          }
+        : {}),
       calendarEnabled: form.type === "service" && form.calendarEnabled,
       durationMinutes: Number(form.durationMinutes) || 60,
       capacityPerSlot: Number(form.capacityPerSlot) || 1,
@@ -200,8 +226,18 @@ export function ProductManager({ products }: { products: Product[] }) {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium">{product.name}</p>
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600">
-                      {product.type === "service" ? "Servicio" : "Producto"}
+                    <span
+                      className={
+                        product.type === "digital"
+                          ? "rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-700"
+                          : "rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] text-neutral-600"
+                      }
+                    >
+                      {product.type === "service"
+                        ? "Servicio"
+                        : product.type === "digital"
+                          ? "Digital"
+                          : "Producto"}
                     </span>
                     {product.calendarEnabled ? (
                       <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] text-sky-700">
@@ -224,7 +260,9 @@ export function ProductManager({ products }: { products: Product[] }) {
                       {formatARS(product.priceCents)}
                     </p>
                     <p className="text-xs text-neutral-500">
-                      Stock {product.stock}
+                      {product.type === "digital"
+                        ? "Descarga digital"
+                        : `Stock ${product.stock}`}
                     </p>
                   </div>
                   <div className="flex gap-1">
@@ -325,21 +363,28 @@ export function ProductManager({ products }: { products: Product[] }) {
                     Usá 0 para un producto o servicio gratuito.
                   </p>
                 </div>
-                <div>
-                  <label htmlFor="p-stock" className="label">
-                    Stock
-                  </label>
-                  <input
-                    id="p-stock"
-                    type="number"
-                    min={0}
-                    className="input"
-                    value={form.stock}
-                    onChange={(event) =>
-                      setForm({ ...form, stock: event.target.value })
-                    }
-                  />
-                </div>
+                {form.type !== "digital" ? (
+                  <div>
+                    <label htmlFor="p-stock" className="label">
+                      Stock
+                    </label>
+                    <input
+                      id="p-stock"
+                      type="number"
+                      min={0}
+                      className="input"
+                      value={form.stock}
+                      onChange={(event) =>
+                        setForm({ ...form, stock: event.target.value })
+                      }
+                    />
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-800">
+                    Los productos digitales no manejan stock: se pueden vender
+                    sin límite.
+                  </div>
+                )}
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -351,15 +396,20 @@ export function ProductManager({ products }: { products: Product[] }) {
                     id="p-type"
                     className="input"
                     value={form.type}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const type = event.target.value as FormState["type"];
                       setForm({
                         ...form,
-                        type: event.target.value as "product" | "service",
-                      })
-                    }
+                        type,
+                        calendarEnabled:
+                          type === "service" && form.calendarEnabled,
+                        stock: type === "digital" ? "0" : form.stock,
+                      });
+                    }}
                   >
                     <option value="product">Producto</option>
                     <option value="service">Servicio</option>
+                    <option value="digital">Producto digital</option>
                   </select>
                 </div>
                 <div>
@@ -389,6 +439,30 @@ export function ProductManager({ products }: { products: Product[] }) {
                 value={form.imageUrl}
                 onChange={(value) => setForm({ ...form, imageUrl: value })}
               />
+
+              {form.type === "digital" ? (
+                <DigitalFileUploader
+                  value={
+                    form.digitalFilePath
+                      ? {
+                          name: form.digitalFileName,
+                          path: form.digitalFilePath,
+                          size: form.digitalFileSize,
+                          type: form.digitalFileType,
+                        }
+                      : null
+                  }
+                  onChange={(value: DigitalFileValue | null) =>
+                    setForm({
+                      ...form,
+                      digitalFileName: value?.name ?? "",
+                      digitalFilePath: value?.path ?? "",
+                      digitalFileSize: value?.size ?? 0,
+                      digitalFileType: value?.type ?? "",
+                    })
+                  }
+                />
+              ) : null}
 
               {form.type === "service" ? (
                 <div className="rounded-xl border border-neutral-200 p-4">

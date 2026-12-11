@@ -8,7 +8,7 @@ import type { Product } from "@/lib/types";
 export function QuickAddButton({ product }: { product: Product }) {
   const { add } = useCart();
   const [added, setAdded] = useState(false);
-  const soldOut = product.stock <= 0;
+  const soldOut = product.type !== "digital" && product.stock <= 0;
 
   function onClick() {
     add({

@@ -53,72 +53,86 @@ export function CartDrawer({ storeSlug }: { storeSlug: string }) {
             </div>
           ) : (
             <ul className="space-y-4">
-              {items.map((item) => (
-                <li
-                  key={`${item.productId}-${item.slotLabel ?? "no-slot"}`}
-                  className="rounded-2xl border border-neutral-200 p-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium">{item.name}</p>
-                      {item.slotLabel ? (
-                        <p className="mt-0.5 text-xs text-neutral-500">
-                          Turno: {item.slotLabel}
+              {items.map((item) => {
+                const isDigital = item.type === "digital";
+                return (
+                  <li
+                    key={`${item.productId}-${item.slotLabel ?? "no-slot"}`}
+                    className="rounded-2xl border border-neutral-200 p-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-medium">{item.name}</p>
+                        {item.slotLabel ? (
+                          <p className="mt-0.5 text-xs text-neutral-500">
+                            Turno: {item.slotLabel}
+                          </p>
+                        ) : null}
+                        {isDigital ? (
+                          <p className="mt-0.5 text-xs text-violet-700">
+                            Producto digital · 1 archivo
+                          </p>
+                        ) : null}
+                        <p className="mt-1 text-sm text-neutral-600">
+                          {formatARS(item.priceCents)} c/u
                         </p>
-                      ) : null}
-                      <p className="mt-1 text-sm text-neutral-600">
-                        {formatARS(item.priceCents)} c/u
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => remove(item.productId, item.slotLabel)}
+                        className="rounded-lg p-1.5 text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                        aria-label={`Quitar ${item.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between">
+                      {isDigital ? (
+                        <span className="text-xs text-neutral-500">
+                          Un archivo por producto
+                        </span>
+                      ) : (
+                        <div className="flex items-center rounded-xl border border-neutral-200">
+                          <button
+                            type="button"
+                            className="p-2 text-neutral-600 hover:bg-neutral-50"
+                            aria-label={`Restar una unidad de ${item.name}`}
+                            onClick={() =>
+                              setQuantity(
+                                item.productId,
+                                item.slotLabel,
+                                item.quantity - 1,
+                              )
+                            }
+                          >
+                            <Minus className="h-4 w-4" />
+                          </button>
+                          <span className="w-9 text-center text-sm font-medium">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            className="p-2 text-neutral-600 hover:bg-neutral-50"
+                            aria-label={`Sumar una unidad de ${item.name}`}
+                            onClick={() =>
+                              setQuantity(
+                                item.productId,
+                                item.slotLabel,
+                                item.quantity + 1,
+                              )
+                            }
+                          >
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                      <p className="text-sm font-semibold">
+                        {formatARS(item.priceCents * item.quantity)}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => remove(item.productId, item.slotLabel)}
-                      className="rounded-lg p-1.5 text-neutral-400 hover:bg-red-50 hover:text-red-600"
-                      aria-label={`Quitar ${item.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <div className="flex items-center rounded-xl border border-neutral-200">
-                      <button
-                        type="button"
-                        className="p-2 text-neutral-600 hover:bg-neutral-50"
-                        aria-label={`Restar una unidad de ${item.name}`}
-                        onClick={() =>
-                          setQuantity(
-                            item.productId,
-                            item.slotLabel,
-                            item.quantity - 1,
-                          )
-                        }
-                      >
-                        <Minus className="h-4 w-4" />
-                      </button>
-                      <span className="w-9 text-center text-sm font-medium">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        className="p-2 text-neutral-600 hover:bg-neutral-50"
-                        aria-label={`Sumar una unidad de ${item.name}`}
-                        onClick={() =>
-                          setQuantity(
-                            item.productId,
-                            item.slotLabel,
-                            item.quantity + 1,
-                          )
-                        }
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <p className="text-sm font-semibold">
-                      {formatARS(item.priceCents * item.quantity)}
-                    </p>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

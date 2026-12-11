@@ -3,6 +3,11 @@ import { archiveProduct, getProduct, updateProduct } from "@/lib/data/db";
 import { getSession } from "@/lib/session";
 import { normalizeAvailability } from "@/lib/availability";
 import {
+  hasDigitalFields,
+  normalizeProductType,
+  readDigitalMetadata,
+} from "@/lib/product-digital";
+import {
   assertCanAddProduct,
   isTrialLimitError,
 } from "@/lib/trial-server";
@@ -49,9 +54,35 @@ export async function PATCH(
     if (typeof body.imageUrl === "string") {
       patch.imageUrl = body.imageUrl.trim() || null;
     }
-    if (body.type === "product" || body.type === "service") {
-      patch.type = body.type;
-      if (body.type === "product") patch.calendarEnabled = false;
+    const nextType = normalizeProductType(body.type) ?? product.type;
+
+    if (normalizeProductType(body.type)) {
+      patch.type = nextType;
+      if (nextType !== "service") patch.calendarEnabled = false;
+      if (nextType === "digital") patch.stock = 0;
+    }
+
+    if (nextType === "digital") {
+      if (hasDigitalFields(body)) {
+        const result = readDigitalMetadata(body, session.storeId);
+        if ("error" in result) {
+          return NextResponse.json({ error: result.error }, { status: 400 });
+        }
+        Object.assign(patch, result.value);
+      }
+
+      const filePath = patch.digitalFilePath ?? product.digitalFilePath;
+      if (!filePath) {
+        return NextResponse.json(
+          { error: "Subí el archivo digital del producto." },
+          { status: 400 },
+        );
+      }
+    } else if (product.type === "digital" || hasDigitalFields(body)) {
+      patch.digitalFileName = null;
+      patch.digitalFilePath = null;
+      patch.digitalFileSize = null;
+      patch.digitalFileType = null;
     }
     if (typeof body.calendarEnabled === "boolean") {
       patch.calendarEnabled = body.calendarEnabled;

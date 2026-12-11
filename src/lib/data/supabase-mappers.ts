@@ -71,6 +71,10 @@ export interface ProductRow {
   price_cents: number;
   stock: number;
   image_url: string | null;
+  digital_file_name?: string | null;
+  digital_file_path?: string | null;
+  digital_file_size?: number | null;
+  digital_file_type?: string | null;
   type: string;
   calendar_enabled: boolean;
   duration_minutes: number;
@@ -90,6 +94,10 @@ export interface OrderItemRow {
   unit_price_cents: number;
   reservation_id: string | null;
   slot_label: string | null;
+  digital_file_name?: string | null;
+  digital_file_path?: string | null;
+  digital_file_size?: number | null;
+  digital_file_type?: string | null;
 }
 
 export interface OrderRow {
@@ -235,6 +243,10 @@ export function mapProduct(row: ProductRow): Product {
     priceCents: row.price_cents,
     stock: row.stock,
     imageUrl: row.image_url,
+    digitalFileName: row.digital_file_name ?? null,
+    digitalFilePath: row.digital_file_path ?? null,
+    digitalFileSize: row.digital_file_size ?? null,
+    digitalFileType: row.digital_file_type ?? null,
     type: row.type as Product["type"],
     calendarEnabled: row.calendar_enabled,
     durationMinutes: row.duration_minutes,
@@ -256,6 +268,10 @@ export function mapOrderItem(row: OrderItemRow): OrderItem {
     unitPriceCents: row.unit_price_cents,
     reservationId: row.reservation_id,
     slotLabel: row.slot_label,
+    digitalFileName: row.digital_file_name ?? null,
+    digitalFilePath: row.digital_file_path ?? null,
+    digitalFileSize: row.digital_file_size ?? null,
+    digitalFileType: row.digital_file_type ?? null,
   };
 }
 
@@ -483,7 +499,7 @@ export function toStorePatch(
 }
 
 export function toProductInsert(input: ProductInput) {
-  return {
+  const row: Record<string, unknown> = {
     store_id: input.storeId,
     name: input.name,
     description: input.description,
@@ -497,6 +513,17 @@ export function toProductInsert(input: ProductInput) {
     availability: normalizeAvailability(input.availability),
     status: input.status,
   };
+
+  // Las columnas digitales solo se envían cuando hay archivo. Así el alta de
+  // productos físicos sigue funcionando en bases sin la migración.
+  if (input.digitalFilePath) {
+    row.digital_file_name = input.digitalFileName ?? null;
+    row.digital_file_path = input.digitalFilePath;
+    row.digital_file_size = input.digitalFileSize ?? null;
+    row.digital_file_type = input.digitalFileType ?? null;
+  }
+
+  return row;
 }
 
 export function toProductPatch(
@@ -510,6 +537,18 @@ export function toProductPatch(
   if ("priceCents" in patch) row.price_cents = patch.priceCents;
   if ("stock" in patch) row.stock = patch.stock;
   if ("imageUrl" in patch) row.image_url = patch.imageUrl ?? null;
+  if ("digitalFileName" in patch) {
+    row.digital_file_name = patch.digitalFileName ?? null;
+  }
+  if ("digitalFilePath" in patch) {
+    row.digital_file_path = patch.digitalFilePath ?? null;
+  }
+  if ("digitalFileSize" in patch) {
+    row.digital_file_size = patch.digitalFileSize ?? null;
+  }
+  if ("digitalFileType" in patch) {
+    row.digital_file_type = patch.digitalFileType ?? null;
+  }
   if ("type" in patch) row.type = patch.type;
   if ("calendarEnabled" in patch) row.calendar_enabled = patch.calendarEnabled;
   if ("durationMinutes" in patch) row.duration_minutes = patch.durationMinutes;
@@ -521,7 +560,7 @@ export function toProductPatch(
 }
 
 export function toOrderItemRow(item: OrderItem): OrderItemRow {
-  return {
+  const row: OrderItemRow = {
     id: item.id,
     order_id: item.orderId,
     product_id: item.productId,
@@ -531,6 +570,17 @@ export function toOrderItemRow(item: OrderItem): OrderItemRow {
     reservation_id: item.reservationId,
     slot_label: item.slotLabel,
   };
+
+  // Snapshot del archivo: se guarda solo en ítems digitales para mantener la
+  // compatibilidad con bases creadas antes de esta feature.
+  if (item.digitalFilePath) {
+    row.digital_file_name = item.digitalFileName ?? null;
+    row.digital_file_path = item.digitalFilePath;
+    row.digital_file_size = item.digitalFileSize ?? null;
+    row.digital_file_type = item.digitalFileType ?? null;
+  }
+
+  return row;
 }
 
 export function toReservationRow(reservation: Reservation): ReservationRow {

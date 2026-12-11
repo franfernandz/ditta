@@ -172,6 +172,26 @@ describe("supabase/schema.sql", () => {
     expect(schema).toContain("insert into storage.buckets (id, name, public)");
     expect(schema).toContain("values ('ditta-images', 'ditta-images', true)");
   });
+
+  it("incluye el archivo digital del producto y su snapshot en el pedido", () => {
+    expect(schema).toContain("digital_file_name text");
+    expect(schema).toContain("digital_file_path text");
+    expect(schema).toContain("digital_file_size integer");
+    expect(schema).toContain("digital_file_type text");
+    expect(schema).toContain("add column if not exists digital_file_path");
+    expect(schema).toContain(
+      "check (type in ('product', 'service', 'digital'))",
+    );
+  });
+
+  it("configura el bucket privado de archivos digitales", () => {
+    expect(schema).toContain("values ('ditta-digital', 'ditta-digital', false)");
+    expect(schema).toContain("on conflict (id) do update set public = false");
+  });
+
+  it("no descuenta stock de productos digitales al confirmar el pago", () => {
+    expect(schema).toContain("and p.type <> 'digital'");
+  });
 });
 
 describe("supabase/seed.sql", () => {

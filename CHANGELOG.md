@@ -8,6 +8,22 @@ usa [SemVer](https://semver.org/lang/es/).
 
 ### Added
 
+- **Productos digitales:** el vendedor sube un archivo (PDF, DOC/DOCX,
+  XLS/XLSX, PPT/PPTX, CSV, TXT o ZIP de hasta 10 MB) desde `/admin/products`.
+  El archivo se guarda en el bucket privado `ditta-digital`; el comprador ve el
+  enlace de descarga en el detalle del pedido recién cuando el pago está
+  confirmado.
+- Descarga protegida en `GET /api/orders/[id]/download/[itemId]`: valida que
+  el pedido esté pagado, que el ítem pertenezca al pedido y firma una URL de
+  Supabase por 60 segundos (o sirve el archivo local en desarrollo).
+- Snapshot del archivo en `order_items` para que la compra siga siendo
+  descargable aunque el producto cambie o se archive.
+- Badge **Digital** y **Digital · Transferencia** en `/admin/orders` para
+  distinguir los pedidos con productos digitales.
+- Tests de validación de archivos, reglas de pedido, carrito, mappers y
+  esquema (431 en total).
+- Migración `20261213_digital_products.sql` con las columnas digitales, el
+  bucket privado y la función de pago que no descuenta stock digital.
 - **Cron de retención:** `GET /api/cron/prune` limpia sesiones vencidas y
   visitas fuera de retención (`VISIT_RETENTION_DAYS`, default 365) usando la
   capa de datos actual. `vercel.json` lo programa a las 04:00 UTC.
@@ -18,6 +34,8 @@ usa [SemVer](https://semver.org/lang/es/).
 
 ### Changed
 
+- Los productos digitales no manejan stock, calendario ni envío: la cantidad
+  se fuerza a 1 y el carrito cotiza envío solo si hay ítems físicos.
 - `deleteExpiredSessions` y `deleteVisitsBefore` devuelven el número de filas
   borradas, en JSON y Supabase, para reportar el resultado del cron.
 - Documentación de retención, seguridad, producción y despliegue actualizada

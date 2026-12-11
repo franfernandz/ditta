@@ -15,7 +15,8 @@ export function AddToCartPanel({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
 
   const needsSlot = product.type === "service" && product.calendarEnabled;
-  const soldOut = product.stock <= 0;
+  const isDigital = product.type === "digital";
+  const soldOut = !isDigital && product.stock <= 0;
   const canAdd = !soldOut && (!needsSlot || Boolean(slot));
 
   function onAdd() {
@@ -25,7 +26,7 @@ export function AddToCartPanel({ product }: { product: Product }) {
       productId: product.id,
       name: product.name,
       priceCents: product.priceCents,
-      quantity,
+      quantity: isDigital ? 1 : quantity,
       type: product.type,
       calendarEnabled: product.calendarEnabled,
       reservationId: null,
@@ -49,27 +50,35 @@ export function AddToCartPanel({ product }: { product: Product }) {
       ) : null}
 
       <div className="flex items-center gap-3">
-        <div className="flex items-center rounded-xl border border-neutral-200">
-          <button
-            type="button"
-            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
-            className="p-2.5 text-neutral-600 hover:bg-neutral-50"
-            aria-label="Restar una unidad"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <span className="w-10 text-center text-sm font-medium">{quantity}</span>
-          <button
-            type="button"
-            onClick={() =>
-              setQuantity((value) => Math.min(product.stock || 1, value + 1))
-            }
-            className="p-2.5 text-neutral-600 hover:bg-neutral-50"
-            aria-label="Sumar una unidad"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
+        {isDigital ? (
+          <span className="rounded-xl border border-neutral-200 px-3 py-2.5 text-sm text-neutral-600">
+            1 archivo
+          </span>
+        ) : (
+          <div className="flex items-center rounded-xl border border-neutral-200">
+            <button
+              type="button"
+              onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+              className="p-2.5 text-neutral-600 hover:bg-neutral-50"
+              aria-label="Restar una unidad"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="w-10 text-center text-sm font-medium">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setQuantity((value) => Math.min(product.stock || 1, value + 1))
+              }
+              className="p-2.5 text-neutral-600 hover:bg-neutral-50"
+              aria-label="Sumar una unidad"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         <button
           type="button"
           onClick={onAdd}
@@ -95,6 +104,12 @@ export function AddToCartPanel({ product }: { product: Product }) {
       {needsSlot && !slot && !soldOut ? (
         <p className="text-xs text-neutral-500">
           Este servicio requiere fecha y hora antes de continuar.
+        </p>
+      ) : null}
+
+      {isDigital ? (
+        <p className="text-xs text-neutral-500">
+          El enlace de descarga aparece en tu pedido cuando se confirma el pago.
         </p>
       ) : null}
     </div>

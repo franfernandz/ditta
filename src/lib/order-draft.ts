@@ -65,6 +65,7 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
   const createdAt = input.now ?? new Date().toISOString();
   const orderItems: OrderItem[] = [];
   const reservations: Reservation[] = [];
+  let hasPhysicalItems = false;
 
   for (const item of input.items) {
     const product = input.products.get(item.productId);
@@ -74,10 +75,20 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
       throw new Error(`${product.name} no está disponible`);
     }
 
-    const quantity = Math.max(1, Math.floor(item.quantity));
-    if (product.stock < quantity) {
+    const isDigital = product.type === "digital";
+
+    if (isDigital && !product.digitalFilePath) {
+      throw new Error(`${product.name} no tiene un archivo disponible`);
+    }
+
+    const quantity = isDigital
+      ? 1
+      : Math.max(1, Math.floor(item.quantity));
+    if (!isDigital && product.stock < quantity) {
       throw new Error(`Stock insuficiente para ${product.name}`);
     }
+
+    if (!isDigital) hasPhysicalItems = true;
 
     let reservationId: string | null = null;
     let slotLabel: string | null = null;
@@ -132,6 +143,14 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
       unitPriceCents: product.priceCents,
       reservationId,
       slotLabel,
+      ...(isDigital
+        ? {
+            digitalFileName: product.digitalFileName ?? null,
+            digitalFilePath: product.digitalFilePath ?? null,
+            digitalFileSize: product.digitalFileSize ?? null,
+            digitalFileType: product.digitalFileType ?? null,
+          }
+        : {}),
     });
   }
 
@@ -178,7 +197,8 @@ export function buildOrderDraft(input: OrderDraftInput): OrderDraft {
 
   let shipping: OrderShipping | null = null;
 
-  if (input.shipping) {
+  // Un carrito solo digital no lleva envío, aunque la tienda tenga MiCorreo.
+  if (input.shipping && hasPhysicalItems) {
     if (
       !Number.isInteger(input.shipping.costCents) ||
       input.shipping.costCents < 0

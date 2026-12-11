@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, Package } from "lucide-react";
+import { CalendarClock, FileDown, Package } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { formatARS } from "@/lib/currency";
 import { QuickAddButton } from "@/components/store/quick-add-button";
@@ -21,6 +21,8 @@ function ProductImage({ product }: { product: Product }) {
     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-neutral-100 via-white to-neutral-200">
       {product.type === "service" ? (
         <CalendarClock className="h-8 w-8 text-neutral-400" />
+      ) : product.type === "digital" ? (
+        <FileDown className="h-8 w-8 text-neutral-400" />
       ) : (
         <Package className="h-8 w-8 text-neutral-400" />
       )}
@@ -36,7 +38,8 @@ export function ProductCard({
   storeSlug: string;
 }) {
   const needsSlot = product.type === "service" && product.calendarEnabled;
-  const soldOut = product.stock <= 0;
+  const soldOut = product.type !== "digital" && product.stock <= 0;
+  const isDigital = product.type === "digital";
 
   return (
     <article className="card flex flex-col overflow-hidden">
@@ -55,6 +58,10 @@ export function ProductCard({
             <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
               Servicio
             </span>
+          ) : isDigital ? (
+            <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700">
+              Digital
+            </span>
           ) : null}
         </div>
         <p className="mt-1 line-clamp-2 text-sm text-neutral-600">
@@ -71,7 +78,11 @@ export function ProductCard({
                 : "text-xs text-neutral-500"
             }
           >
-            {soldOut ? "Sin stock" : `${product.stock} disponibles`}
+            {isDigital
+              ? "Descarga inmediata"
+              : soldOut
+                ? "Sin stock"
+                : `${product.stock} disponibles`}
           </span>
         </div>
         <div className="mt-4">
