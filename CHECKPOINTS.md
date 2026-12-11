@@ -29,3 +29,4 @@ Cada checkpoint corresponde a un commit de Git que se puede restaurar con
 | 2026-12-09T03:06:48Z | release v1.1.0: pedidos, cancelación de transferencias e identidad visual | `83b1c41` |
 | 2026-12-10T03:59:04Z | release v1.2.0: OAuth de Mercado Pago, sesiones de 24 h y aislamiento entre tiendas | `18f60b3` |
 | 2026-12-10T04:17:28Z | release v1.3.0: dashboard de plataforma, onboarding y seguridad continua | `331e8f7` |
+| 2026-12-11T02:08:08Z | cron de retención, conteos de limpieza y documentación operativa | `f3afc9c` |
