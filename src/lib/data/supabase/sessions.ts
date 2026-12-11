@@ -49,11 +49,13 @@ export async function deleteSessionsForUser(userId: string): Promise<void> {
   ensure(error, "No pudimos revocar las sesiones del usuario.");
 }
 
-export async function deleteExpiredSessions(now?: string): Promise<void> {
-  const { error } = await getClient()
+export async function deleteExpiredSessions(now?: string): Promise<number> {
+  const { data, error } = await getClient()
     .from("sessions")
     .delete()
-    .lt("expires_at", now ?? new Date().toISOString());
+    .lt("expires_at", now ?? new Date().toISOString())
+    .select("id");
 
   ensure(error, "No pudimos limpiar las sesiones vencidas.");
+  return data?.length ?? 0;
 }

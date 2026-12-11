@@ -55,12 +55,13 @@ Leyenda: **Hecho** · **Parcial** · **Pendiente**.
 | Pruebas de regresión | Hecho | Suite completa en `npm test`. |
 | Revisiones periódicas de permisos | Proceso | Checklist trimestral en `docs/security.md`. |
 | Pruebas de carga progresivas | Herramienta lista | `npm run load:smoke`; ejecutar en staging antes de releases grandes. |
-| Políticas de retención de datos | Hecho | `docs/data-retention.md` + `npm run prune` (dry-run por defecto). |
+| Políticas de retención de datos | Hecho | `docs/data-retention.md`; `npm run prune` (dry-run) y cron diario `/api/cron/prune` en `vercel.json`. |
 | Auditoría externa | Pendiente | Evaluar cuando la escala y el negocio lo justifiquen. |
 
 ## Qué haría antes de lanzar (no bloqueante)
 
 1. Rotar las contraseñas demo/plataforma en Supabase.
-2. Programar `prune-data.mjs --apply` en un cron diario.
+2. Cargar `CRON_SECRET` en producción y verificar la primera ejecución de
+   `/api/cron/prune` (ya programado en `vercel.json` a las 04:00 UTC).
 3. Ejecutar `load:smoke` una vez contra staging.
 4. Planificar el salto a Next.js 16 en una ventana con regresión completa.

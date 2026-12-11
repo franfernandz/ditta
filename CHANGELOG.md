@@ -4,6 +4,25 @@ Todos los cambios notables de Ditta. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado
 usa [SemVer](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added
+
+- **Cron de retención:** `GET /api/cron/prune` limpia sesiones vencidas y
+  visitas fuera de retención (`VISIT_RETENTION_DAYS`, default 365) usando la
+  capa de datos actual. `vercel.json` lo programa a las 04:00 UTC.
+- `CRON_SECRET` con comparación timing-safe; la ruta falla cerrado con 503 si
+  el secreto no está cargado y con 401 si el token es incorrecto.
+- Tests de `cron` y de la política de retención (autorización, fail-closed,
+  corte por días y conteos).
+
+### Changed
+
+- `deleteExpiredSessions` y `deleteVisitsBefore` devuelven el número de filas
+  borradas, en JSON y Supabase, para reportar el resultado del cron.
+- Documentación de retención, seguridad, producción y despliegue actualizada
+  con el cron automático y sus variables de entorno.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added

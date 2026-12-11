@@ -14,8 +14,9 @@ los riesgos residuales están en `docs/verification.md`.
 - **Plataforma:** `/api/tienda-admin/*` y `/tienda-admin` exigen rol `platform`
   validado en el servidor.
 - **Secretos:** `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`,
-  `MP_CLIENT_SECRET`, `MP_TOKEN_ENCRYPTION_KEY` y `MP_OAUTH_STATE_SECRET` solo
-  se leen en módulos de servidor. Ningún componente `"use client"` usa
+  `MP_CLIENT_SECRET`, `MP_TOKEN_ENCRYPTION_KEY`, `MP_OAUTH_STATE_SECRET` y
+  `CRON_SECRET` solo se leen en módulos de servidor. Ningún componente
+  `"use client"` usa
   `process.env`. `.env*` está fuera de Git salvo `.env.example`.
 - **Webhooks:** el de Mercado Pago verifica que el pedido de
   `external_reference` pertenezca a la tienda del query string antes de marcar
@@ -54,7 +55,7 @@ los riesgos residuales están en `docs/verification.md`.
 | Rotar contraseñas demo/plataforma | Antes de producción y ante sospecha | Operación |
 | Revisar accesos de Supabase/Vercel | Trimestral | Operación |
 | Ejecutar `load:smoke` en staging | Antes de releases grandes | Desarrollo |
-| Prune de retención | Diario (cron) | Operación |
+| Prune de retención (`/api/cron/prune`) | Diario (Vercel Cron 04:00 UTC) | Operación |
 | Auditoría externa | Cuando escala/negocio lo justifique | Dirección |
 
 Estado de dependencias al 2026-12-10: `npm audit` sin vulnerabilidades.
@@ -77,7 +78,9 @@ Checklist trimestral:
 ## Retención y datos
 
 Ver `docs/data-retention.md`. El script `npm run prune` (dry-run por defecto)
-elimina sesiones vencidas y visitas fuera de retención.
+elimina sesiones vencidas y visitas fuera de retención. En producción el cron
+`/api/cron/prune` hace la misma limpieza a diario; exige `CRON_SECRET` con
+comparación timing-safe y falla cerrado (503) si el secreto no está cargado.
 
 ## Riesgos residuales
 

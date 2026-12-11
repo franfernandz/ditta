@@ -79,6 +79,7 @@ export interface DataRepository {
   recordVisit(storeId: string, sessionId: string, path: string): Promise<Visit>;
   getAnalytics(storeId: string): Promise<Analytics>;
   getPlatformAnalytics(): Promise<PlatformAnalytics>;
+  deleteVisitsBefore(cutoff: string): Promise<number>;
   resetDemoData(): Promise<void>;
 
   listUsers(): Promise<User[]>;
@@ -91,5 +92,5 @@ export interface DataRepository {
   getSessionById(id: string): Promise<UserSession | null>;
   deleteSession(id: string): Promise<void>;
   deleteSessionsForUser(userId: string): Promise<void>;
-  deleteExpiredSessions(now?: string): Promise<void>;
+  deleteExpiredSessions(now?: string): Promise<number>;
 }

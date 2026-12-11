@@ -49,6 +49,7 @@ export const supabaseRepository: DataRepository = {
   recordVisit: analytics.recordVisit,
   getAnalytics: analytics.getAnalytics,
   getPlatformAnalytics: platform.getPlatformAnalytics,
+  deleteVisitsBefore: analytics.deleteVisitsBefore,
   resetDemoData: system.resetDemoData,
 
   listUsers: users.listUsers,

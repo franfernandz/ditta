@@ -246,6 +246,7 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 | `POST` | `/api/auth/login`, `/api/auth/register`, `/api/auth/logout` | Sesiones |
 | `GET/POST/PATCH` | `/api/tienda-admin/stores` | Supervisión de tiendas |
 | `POST` | `/api/webhooks/mercadopago` | Confirmación de pago y descuento de stock |
+| `GET` | `/api/cron/prune` | Limpieza diaria de sesiones vencidas y visitas fuera de retención (`CRON_SECRET`) |
 
 ## Variables de entorno
 
@@ -258,6 +259,8 @@ Configurables con `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` y
 | `PLATFORM_ADMIN_EMAIL` / `PLATFORM_ADMIN_PASSWORD` | Dueño de plataforma |
 | `STORE_ADMIN_PASSWORD` | Contraseña inicial de las tiendas demo |
 | `SESSION_SECRET` | HMAC-SHA256 de los identificadores de sesión persistidos. Obligatorio en producción, mínimo 32 caracteres; rotarlo cierra todas las sesiones |
+| `CRON_SECRET` | Autoriza `/api/cron/prune`; sin él la ruta responde 503 |
+| `VISIT_RETENTION_DAYS` | Días de retención de visitas anónimas (default `365`) |
 | `DITTA_DEMO_MODE` | `true` permite checkout sin Mercado Pago conectado. En producción está desactivado salvo que se indique `true` |
 | `DITTA_DATA_BACKEND` | Vacío = automático; `json` o `supabase` fuerzan el backend |
 
@@ -267,7 +270,7 @@ La service role key es solo de servidor: no debe exponerse como `NEXT_PUBLIC_*`.
 ## Tests y build
 
 ```bash
-npm test          # 318 tests unitarios (Vitest)
+npm test          # 393 tests unitarios (Vitest)
 npm run build     # build de producción (44 rutas)
 ```
 

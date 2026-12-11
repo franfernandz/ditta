@@ -131,6 +131,8 @@ Definir en el hosting (Vercel, Railway, etc.), nunca en el repositorio:
 | `MP_TOKEN_ENCRYPTION_KEY` | secreto aleatorio de 32+ caracteres | Cifra los tokens en reposo; no rotar sin reconectar tiendas |
 | `MP_OAUTH_STATE_SECRET` | secreto aleatorio de 32+ caracteres | Firma el state de OAuth (si falta usa `SESSION_SECRET`) |
 | `SESSION_SECRET` | secreto aleatorio de 32+ caracteres | Hashea (HMAC) los tokens de sesión; distinto del de desarrollo |
+| `CRON_SECRET` | secreto aleatorio de 32+ caracteres | Autoriza `/api/cron/prune`; sin él la ruta responde 503 |
+| `VISIT_RETENTION_DAYS` | `365` (opcional) | Días de retención de visitas anónimas |
 | `PLATFORM_ADMIN_*` / `STORE_ADMIN_PASSWORD` | — | Solo afectan al seed JSON local, no a Supabase |
 
 Generar un secreto nuevo:
@@ -283,7 +285,7 @@ feature de autenticación a implementar.
 - [ ] Deploy en hosting con Node 20+
 - [ ] HTTPS y redirección desde HTTP
 - [ ] Logs y alertas revisados tras el primer pago
-- [ ] Cron diario de `prune-data.mjs --apply` programado
+- [ ] Cron `/api/cron/prune` activo (Vercel Cron 04:00 UTC) y `CRON_SECRET` cargado
 - [ ] `npm run load:smoke` ejecutado contra staging
 - [ ] Remoto Git y tags publicados
 
@@ -314,9 +316,11 @@ npm test
 npm run build
 npm run audit
 
-# Retención: dry-run y luego aplicar en cron
+# Retención: dry-run local y ejecución manual del cron
 npm run prune
 node scripts/prune-data.mjs --apply
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
+  https://tu-dominio/api/cron/prune
 
 # Smoke de carga contra staging
 BASE_URL=https://staging.ditta.app CONCURRENCY=10 DURATION=15 npm run load:smoke

@@ -5,8 +5,8 @@ contables o de soporte, pero no deben quedar indefinidos.
 
 | Dato | Dónde vive | Retención | Acción |
 |---|---|---|---|
-| Sesiones (`public.sessions`) | Supabase | 24 h desde `expires_at` | `npm run prune` |
-| Visitas (`public.visits`) | Supabase | 365 días (configurable) | `npm run prune` |
+| Sesiones (`public.sessions`) | Supabase | 24 h desde `expires_at` | Cron diario o `npm run prune` |
+| Visitas (`public.visits`) | Supabase | 365 días (configurable) | Cron diario o `npm run prune` |
 | Pedidos y reservas | Supabase | 5 años o plazo contable aplicable | No se borran automáticamente |
 | Cupones | Supabase | Mientras la tienda exista | Archivar/desactivar |
 | Productos | Supabase | Mientras la tienda exista | Archivar, no borrar |
@@ -40,11 +40,31 @@ Variables:
 - Con Supabase usa `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`.
 - Sin Supabase usa `.data/db.json` (desarrollo).
 
-Programar en un cron diario de madrugada, por ejemplo:
+## Cron automático
 
-```cron
-0 4 * * * cd /ruta/ditta && VISIT_RETENTION_DAYS=365 node scripts/prune-data.mjs --apply
+En producción la limpieza corre con el endpoint `GET /api/cron/prune`, que
+llama a la misma capa de datos (`deleteExpiredSessions` + `deleteVisitsBefore`)
+y devuelve los conteos borrados.
+
+- `vercel.json` lo programa todos los días a las **04:00 UTC**.
+- Vercel Cron envía `Authorization: Bearer $CRON_SECRET`.
+- Sin `CRON_SECRET` la ruta responde **503** (fail-closed); con un token
+  incorrecto responde **401**. La comparación es timing-safe.
+- Un cron externo puede invocarlo igual:
+
+```bash
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" \
+  https://tu-dominio/api/cron/prune
 ```
+
+Respuesta esperada:
+
+```json
+{ "ok": true, "retentionDays": 365, "cutoff": "...", "deletedSessions": 3, "deletedVisits": 120 }
+```
+
+El script `scripts/prune-data.mjs` sigue disponible para ejecuciones manuales,
+dry-run y desarrollo local. Ambos aplican la misma política de retención.
 
 ## Consideraciones
 

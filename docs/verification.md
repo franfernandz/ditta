@@ -921,7 +921,7 @@ Entorno: macOS, Node v22.18.0, Supabase `fgjgemvznqfropjrhfcm` y build local.
 | Comando | Resultado |
 |---|---|
 | `npx tsc --noEmit` | Sin errores |
-| `npm test` | 30 archivos, 383 tests, 0 fallos |
+| `npm test` | 32 archivos, 393 tests, 0 fallos |
 | `npm run build` | Compilado, sin errores (PostCSS 8.5.34) |
 | `npm run audit` | 0 vulnerabilidades |
 | `npm run verify:supabase` | Todo listo |
@@ -977,6 +977,11 @@ necesarias en cinco lecturas en paralelo.
 
 - `scripts/prune-data.mjs` borra sesiones vencidas y visitas fuera de retención;
   por defecto es dry-run y requiere `--apply`.
+- `GET /api/cron/prune` ejecuta la misma limpieza en producción y `vercel.json`
+  la programa a las 04:00 UTC. Sin `CRON_SECRET` responde 503 y con un token
+  inválido 401; los tests cubren ambos casos.
+- `deleteExpiredSessions` y `deleteVisitsBefore` devuelven el conteo de filas
+  borradas (JSON y Supabase), que el cron expone en la respuesta.
 - `docs/data-retention.md` define plazos y advierte que borrar una tienda
   elimina sus pedidos por `on delete cascade`; para bajas usar suspensión.
 - `scripts/load-smoke.mjs` mide RPS y p50/p95/p99 sin dependencias. Se validó
@@ -994,6 +999,8 @@ lanzamiento si los controles P0/P1 siguen aprobados.
 - No hay APM ni métricas automáticas de costo por tienda.
 - El embudo Trial → Premium es una foto actual; no hay cohortes históricas.
 - No se registran búsquedas de compradores ni hay reportes CSV.
-- El cron de retención está documentado pero aún no programado.
 - La prueba de carga solo se validó localmente como herramienta, no contra un
   entorno staging real.
+- El cron de retención ya está programado en `vercel.json`; falta verificar en
+  producción que `CRON_SECRET` esté cargado y que la primera ejecución diaria
+  devuelva 200.

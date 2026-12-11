@@ -32,6 +32,7 @@ const methods: Array<keyof DataRepository> = [
   "recordVisit",
   "getAnalytics",
   "getPlatformAnalytics",
+  "deleteVisitsBefore",
   "resetDemoData",
   "listUsers",
   "findUserByEmail",

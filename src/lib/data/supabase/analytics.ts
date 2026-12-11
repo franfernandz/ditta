@@ -50,3 +50,14 @@ export async function getAnalytics(storeId: string): Promise<Analytics> {
     recentOrders: orders.slice(0, 5),
   };
 }
+
+export async function deleteVisitsBefore(cutoff: string): Promise<number> {
+  const { data, error } = await getClient()
+    .from("visits")
+    .delete()
+    .lt("created_at", cutoff)
+    .select("id");
+
+  ensure(error, "No pudimos limpiar las visitas antiguas.");
+  return data?.length ?? 0;
+}

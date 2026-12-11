@@ -643,6 +643,20 @@ export async function getPlatformAnalytics(): Promise<PlatformAnalytics> {
   });
 }
 
+export async function deleteVisitsBefore(cutoff: string): Promise<number> {
+  const db = await load();
+  const limit = new Date(cutoff).getTime();
+  const next = db.visits.filter(
+    (visit) => new Date(visit.createdAt).getTime() >= limit,
+  );
+  const removed = db.visits.length - next.length;
+  if (removed === 0) return 0;
+
+  db.visits = next;
+  await save(db);
+  return removed;
+}
+
 export async function resetDemoData(): Promise<void> {
   cache = seedDatabase();
   await save(cache);
@@ -753,17 +767,19 @@ export async function deleteSessionsForUser(userId: string): Promise<void> {
   await save(db);
 }
 
-export async function deleteExpiredSessions(nowIso?: string): Promise<void> {
+export async function deleteExpiredSessions(nowIso?: string): Promise<number> {
   const db = await load();
   const limit = new Date(nowIso ?? Date.now()).getTime();
   const next = db.sessions.filter(
     (entry) => new Date(entry.expiresAt).getTime() > limit,
   );
+  const removed = db.sessions.length - next.length;
 
-  if (next.length === db.sessions.length) return;
+  if (removed === 0) return 0;
 
   db.sessions = next;
   await save(db);
+  return removed;
 }
 
 /**
@@ -803,6 +819,7 @@ export const jsonRepository: DataRepository = {
   recordVisit,
   getAnalytics,
   getPlatformAnalytics,
+  deleteVisitsBefore,
   resetDemoData,
 
   listUsers,

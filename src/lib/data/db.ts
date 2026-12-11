@@ -57,6 +57,7 @@ export const listReservations = backend.listReservations;
 export const recordVisit = backend.recordVisit;
 export const getAnalytics = backend.getAnalytics;
 export const getPlatformAnalytics = backend.getPlatformAnalytics;
+export const deleteVisitsBefore = backend.deleteVisitsBefore;
 export const resetDemoData = backend.resetDemoData;
 
 export const listUsers = backend.listUsers;
