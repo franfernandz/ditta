@@ -1,10 +1,12 @@
 import type {
   Coupon,
+  LoginAttempt,
   Order,
   OrderItem,
   Product,
   Reservation,
   Store,
+  StoreSubscription,
   User,
   UserSession,
   Visit,
@@ -59,6 +61,22 @@ export interface StoreRow {
   package_height_cm: number | null;
   package_width_cm: number | null;
   package_length_cm: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StoreSubscriptionRow {
+  id: string;
+  store_id: string;
+  plan_interval: string;
+  amount_ars: number;
+  status: string;
+  mp_preapproval_id: string | null;
+  payer_email: string | null;
+  started_at: string | null;
+  next_payment_date: string | null;
+  paid_through: string | null;
+  cancelled_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -168,7 +186,17 @@ export interface UserRow {
   password_hash: string;
   role: string;
   store_id: string | null;
+  password_reset_hash?: string | null;
+  password_reset_expires_at?: string | null;
   created_at: string;
+}
+
+export interface LoginAttemptRow {
+  key: string;
+  failures: number;
+  window_started_at: string;
+  locked_until: string | null;
+  updated_at: string;
 }
 
 export interface SessionRow {
@@ -232,6 +260,69 @@ export function mapStore(row: StoreRow): Store {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+export function mapStoreSubscription(
+  row: StoreSubscriptionRow,
+): StoreSubscription {
+  return {
+    id: row.id,
+    storeId: row.store_id,
+    planInterval: row.plan_interval as StoreSubscription["planInterval"],
+    amountArs: row.amount_ars,
+    status: row.status as StoreSubscription["status"],
+    mpPreapprovalId: row.mp_preapproval_id,
+    payerEmail: row.payer_email,
+    startedAt: row.started_at,
+    nextPaymentDate: row.next_payment_date,
+    paidThrough: row.paid_through,
+    cancelledAt: row.cancelled_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+export function toStoreSubscriptionInsert(
+  input: Omit<StoreSubscription, "id" | "createdAt" | "updatedAt">,
+) {
+  return {
+    store_id: input.storeId,
+    plan_interval: input.planInterval,
+    amount_ars: input.amountArs,
+    status: input.status,
+    mp_preapproval_id: input.mpPreapprovalId,
+    payer_email: input.payerEmail,
+    started_at: input.startedAt,
+    next_payment_date: input.nextPaymentDate,
+    paid_through: input.paidThrough,
+    cancelled_at: input.cancelledAt,
+  };
+}
+export function toStoreSubscriptionPatch(
+  patch: Partial<
+    Omit<StoreSubscription, "id" | "storeId" | "createdAt">
+  >,
+): Partial<StoreSubscriptionRow> {
+  const row: Partial<StoreSubscriptionRow> = {
+    updated_at: new Date().toISOString(),
+  };
+
+  if ("planInterval" in patch) row.plan_interval = patch.planInterval!;
+  if ("amountArs" in patch) row.amount_ars = patch.amountArs!;
+  if ("status" in patch) row.status = patch.status!;
+  if ("mpPreapprovalId" in patch) {
+    row.mp_preapproval_id = patch.mpPreapprovalId ?? null;
+  }
+  if ("payerEmail" in patch) row.payer_email = patch.payerEmail ?? null;
+  if ("startedAt" in patch) row.started_at = patch.startedAt ?? null;
+  if ("nextPaymentDate" in patch) {
+    row.next_payment_date = patch.nextPaymentDate ?? null;
+  }
+  if ("paidThrough" in patch) {
+    row.paid_through = patch.paidThrough ?? null;
+  }
+  if ("cancelledAt" in patch) row.cancelled_at = patch.cancelledAt ?? null;
+
+  return row;
 }
 
 export function mapProduct(row: ProductRow): Product {
@@ -353,7 +444,29 @@ export function mapUser(row: UserRow): User {
     passwordHash: row.password_hash,
     role: row.role as User["role"],
     storeId: row.store_id,
+    passwordResetHash: row.password_reset_hash ?? null,
+    passwordResetExpiresAt: row.password_reset_expires_at ?? null,
     createdAt: row.created_at,
+  };
+}
+
+export function mapLoginAttempt(row: LoginAttemptRow): LoginAttempt {
+  return {
+    key: row.key,
+    failures: row.failures,
+    windowStartedAt: row.window_started_at,
+    lockedUntil: row.locked_until,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function toLoginAttemptInsert(attempt: LoginAttempt) {
+  return {
+    key: attempt.key,
+    failures: attempt.failures,
+    window_started_at: attempt.windowStartedAt,
+    locked_until: attempt.lockedUntil,
+    updated_at: attempt.updatedAt,
   };
 }
 
@@ -597,7 +710,12 @@ export function toReservationRow(reservation: Reservation): ReservationRow {
   };
 }
 
-export function toUserInsert(input: Omit<User, "id" | "createdAt">) {
+export function toUserInsert(
+  input: Omit<
+    User,
+    "id" | "createdAt" | "passwordResetHash" | "passwordResetExpiresAt"
+  >,
+) {
   return {
     email: input.email.trim().toLowerCase(),
     name: input.name,

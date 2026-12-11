@@ -9,6 +9,11 @@ import { hashPassword, isReservedSlug } from "@/lib/auth";
 import { setSession } from "@/lib/session";
 import { QUICK_PRODUCTS_LIMIT } from "@/lib/product-input";
 import { slugify } from "@/lib/utils";
+import { sendEmail } from "@/lib/email";
+import {
+  buildStoreConfirmationEmail,
+  buildWelcomeEmail,
+} from "@/lib/registration-emails";
 
 export async function POST(request: Request) {
   try {
@@ -168,6 +173,27 @@ export async function POST(request: Request) {
     }
 
     await setSession({ role: "store", email, storeId: store.id }, user.id);
+
+    // Enviar correos de bienvenida y confirmación
+    try {
+      const storeConfirmationSent = await sendEmail(
+        buildStoreConfirmationEmail(
+          email,
+          store.name,
+          store.slug,
+        ),
+      );
+
+      const welcomeSent = await sendEmail(
+        buildWelcomeEmail(email, ownerName),
+      );
+
+      console.log(
+        `Registration emails - store confirmation: ${storeConfirmationSent}, welcome: ${welcomeSent}`,
+      );
+    } catch (emailError) {
+      console.error("Registration email error", emailError);
+    }
 
     return NextResponse.json({ redirect: "/admin" });
   } catch (error) {

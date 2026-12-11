@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   mapCoupon,
+  mapLoginAttempt,
   mapOrder,
   mapProduct,
   mapReservation,
@@ -10,6 +11,7 @@ import {
   mapVisit,
   toCouponInsert,
   toCouponPatch,
+  toLoginAttemptInsert,
   toProductInsert,
   toProductPatch,
   toSessionInsert,
@@ -17,6 +19,7 @@ import {
   toStorePatch,
   toUserInsert,
   type CouponRow,
+  type LoginAttemptRow,
   type OrderRow,
   type ProductRow,
   type ReservationRow,
@@ -403,6 +406,59 @@ describe("otras entidades", () => {
       passwordHash: "abc",
       role: "store",
       storeId: "store-1",
+      passwordResetHash: null,
+      passwordResetExpiresAt: null,
+    });
+  });
+
+  it("mapea el token de recuperación del usuario", () => {
+    expect(
+      mapUser({
+        ...userRow,
+        password_reset_hash: "hash-del-token",
+        password_reset_expires_at: "2026-12-11T12:30:00.000Z",
+      }),
+    ).toMatchObject({
+      passwordResetHash: "hash-del-token",
+      passwordResetExpiresAt: "2026-12-11T12:30:00.000Z",
+    });
+  });
+});
+
+describe("mapLoginAttempt y toLoginAttemptInsert", () => {
+  const row: LoginAttemptRow = {
+    key: "clave",
+    failures: 3,
+    window_started_at: "2026-12-11T12:00:00.000Z",
+    locked_until: null,
+    updated_at: "2026-12-11T12:01:00.000Z",
+  };
+
+  it("mapea el estado de intentos desde Supabase", () => {
+    expect(mapLoginAttempt(row)).toEqual({
+      key: "clave",
+      failures: 3,
+      windowStartedAt: "2026-12-11T12:00:00.000Z",
+      lockedUntil: null,
+      updatedAt: "2026-12-11T12:01:00.000Z",
+    });
+  });
+
+  it("convierte el estado al formato de upsert", () => {
+    expect(
+      toLoginAttemptInsert({
+        key: "clave",
+        failures: 0,
+        windowStartedAt: "2026-12-11T12:00:00.000Z",
+        lockedUntil: "2026-12-11T12:02:00.000Z",
+        updatedAt: "2026-12-11T12:00:00.000Z",
+      }),
+    ).toEqual({
+      key: "clave",
+      failures: 0,
+      window_started_at: "2026-12-11T12:00:00.000Z",
+      locked_until: "2026-12-11T12:02:00.000Z",
+      updated_at: "2026-12-11T12:00:00.000Z",
     });
   });
 });

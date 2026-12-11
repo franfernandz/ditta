@@ -5,12 +5,14 @@ import type {
   Analytics,
   Coupon,
   Database,
+  LoginAttempt,
   Order,
   OrderShipping,
   PaymentMethod,
   Product,
   Reservation,
   Store,
+  StoreSubscription,
   User,
   UserSession,
   Visit,
@@ -92,12 +94,22 @@ async function load(): Promise<Database> {
       coupons: parsed.coupons ?? [],
       reservations: parsed.reservations ?? [],
       visits: parsed.visits ?? [],
-      users: parsed.users ?? seedDatabase().users,
+      users: (parsed.users ?? seedDatabase().users).map((user) => ({
+        ...user,
+        passwordResetHash: user.passwordResetHash ?? null,
+        passwordResetExpiresAt: user.passwordResetExpiresAt ?? null,
+      })),
       sessions: parsed.sessions ?? [],
+      loginAttempts: parsed.loginAttempts ?? [],
+      storeSubscriptions: parsed.storeSubscriptions ?? [],
     };
   } catch {
     cache = seedDatabase();
     await save(cache);
+  }
+
+  if (!cache) {
+    throw new Error("No se pudo inicializar la base de datos.");
   }
 
   return cache;
@@ -191,6 +203,183 @@ export async function updateStore(
   await save(db);
   return store;
 }
+
+
+const CURRENT_SUBSCRIPTION_STATUSES = [
+  "pending",
+  "authorized",
+  "paused",
+] as const;
+
+export async function createStoreSubscription(
+  input: Omit<StoreSubscription, "id" | "createdAt" | "updatedAt">,
+): Promise<StoreSubscription> {
+  const db = await load();
+
+  if (!db.stores.some((store) => store.id === input.storeId)) {
+    throw new Error("Tienda no encontrada");
+  }
+
+  if (
+    CURRENT_SUBSCRIPTION_STATUSES.includes(
+      input.status as (typeof CURRENT_SUBSCRIPTION_STATUSES)[number],
+    ) &&
+    db.storeSubscriptions.some(
+      (subscription) =>
+        subscription.storeId === input.storeId &&
+        CURRENT_SUBSCRIPTION_STATUSES.includes(
+          subscription.status as (typeof CURRENT_SUBSCRIPTION_STATUSES)[number],
+        ),
+    )
+  ) {
+    throw new Error("La tienda ya tiene una suscripción vigente.");
+  }
+
+  if (
+    input.mpPreapprovalId &&
+    db.storeSubscriptions.some(
+      (subscription) =>
+        subscription.mpPreapprovalId === input.mpPreapprovalId,
+    )
+  ) {
+    throw new Error("La suscripción de Mercado Pago ya existe.");
+  }
+
+  const timestamp = now();
+
+  const subscription: StoreSubscription = {
+    ...input,
+    id: randomUUID(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+
+  db.storeSubscriptions.push(subscription);
+  await save(db);
+
+  return subscription;
+}
+
+export async function getActiveStoreSubscription(
+  storeId: string,
+): Promise<StoreSubscription | null> {
+  const db = await load();
+
+  const subscriptions = db.storeSubscriptions.filter(
+    (subscription) =>
+      subscription.storeId === storeId &&
+      CURRENT_SUBSCRIPTION_STATUSES.includes(
+        subscription.status as (typeof CURRENT_SUBSCRIPTION_STATUSES)[number],
+      ),
+  );
+
+  if (subscriptions.length > 1) {
+    throw new Error("La tienda tiene más de una suscripción vigente.");
+  }
+
+  return subscriptions[0] ?? null;
+}
+
+export async function getStoreSubscriptionByMpPreapprovalId(
+  preapprovalId: string,
+): Promise<StoreSubscription | null> {
+  const db = await load();
+  const normalizedId = preapprovalId.trim();
+
+  if (!normalizedId) return null;
+
+  const subscriptions = db.storeSubscriptions.filter(
+    (subscription) =>
+      subscription.mpPreapprovalId === normalizedId,
+  );
+
+  if (subscriptions.length > 1) {
+    throw new Error(
+      "Hay más de una suscripción con el mismo ID de Mercado Pago.",
+    );
+  }
+
+  return subscriptions[0] ?? null;
+}
+
+export async function listStoreSubscriptions(
+  storeId: string,
+): Promise<StoreSubscription[]> {
+  const db = await load();
+
+  return db.storeSubscriptions
+    .filter((subscription) => subscription.storeId === storeId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function listExpiredCancelledSubscriptions(
+  now: string,
+): Promise<StoreSubscription[]> {
+  const db = await load();
+  const cutoff = new Date(now).getTime();
+
+  return db.storeSubscriptions.filter((subscription) => {
+    if (subscription.status !== "cancelled" || !subscription.paidThrough) {
+      return false;
+    }
+
+    const paidThrough = new Date(subscription.paidThrough).getTime();
+
+    return Number.isFinite(paidThrough) && paidThrough <= cutoff;
+  });
+}
+
+export async function updateStoreSubscription(
+  id: string,
+  patch: Partial<
+    Omit<StoreSubscription, "id" | "storeId" | "createdAt">
+  >,
+): Promise<StoreSubscription> {
+  const db = await load();
+
+  const subscription = db.storeSubscriptions.find(
+    (entry) => entry.id === id,
+  );
+
+  if (!subscription) {
+    throw new Error("Suscripción no encontrada");
+  }
+
+  const nextStatus = patch.status ?? subscription.status;
+
+  if (
+    CURRENT_SUBSCRIPTION_STATUSES.includes(
+      nextStatus as (typeof CURRENT_SUBSCRIPTION_STATUSES)[number],
+    ) &&
+    db.storeSubscriptions.some(
+      (entry) =>
+        entry.id !== id &&
+        entry.storeId === subscription.storeId &&
+        CURRENT_SUBSCRIPTION_STATUSES.includes(
+          entry.status as (typeof CURRENT_SUBSCRIPTION_STATUSES)[number],
+        ),
+    )
+  ) {
+    throw new Error("La tienda ya tiene otra suscripción vigente.");
+  }
+
+  if (
+    patch.mpPreapprovalId &&
+    db.storeSubscriptions.some(
+      (entry) =>
+        entry.id !== id &&
+        entry.mpPreapprovalId === patch.mpPreapprovalId,
+    )
+  ) {
+    throw new Error("La suscripción de Mercado Pago ya existe.");
+  }
+
+  Object.assign(subscription, patch, { updatedAt: now() });
+
+  await save(db);
+  return subscription;
+}
+
 
 export async function listProducts(
   storeId: string,
@@ -659,8 +848,13 @@ export async function deleteVisitsBefore(cutoff: string): Promise<number> {
 }
 
 export async function resetDemoData(): Promise<void> {
-  cache = seedDatabase();
-  await save(cache);
+  const db = await load();
+  const storeSubscriptions = db.storeSubscriptions;
+
+  const reset = seedDatabase();
+  reset.storeSubscriptions = storeSubscriptions;
+
+  await save(reset);
 }
 
 export async function listUsers(): Promise<User[]> {
@@ -682,7 +876,10 @@ export async function getUserById(id: string): Promise<User | null> {
 }
 
 export async function createUser(
-  input: Omit<User, "id" | "createdAt">,
+  input: Omit<
+    User,
+    "id" | "createdAt" | "passwordResetHash" | "passwordResetExpiresAt"
+  >,
 ): Promise<User> {
   const db = await load();
   const normalized = input.email.trim().toLowerCase();
@@ -694,6 +891,8 @@ export async function createUser(
   const user: User = {
     ...input,
     email: normalized,
+    passwordResetHash: null,
+    passwordResetExpiresAt: null,
     id: randomUUID(),
     createdAt: now(),
   };
@@ -701,6 +900,15 @@ export async function createUser(
   db.users.push(user);
   await save(db);
   return user;
+}
+
+export async function findUserByPasswordResetHash(
+  hash: string,
+): Promise<User | null> {
+  const db = await load();
+  return (
+    db.users.find((user) => user.passwordResetHash === hash) ?? null
+  );
 }
 
 export async function updateUserPassword(
@@ -713,8 +921,80 @@ export async function updateUserPassword(
   if (!user) throw new Error("Usuario no encontrado");
 
   user.passwordHash = passwordHash;
+  // Un cambio de contraseña invalida cualquier enlace de recuperación previo.
+  user.passwordResetHash = null;
+  user.passwordResetExpiresAt = null;
   await save(db);
   return user;
+}
+
+export async function setUserPasswordReset(
+  id: string,
+  hash: string | null,
+  expiresAt: string | null,
+): Promise<User> {
+  const db = await load();
+  const user = db.users.find((entry) => entry.id === id);
+
+  if (!user) throw new Error("Usuario no encontrado");
+
+  user.passwordResetHash = hash;
+  user.passwordResetExpiresAt = expiresAt;
+  await save(db);
+  return user;
+}
+
+export async function getLoginAttempt(
+  key: string,
+): Promise<LoginAttempt | null> {
+  const db = await load();
+  return (
+    db.loginAttempts.find((attempt) => attempt.key === key) ?? null
+  );
+}
+
+export async function saveLoginAttempt(
+  attempt: LoginAttempt,
+): Promise<void> {
+  const db = await load();
+  const index = db.loginAttempts.findIndex(
+    (entry) => entry.key === attempt.key,
+  );
+
+  if (index >= 0) {
+    db.loginAttempts[index] = attempt;
+  } else {
+    db.loginAttempts.push(attempt);
+  }
+
+  await save(db);
+}
+
+export async function deleteLoginAttempt(key: string): Promise<void> {
+  const db = await load();
+  const next = db.loginAttempts.filter((attempt) => attempt.key !== key);
+
+  if (next.length === db.loginAttempts.length) return;
+
+  db.loginAttempts = next;
+  await save(db);
+}
+
+export async function deleteLoginAttemptsBefore(
+  cutoff: string,
+): Promise<number> {
+  const db = await load();
+  const limit = new Date(cutoff).getTime();
+  const next = db.loginAttempts.filter(
+    (attempt) => new Date(attempt.updatedAt).getTime() >= limit,
+  );
+  const removed = db.loginAttempts.length - next.length;
+
+  if (removed === 0) return 0;
+
+  db.loginAttempts = next;
+  await save(db);
+  return removed;
 }
 
 export async function createSession(
@@ -793,6 +1073,12 @@ export const jsonRepository: DataRepository = {
   getStoreById,
   createStore,
   updateStore,
+  createStoreSubscription,
+  getActiveStoreSubscription,
+  getStoreSubscriptionByMpPreapprovalId,
+  listStoreSubscriptions,
+  listExpiredCancelledSubscriptions,
+  updateStoreSubscription,
 
   listProducts,
   getProduct,
@@ -826,8 +1112,16 @@ export const jsonRepository: DataRepository = {
   listUsers,
   findUserByEmail,
   getUserById,
+  findUserByPasswordResetHash,
   createUser,
   updateUserPassword,
+  setUserPasswordReset,
+
+  getLoginAttempt,
+  saveLoginAttempt,
+  deleteLoginAttempt,
+  deleteLoginAttemptsBefore,
+
   createSession,
   getSessionById,
   deleteSession,

@@ -50,7 +50,7 @@ export function ThemeSelector({ currentThemeId }: { currentThemeId: string }) {
       <div className="mb-5">
         <h1 className="text-2xl font-semibold tracking-tight">Tema</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Elegí una de las 9 combinaciones de color y tipografía. Se aplica a
+          Elegí una de las 9 combinaciones de color y tipografía.
           toda la tienda.
         </p>
       </div>

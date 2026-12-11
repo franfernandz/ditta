@@ -21,9 +21,29 @@ describe("supabase/schema.sql", () => {
       "reservations",
       "visits",
       "sessions",
+      "login_attempts",
     ]) {
       expect(schema).toContain(`create table if not exists public.${table}`);
     }
+  });
+
+  it("incluye bloqueo de login y recuperación de contraseña", () => {
+    expect(schema).toContain("password_reset_hash text");
+    expect(schema).toContain("password_reset_expires_at timestamptz");
+    expect(schema).toContain("add column if not exists password_reset_hash");
+    expect(schema).toContain("users_password_reset_hash_idx");
+    expect(schema).toContain("create table if not exists public.login_attempts");
+    expect(schema).toContain("key text primary key");
+    expect(schema).toContain("failures integer not null default 0");
+    expect(schema).toContain("window_started_at timestamptz not null");
+    expect(schema).toContain("locked_until timestamptz");
+    expect(schema).toContain("login_attempts_updated_at_idx");
+    expect(schema).toContain(
+      "alter table public.login_attempts enable row level security",
+    );
+    expect(schema).toContain(
+      "revoke all on public.login_attempts from anon, authenticated",
+    );
   });
 
   it("define cupones y descuentos de pedido", () => {

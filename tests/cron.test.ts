@@ -10,6 +10,7 @@ const result = {
   cutoff: "2025-12-10T00:00:00.000Z",
   deletedSessions: 2,
   deletedVisits: 5,
+  deletedLoginAttempts: 1,
 };
 
 function request(authorization?: string) {

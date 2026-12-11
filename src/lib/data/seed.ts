@@ -22,6 +22,8 @@ const users: User[] = [
     ),
     role: "platform",
     storeId: null,
+    passwordResetHash: null,
+    passwordResetExpiresAt: null,
     createdAt: created,
   },
   {
@@ -31,6 +33,8 @@ const users: User[] = [
     passwordHash: hashPassword(process.env.STORE_ADMIN_PASSWORD ?? "ditta-store"),
     role: "store",
     storeId: "store-demo",
+    passwordResetHash: null,
+    passwordResetExpiresAt: null,
     createdAt: created,
   },
   {
@@ -40,6 +44,8 @@ const users: User[] = [
     passwordHash: hashPassword(process.env.STORE_ADMIN_PASSWORD ?? "ditta-store"),
     role: "store",
     storeId: "store-luna",
+    passwordResetHash: null,
+    passwordResetExpiresAt: null,
     createdAt: created,
   },
 ];
@@ -382,5 +388,7 @@ export function seedDatabase(): Database {
     visits: structuredClone(visits),
     users: structuredClone(users),
     sessions: [],
+    loginAttempts: [],
+    storeSubscriptions: [],
   };
 }

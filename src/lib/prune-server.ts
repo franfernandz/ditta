@@ -1,13 +1,27 @@
-import { deleteExpiredSessions, deleteVisitsBefore } from "@/lib/data/db";
+
+import {
+  deleteExpiredSessions,
+  deleteLoginAttemptsBefore,
+  deleteVisitsBefore,
+  listExpiredCancelledSubscriptions,
+  getActiveStoreSubscription,
+  getStoreById,
+  updateStore,
+} from "@/lib/data/db";
 
 /** Retención por defecto de visitas anónimas (sin PII). */
 export const DEFAULT_VISIT_RETENTION_DAYS = 365;
+
+/** Los intentos de login se conservan 24 horas para auditoría operativa. */
+export const LOGIN_ATTEMPT_RETENTION_SECONDS = 24 * 60 * 60;
 
 export interface PruneResult {
   retentionDays: number;
   cutoff: string;
   deletedSessions: number;
   deletedVisits: number;
+  deletedLoginAttempts: number;
+  expiredSubscriptions: number;
 }
 
 export function visitRetentionDays(
@@ -27,11 +41,43 @@ export function visitsCutoff(
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
 }
 
+export function loginAttemptsCutoff(now: Date = new Date()): string {
+  return new Date(
+    now.getTime() - LOGIN_ATTEMPT_RETENTION_SECONDS * 1000,
+  ).toISOString();
+}
+
+async function expireCancelledSubscriptions(now: Date): Promise<number> {
+  const expired = await listExpiredCancelledSubscriptions(
+    now.toISOString(),
+  );
+
+  let downgraded = 0;
+
+  for (const subscription of expired) {
+    const store = await getStoreById(subscription.storeId);
+
+    if (!store || store.plan !== "pro") continue;
+
+    const activeSubscription = await getActiveStoreSubscription(
+      subscription.storeId,
+    );
+
+    if (activeSubscription) continue;
+
+    await updateStore(subscription.storeId, { plan: "trial" });
+    downgraded++;
+  }
+
+  return downgraded;
+}
+
 /**
  * Limpieza idempotente de datos fuera de retención.
  *
- * Solo borra sesiones vencidas y visitas antiguas. Pedidos, reservas,
- * productos y tiendas quedan intactos: son registros comerciales.
+ * Borra sesiones vencidas y visitas antiguas.
+ * También devuelve a Trial las tiendas cuyo Premium cancelado ya venció.
+ * Pedidos, reservas, productos y tiendas quedan intactos.
  */
 export async function pruneExpiredData(
   now: Date = new Date(),
@@ -39,15 +85,21 @@ export async function pruneExpiredData(
   const retentionDays = visitRetentionDays();
   const cutoff = visitsCutoff(now, retentionDays);
 
-  const [deletedSessions, deletedVisits] = await Promise.all([
-    deleteExpiredSessions(now.toISOString()),
-    deleteVisitsBefore(cutoff),
-  ]);
+  const [deletedSessions, deletedVisits, deletedLoginAttempts] =
+    await Promise.all([
+      deleteExpiredSessions(now.toISOString()),
+      deleteVisitsBefore(cutoff),
+      deleteLoginAttemptsBefore(loginAttemptsCutoff(now)),
+    ]);
+
+  const expiredSubscriptions = await expireCancelledSubscriptions(now);
 
   return {
     retentionDays,
     cutoff,
     deletedSessions,
     deletedVisits,
+    deletedLoginAttempts,
+    expiredSubscriptions,
   };
 }

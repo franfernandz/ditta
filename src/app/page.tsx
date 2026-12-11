@@ -4,6 +4,7 @@ import {
   CalendarClock,
   MapPin,
   MessageCircle,
+  Instagram,
   Palette,
   ShieldCheck,
   Sparkles,
@@ -85,7 +86,7 @@ export default async function HomePage() {
           </h1>
           <p className="mt-5 max-w-xl text-lg text-[var(--brand-ink-soft)]">
             Ditta le da a emprendedores, comercios y profesionales una tienda
-            completa con catálogo, turnos, carrito y cobros en Mercado Pago.
+            completa con catálogo, turnos, carrito y cobros en Mercado Pago / Transferencia.
             Administrala conversando con Ditta.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -106,15 +107,9 @@ export default async function HomePage() {
               </dd>
             </div>
             <div>
-              <dt className="text-[var(--brand-ink-soft)]">Temas</dt>
-              <dd className="mt-1 text-xl font-semibold text-[var(--brand-strong)]">
-                9
-              </dd>
-            </div>
-            <div>
               <dt className="text-[var(--brand-ink-soft)]">Checkout</dt>
               <dd className="mt-1 text-xl font-semibold text-[var(--brand-strong)]">
-                Mercado Pago
+                Mercado Pago / Transferencia
               </dd>
             </div>
           </dl>
@@ -166,7 +161,7 @@ export default async function HomePage() {
             {
               icon: CalendarClock,
               title: "Turnos para servicios",
-              text: "Activá el calendario por servicio y mostrá solo las franjas disponibles en GMT-3.",
+              text: "Activá el calendario por servicio",
             },
             {
               icon: ShieldCheck,
@@ -176,7 +171,7 @@ export default async function HomePage() {
             {
               icon: Palette,
               title: "9 combinaciones de tema",
-              text: "Colores y tipografías curadas, aplicadas por tokens y siempre responsive.",
+              text: "Colores y tipografías curadas.",
             },
             {
               icon: MapPin,
@@ -206,7 +201,7 @@ export default async function HomePage() {
           Elegí la identidad de tu tienda
         </h2>
         <p className="mt-2 text-[var(--brand-ink-soft)]">
-          Nueve combinaciones de color y tipografía. Sin CSS personalizado.
+          Nueve combinaciones de color y tipografía.
         </p>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {THEME_IDS.map((id) => {
@@ -252,6 +247,20 @@ export default async function HomePage() {
             <Link href="/register" className="hover:text-[var(--brand-strong)]">
               Crear mi tienda
             </Link>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <a href="mailto:hola@dittaferia.online" className="text-[var(--brand-ink)] hover:text-[var(--brand-strong)]">
+              hola@dittaferia.online
+            </a>
+            <a href="mailto:soporte.ditta@dittaferia.online" className="text-[var(--brand-ink)] hover:text-[var(--brand-strong)]">
+              soporte.ditta@dittaferia.online
+            </a>
+          </div>
+          <div className="flex flex-wrap gap-2 items-center">
+            <Instagram className="h-4 w-4 text-[var(--brand-ink)]" />
+            <a href="https://instagram.com/ditta.feria" target="_blank" className="text-[var(--brand-ink)] hover:text-[var(--brand-strong)]">
+              @ditta.feria
+            </a>
           </div>
         </div>
       </footer>

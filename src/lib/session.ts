@@ -7,6 +7,7 @@ import {
   deleteSession as deleteSessionRecord,
   getSessionById,
 } from "@/lib/data/db";
+import { getAppSecret } from "@/lib/app-secret";
 import type { UserSession } from "@/lib/types";
 
 const COOKIE_NAME = "ditta_session";
@@ -17,20 +18,6 @@ export const SESSION_TTL_SECONDS = 60 * 60 * 24;
 export type Session =
   | { role: "platform"; email: string }
   | { role: "store"; email: string; storeId: string };
-
-function secret(): string {
-  const value = process.env.SESSION_SECRET;
-
-  if (value && value.length >= 32) return value;
-
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "SESSION_SECRET debe estar definido y tener al menos 32 caracteres en producción.",
-    );
-  }
-
-  return value || "ditta-dev-secret";
-}
 
 /** Token opaco de 256 bits. Es lo único que viaja en la cookie. */
 export function createSessionToken(): string {
@@ -43,7 +30,7 @@ export function createSessionToken(): string {
  * cookie. Rotar el secreto invalida todas las sesiones.
  */
 export function hashSessionToken(token: string): string {
-  return createHmac("sha256", secret()).update(token).digest("hex");
+  return createHmac("sha256", getAppSecret()).update(token).digest("hex");
 }
 
 export function isSessionExpired(
@@ -151,10 +138,24 @@ export async function requireStore(): Promise<{
   role: "store";
   email: string;
   storeId: string;
-}> {
+}
+> {
   const session = await getSession();
   if (!session || session.role !== "store" || !session.storeId) {
     redirect("/login?next=/admin");
   }
+  return session;
+}
+export async function getStoreSession(): Promise<{
+  role: "store";
+  email: string;
+  storeId: string;
+} | null> {
+  const session = await getSession();
+
+  if (!session || session.role !== "store" || !session.storeId) {
+    return null;
+  }
+
   return session;
 }

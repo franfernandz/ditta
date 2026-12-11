@@ -1,6 +1,7 @@
 import type {
   Analytics,
   Coupon,
+  LoginAttempt,
   Order,
   OrderShipping,
   PaymentMethod,
@@ -10,6 +11,7 @@ import type {
   User,
   UserSession,
   Visit,
+  StoreSubscription,
 } from "@/lib/types";
 import type {
   CheckoutItemInput,
@@ -40,6 +42,33 @@ export interface DataRepository {
     patch: Partial<Omit<Store, "id" | "createdAt">>,
   ): Promise<Store>;
 
+  createStoreSubscription(
+    input: Omit<StoreSubscription, "id" | "createdAt" | "updatedAt">,
+  ): Promise<StoreSubscription>;
+
+  getActiveStoreSubscription(
+  storeId: string,
+): Promise<StoreSubscription | null>;
+
+getStoreSubscriptionByMpPreapprovalId(
+  preapprovalId: string,
+): Promise<StoreSubscription | null>;
+
+listStoreSubscriptions(
+  storeId: string,
+): Promise<StoreSubscription[]>;
+
+listExpiredCancelledSubscriptions(
+  now: string,
+): Promise<StoreSubscription[]>;
+
+  updateStoreSubscription(
+    id: string,
+    patch: Partial<
+      Omit<StoreSubscription, "id" | "storeId" | "createdAt">
+    >,
+  ): Promise<StoreSubscription>;
+  
   listProducts(storeId: string, includeDrafts?: boolean): Promise<Product[]>;
   getProduct(id: string): Promise<Product | null>;
   createProduct(input: ProductInput): Promise<Product>;
@@ -85,8 +114,24 @@ export interface DataRepository {
   listUsers(): Promise<User[]>;
   findUserByEmail(email: string): Promise<User | null>;
   getUserById(id: string): Promise<User | null>;
-  createUser(input: Omit<User, "id" | "createdAt">): Promise<User>;
+  findUserByPasswordResetHash(hash: string): Promise<User | null>;
+  createUser(
+    input: Omit<
+      User,
+      "id" | "createdAt" | "passwordResetHash" | "passwordResetExpiresAt"
+    >,
+  ): Promise<User>;
   updateUserPassword(id: string, passwordHash: string): Promise<User>;
+  setUserPasswordReset(
+    id: string,
+    hash: string | null,
+    expiresAt: string | null,
+  ): Promise<User>;
+
+  getLoginAttempt(key: string): Promise<LoginAttempt | null>;
+  saveLoginAttempt(attempt: LoginAttempt): Promise<void>;
+  deleteLoginAttempt(key: string): Promise<void>;
+  deleteLoginAttemptsBefore(cutoff: string): Promise<number>;
 
   createSession(input: SessionInput): Promise<UserSession>;
   getSessionById(id: string): Promise<UserSession | null>;

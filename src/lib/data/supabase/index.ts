@@ -1,6 +1,7 @@
 import type { DataRepository } from "../repository";
 import * as analytics from "./analytics";
 import * as coupons from "./coupons";
+import * as loginAttempts from "./login-attempts";
 import * as orders from "./orders";
 import * as platform from "./platform";
 import * as products from "./products";
@@ -9,6 +10,7 @@ import * as sessions from "./sessions";
 import * as stores from "./stores";
 import * as system from "./system";
 import * as users from "./users";
+import * as storeSubscriptions from "./store-subscriptions";
 
 export { isSupabaseConfigured } from "./client";
 
@@ -22,6 +24,14 @@ export const supabaseRepository: DataRepository = {
   getStoreById: stores.getStoreById,
   createStore: stores.createStore,
   updateStore: stores.updateStore,
+  createStoreSubscription: storeSubscriptions.createStoreSubscription,
+  getActiveStoreSubscription: storeSubscriptions.getActiveStoreSubscription,
+  getStoreSubscriptionByMpPreapprovalId:
+  storeSubscriptions.getStoreSubscriptionByMpPreapprovalId,
+  listStoreSubscriptions: storeSubscriptions.listStoreSubscriptions,
+  listExpiredCancelledSubscriptions:
+  storeSubscriptions.listExpiredCancelledSubscriptions,
+  updateStoreSubscription: storeSubscriptions.updateStoreSubscription,
 
   listProducts: products.listProducts,
   getProduct: products.getProduct,
@@ -55,8 +65,15 @@ export const supabaseRepository: DataRepository = {
   listUsers: users.listUsers,
   findUserByEmail: users.findUserByEmail,
   getUserById: users.getUserById,
+  findUserByPasswordResetHash: users.findUserByPasswordResetHash,
   createUser: users.createUser,
   updateUserPassword: users.updateUserPassword,
+  setUserPasswordReset: users.setUserPasswordReset,
+
+  getLoginAttempt: loginAttempts.getLoginAttempt,
+  saveLoginAttempt: loginAttempts.saveLoginAttempt,
+  deleteLoginAttempt: loginAttempts.deleteLoginAttempt,
+  deleteLoginAttemptsBefore: loginAttempts.deleteLoginAttemptsBefore,
 
   createSession: sessions.createSession,
   getSessionById: sessions.getSessionById,

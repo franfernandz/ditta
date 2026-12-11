@@ -12,6 +12,8 @@ create table if not exists public.users (
   password_hash text not null,
   role text not null check (role in ('platform', 'store')),
   store_id uuid,
+  password_reset_hash text,
+  password_reset_expires_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -120,6 +122,15 @@ alter table public.users
 alter table public.users
   add constraint users_store_id_fkey
   foreign key (store_id) references public.stores (id) on delete set null;
+
+-- Recuperación de contraseña: solo se guarda el HMAC del token y su vencimiento.
+alter table public.users
+  add column if not exists password_reset_hash text,
+  add column if not exists password_reset_expires_at timestamptz;
+
+create unique index if not exists users_password_reset_hash_idx
+  on public.users (password_reset_hash)
+  where password_reset_hash is not null;
 
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
@@ -318,12 +329,25 @@ create index if not exists sessions_user_id_idx
 create index if not exists sessions_expires_at_idx
   on public.sessions (expires_at);
 
+-- Intentos fallidos de login. La clave es un HMAC de email + IP: la tabla no
+-- guarda datos personales en claro. `locked_until` bloquea por 2 minutos tras
+-- 4 fallos y el cron de retención limpia los registros vencidos.
+create table if not exists public.login_attempts (
+  key text primary key,
+  failures integer not null default 0 check (failures >= 0),
+  window_started_at timestamptz not null default now(),
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists login_attempts_updated_at_idx
+  on public.login_attempts (updated_at);
+
 -- Supabase Storage: bucket público para fotos de perfil e imágenes de ítems.
 -- La carga la hace el servidor con la service role key; la lectura es pública.
 insert into storage.buckets (id, name, public)
 values ('ditta-images', 'ditta-images', true)
 on conflict (id) do update set public = true;
-
 -- Bucket privado para los archivos de productos digitales. La descarga se
 -- firma por 60 segundos desde /api/orders/[id]/download/[itemId] solo si el
 -- pedido está pagado.
@@ -341,6 +365,7 @@ alter table public.order_items enable row level security;
 alter table public.reservations enable row level security;
 alter table public.visits enable row level security;
 alter table public.sessions enable row level security;
+alter table public.login_attempts enable row level security;
 
 -- Privilegios de tabla. Las políticas RLS solas no alcanzan: PostgreSQL exige
 -- además el GRANT. El backend usa service_role (omite RLS); el catálogo público
@@ -355,6 +380,7 @@ grant select on public.products to anon, authenticated;
 -- SELECT general y se concede solo el catálogo público, columna por columna.
 revoke all on public.stores from anon, authenticated;
 revoke all on public.sessions from anon, authenticated;
+revoke all on public.login_attempts from anon, authenticated;
 grant select (
   id,
   slug,

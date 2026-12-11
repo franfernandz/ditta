@@ -11,6 +11,13 @@ export type CouponStatus = "active" | "inactive" | "expired" | "exhausted";
 export type MiCorreoEnvironment = "test" | "production";
 export type ShippingDeliveryType = "D" | "S";
 export type MpConnectionStatus = "connected" | "expired" | "revoked";
+export type StoreSubscriptionInterval = "monthly" | "annual";
+export type StoreSubscriptionStatus =
+  | "pending"
+  | "authorized"
+  | "paused"
+  | "cancelled"
+  | "rejected";
 
 export interface ShippingAddress {
   streetName: string;
@@ -98,6 +105,22 @@ export interface Store {
   packageHeightCm: number;
   packageWidthCm: number;
   packageLengthCm: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoreSubscription {
+  id: string;
+  storeId: string;
+  planInterval: StoreSubscriptionInterval;
+  amountArs: number;
+  status: StoreSubscriptionStatus;
+  mpPreapprovalId: string | null;
+  payerEmail: string | null;
+  startedAt: string | null;
+  nextPaymentDate: string | null;
+  paidThrough: string | null;
+  cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -215,7 +238,25 @@ export interface User {
   passwordHash: string;
   role: UserRole;
   storeId: string | null;
+  /** HMAC del token de recuperación; el token crudo solo viaja por email. */
+  passwordResetHash: string | null;
+  passwordResetExpiresAt: string | null;
   createdAt: string;
+}
+
+/**
+ * Estado de intentos fallidos de login por email + IP.
+ *
+ * `key` es un HMAC: no se guarda el email ni la IP en claro. Al alcanzar
+ * `MAX_LOGIN_FAILURES` se fija `lockedUntil` y el contador vuelve a cero para
+ * que, al terminar el bloqueo, el usuario tenga intentos nuevos.
+ */
+export interface LoginAttempt {
+  key: string;
+  failures: number;
+  windowStartedAt: string;
+  lockedUntil: string | null;
+  updatedAt: string;
 }
 
 /** Sesión persistida. `id` es el hash del token; el token crudo solo vive en la cookie. */
@@ -258,4 +299,6 @@ export interface Database {
   visits: Visit[];
   users: User[];
   sessions: UserSession[];
+  loginAttempts: LoginAttempt[];
+  storeSubscriptions: StoreSubscription[];
 }

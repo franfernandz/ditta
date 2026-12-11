@@ -31,6 +31,15 @@ export const getStoreById = backend.getStoreById;
 export const createStore = backend.createStore;
 export const updateStore = backend.updateStore;
 
+export const createStoreSubscription = backend.createStoreSubscription;
+export const getActiveStoreSubscription = backend.getActiveStoreSubscription;
+export const getStoreSubscriptionByMpPreapprovalId =
+  backend.getStoreSubscriptionByMpPreapprovalId;
+export const listStoreSubscriptions = backend.listStoreSubscriptions;
+export const listExpiredCancelledSubscriptions =
+  backend.listExpiredCancelledSubscriptions;
+export const updateStoreSubscription = backend.updateStoreSubscription;
+
 export const listProducts = backend.listProducts;
 export const getProduct = backend.getProduct;
 export const createProduct = backend.createProduct;
@@ -63,8 +72,15 @@ export const resetDemoData = backend.resetDemoData;
 export const listUsers = backend.listUsers;
 export const findUserByEmail = backend.findUserByEmail;
 export const getUserById = backend.getUserById;
+export const findUserByPasswordResetHash = backend.findUserByPasswordResetHash;
 export const createUser = backend.createUser;
 export const updateUserPassword = backend.updateUserPassword;
+export const setUserPasswordReset = backend.setUserPasswordReset;
+
+export const getLoginAttempt = backend.getLoginAttempt;
+export const saveLoginAttempt = backend.saveLoginAttempt;
+export const deleteLoginAttempt = backend.deleteLoginAttempt;
+export const deleteLoginAttemptsBefore = backend.deleteLoginAttemptsBefore;
 
 export const createSession = backend.createSession;
 export const getSessionById = backend.getSessionById;

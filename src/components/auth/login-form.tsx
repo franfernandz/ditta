@@ -24,10 +24,23 @@ export function LoginForm() {
       const data = (await response.json()) as {
         redirect?: string;
         error?: string;
+        attemptsRemaining?: number;
       };
 
       if (!response.ok || !data.redirect) {
-        setError(data.error ?? "No pudimos iniciar sesión.");
+        const base = data.error ?? "No pudimos iniciar sesión.";
+        const remaining = data.attemptsRemaining;
+
+        if (typeof remaining === "number" && remaining > 0) {
+          setError(
+            `${base} Te ${
+              remaining === 1 ? "queda 1 intento" : `quedan ${remaining} intentos`
+            }.`,
+          );
+        } else {
+          setError(base);
+        }
+
         return;
       }
 
